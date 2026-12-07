@@ -1,10 +1,15 @@
-// 규칙 엔진: 문제 생성, 판정, 진행, 남은 경우의 수, 단서 공개, 공유문
-// 화면·저장소에 의존하지 않음(단위 시험 대상)
+// 규칙 엔진: 운명 뽑기(한 장 더 / 멈추기)
+// 한 판 = 밤 n번. 밤마다 손님이 원하는 빛을 채우면 멈출 수 있고, 더 뒤집으면 넘친 빛이 2배 점수
+// 역방향은 흉조 1개, 흉조가 한도에 닿으면 손님이 자리를 빼앗고 촛불 하나가 꺼짐
+// 덱 순서·방향·운 결과는 씨앗으로 미리 정해짐(같은 날 오늘의 손님은 모두 같은 덱). 화면·저장소에 의존하지 않음
 (function (A) {
   'use strict';
 
-  A.DEFAULTS = { cand: 8, candles: 6, omenMax: 5, clueStart: 2 };
-  A.LIMITS = { cand: [6, 12], candles: [3, 10], omenMax: [2, 8], clueStart: [0, 6] };
+  // candleBonus: 판이 끝났을 때 남은 촛불 하나당 점수
+  A.DEFAULTS = { nights: 7, candles: 3, omenMax: 3, revPct: 22, demand0: 4, demandStep: 1, candleBonus: 10 };
+  A.LIMITS = { nights: [1, 10], candles: [1, 6], omenMax: [2, 5], revPct: [5, 45], demand0: [2, 12], demandStep: [0, 3], candleBonus: [0, 30] };
+  A.XXII = 22;
+  A.XXII_REV = 0.35; // 스물세 번째 패가 역방향일 확률
 
   A.clampParams = function (p) {
     const out = {};
@@ -17,135 +22,213 @@
     return out;
   };
 
-  // 같은 seedStr·같은 후보 수면 항상 같은 문제
-  A.makePuzzle = function (seedStr, p) {
-    const rnd = A.rng(A.hashSeed(seedStr));
-    const deck = A.shuffle(A.CARDS.map(function (c) { return c.id; }), rnd);
-    const cand = deck.slice(0, p.cand).sort(function (a, b) { return a - b; });
-    const answer = A.shuffle(cand, rnd).slice(0, 3);
-    const guest = Math.floor(rnd() * A.GUESTS.length);
-    const clueOrder = A.shuffle([0, 1, 2], rnd);
-    return { seedStr: seedStr, cand: cand, answer: answer, guest: guest, clueOrder: clueOrder };
-  };
+  A.demandOf = function (p, i) { return p.demand0 + p.demandStep * i; };
 
-  // 판정 기호: G 맞는 자리, S 다른 자리, N 무관, U 정답 번호가 더 높음, D 더 낮음
-  A.judge = function (pl, answer) {
-    return pl.map(function (s, i) {
-      if (s.id === answer[i]) return 'G';
-      if (s.rev) return answer[i] > s.id ? 'U' : 'D';
-      return answer.indexOf(s.id) >= 0 ? 'S' : 'N';
+  // 밤 i의 덱: 0~21 섞기(마지막 밤은 XXII 추가) → 카드마다 방향·운(alt) 결정
+  A.makeDeck = function (seedStr, i, p) {
+    const rnd = A.rng(A.hashSeed(seedStr + ':night' + i));
+    const ids = [];
+    for (let k = 0; k < 22; k++) ids.push(k);
+    if (i === p.nights - 1) ids.push(A.XXII);
+    return A.shuffle(ids, rnd).map(function (id) {
+      const rev = rnd() < (id === A.XXII ? A.XXII_REV : p.revPct / 100);
+      return { id: id, rev: rev, alt: rnd() < 0.5 };
     });
   };
 
-  A.newRound = function (puzzle, p) {
-    return { puzzle: puzzle, p: p, history: [], candlesLeft: p.candles, omen: 0, status: 'play' };
+  // 손님 순서: 앞 밤들은 6명을 섞어 차례로, 마지막 밤은 두건 쓴 손님(-1)
+  A.guestOrder = function (seedStr, p) {
+    const order = A.shuffle([0, 1, 2, 3, 4, 5], A.rng(A.hashSeed(seedStr + ':guests')));
+    const out = [];
+    for (let i = 0; i < p.nights; i++) out.push(i === p.nights - 1 ? -1 : order[i % order.length]);
+    return out;
   };
 
-  A.validPlacement = function (st, pl) {
-    if (!Array.isArray(pl) || pl.length !== 3) return false;
-    const seen = {};
-    for (let i = 0; i < 3; i++) {
-      const s = pl[i];
-      if (!s || st.puzzle.cand.indexOf(s.id) < 0 || seen[s.id]) return false;
-      seen[s.id] = true;
-    }
-    return true;
+  A.newRun = function (seedStr, p) {
+    const run = { seedStr: seedStr, p: p, night: -1, candles: p.candles, score: 0, bonus: 0, results: [], guests: A.guestOrder(seedStr, p), n: null, status: 'play', xxii: null, draws: 0 };
+    A.startNight(run);
+    return run;
   };
 
-  // 촛불 1개 소모, 판정, 흉조 누적, 종료 판정. 입력 상태는 바꾸지 않음
-  A.applyReading = function (st, pl) {
-    if (st.status !== 'play') throw new Error('끝난 리딩');
-    if (!A.validPlacement(st, pl)) throw new Error('잘못된 배치');
-    const clean = pl.map(function (s) { return { id: s.id, rev: !!s.rev }; });
-    const fb = A.judge(clean, st.puzzle.answer);
-    // 역방향은 맞든 틀리든 흉조 1
-    const omen = st.omen + clean.filter(function (s) { return s.rev; }).length;
-    const candlesLeft = st.candlesLeft - 1;
-    let status = 'play';
-    if (fb.every(function (f) { return f === 'G'; })) status = 'win';
-    else if (omen >= st.p.omenMax) status = 'lose-omen';
-    else if (candlesLeft <= 0) status = 'lose-candle';
-    return {
-      puzzle: st.puzzle, p: st.p,
-      history: st.history.concat([{ pl: clean, fb: fb }]),
-      candlesLeft: candlesLeft, omen: omen, status: status
+  // 배우기 판: 밤 1번, 손님 요구 4, 정해 둔 카드 6장 뒤에 일반 덱
+  A.tutorialRun = function () {
+    const p = A.clampParams({ nights: 1, candles: 1, omenMax: 3, revPct: 22, demand0: 4, demandStep: 0 });
+    const run = A.newRun('tutorial', p);
+    run.tutorial = true;
+    run.guests = [-2];
+    const head = A.TUTOR_DECK.map(function (c) { return { id: c.id, rev: c.rev, alt: false }; });
+    const used = head.map(function (c) { return c.id; });
+    run.n.deck = head.concat(run.n.deck.filter(function (c) { return used.indexOf(c.id) < 0 && c.id !== A.XXII; }));
+    return run;
+  };
+
+  A.startNight = function (run) {
+    run.night += 1;
+    run.n = {
+      idx: run.night, demand: A.demandOf(run.p, run.night), deck: A.makeDeck(run.seedStr, run.night, run.p), pos: 0,
+      table: [], light: 0, omen: 0, mult: 1, nextUp: false, peek: null, met: false, pushed: 0,
+      status: 'draw', score: 0, reason: null
     };
   };
 
-  function sameFb(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
+  A.guestOf = function (run, i) {
+    const g = run.guests[i === undefined ? run.night : i];
+    if (g === -1) return A.FINAL_GUEST;
+    if (g === -2) return A.TUTOR_GUEST;
+    return A.GUESTS[g];
+  };
 
-  // 기록과 모순되지 않는 정답 후보(순서 있는 3장) 목록
-  A.possible = function (cand, history) {
-    const out = [];
-    for (let i = 0; i < cand.length; i++) {
-      for (let j = 0; j < cand.length; j++) {
-        if (j === i) continue;
-        for (let k = 0; k < cand.length; k++) {
-          if (k === i || k === j) continue;
-          const ans = [cand[i], cand[j], cand[k]];
-          let ok = true;
-          for (let h = 0; h < history.length && ok; h++) {
-            ok = sameFb(A.judge(history[h].pl, ans), history[h].fb);
-          }
-          if (ok) out.push(ans);
+  // 지금 셈하는 빛(심판·XXII 배수 포함)
+  A.effLight = function (n) { return n.light * n.mult; };
+  A.canStop = function (run) { return run.status === 'play' && run.n.status === 'draw' && A.effLight(run.n) >= run.n.demand; };
+  A.canDraw = function (run) { return run.status === 'play' && run.n.status === 'draw'; };
+  A.nightScore = function (n) { const L = A.effLight(n); return n.demand + 2 * Math.max(0, L - n.demand); };
+
+  function succeed(run) {
+    const n = run.n;
+    n.status = 'win';
+    n.score = A.nightScore(n);
+    run.score += n.score;
+    run.results.push({ s: 'win', score: n.score, big: A.effLight(n) >= n.demand + 4, cards: n.pos, pushed: n.pushed });
+  }
+
+  function bust(run, reason) {
+    const n = run.n;
+    n.status = 'bust';
+    n.reason = reason;
+    run.candles = reason === 'xxii' ? 0 : run.candles - 1;
+    run.results.push({ s: 'bust', reason: reason, score: 0, cards: n.pos, pushed: n.pushed });
+  }
+
+  // 흉조 추가 후 한도 확인. 한도에 닿으면 true
+  function addOmen(run, k) {
+    run.n.omen += k;
+    if (run.n.omen >= run.p.omenMax) { bust(run, 'omen'); return true; }
+    return false;
+  }
+
+  // 한 장 뒤집기. 반환: 일어난 일(화면 연출·소리용)
+  A.drawCard = function (run) {
+    if (!A.canDraw(run)) throw new Error('뒤집을 수 없는 상태');
+    const n = run.n;
+    if (n.pos >= n.deck.length) { bust(run, 'empty'); return { kind: 'empty', end: 'bust' }; }
+    if (n.met) n.pushed += 1;
+    const c = n.deck[n.pos++];
+    run.draws += 1;
+    const rev = c.rev && !n.nextUp;
+    n.nextUp = false;
+    n.peek = null;
+    const C = A.card(c.id);
+    const e = { id: c.id, rev: rev, v: 0, hidden: false, gone: false, alt: c.alt };
+    const ev = { id: c.id, rev: rev, kind: rev ? 'rev' : C.k, dl: 0, dom: 0, end: null, gone: [] };
+    const L0 = A.effLight(n);
+    const O0 = n.omen;
+    n.table.push(e);
+    if (c.id === A.XXII) {
+      run.xxii = rev ? 'rev' : 'up';
+      if (rev) bust(run, 'xxii');
+      else { n.mult *= 2; succeed(run); }
+    } else if (rev) {
+      addOmen(run, 1);
+    } else {
+      switch (C.k) {
+        case 'L': e.v = C.v; n.light += C.v; break;
+        case 'fool': e.v = C.v; n.light += C.v; n.nextUp = true; break;
+        case 'peek': {
+          e.v = C.v; n.light += C.v;
+          const nx = n.deck[n.pos];
+          n.peek = nx ? (nx.rev ? 'rev' : 'up') : null;
+          break;
         }
+        case 'hermit': e.v = C.v; n.light += C.v; n.omen = Math.max(0, n.omen - 1); break;
+        case 'wheel':
+          if (c.alt) { e.v = 4; n.light += 4; ev.kind = 'wheelUp'; }
+          else { ev.kind = 'wheelDown'; addOmen(run, 1); }
+          break;
+        case 'death':
+          n.table.forEach(function (t, i) { if (t !== e && !t.gone) { t.gone = true; ev.gone.push(i); } });
+          n.light = 0; n.omen = 0; n.mult = 1; n.met = false;
+          break;
+        case 'devil': e.v = C.v; n.light += C.v; addOmen(run, 1); break;
+        case 'tower': {
+          let best = -1;
+          n.table.forEach(function (t, i) { if (!t.gone && !t.hidden && t.v > 0 && (best < 0 || t.v > n.table[best].v)) best = i; });
+          if (best >= 0) {
+            n.table[best].gone = true; n.light -= n.table[best].v; ev.gone.push(best); ev.kind = 'towerHit';
+            if (A.effLight(n) < n.demand) n.met = false; // 다시 채우면 '채움' 알림이 다시 나옴
+          }
+          else ev.kind = 'towerMiss';
+          break;
+        }
+        case 'moon': e.hidden = true; break;
+        case 'judge': n.mult = Math.max(n.mult, 2); break;
+        case 'world':
+          e.v = C.v; n.light += C.v;
+          n.table.forEach(function (t) { if (t.hidden) { t.hidden = false; t.gone = true; } });
+          succeed(run);
+          break;
       }
     }
-    return out;
+    if (n.status === 'draw' && !n.met && A.effLight(n) >= n.demand) { n.met = true; ev.met = true; }
+    ev.dl = A.effLight(n) - L0;
+    ev.dom = n.omen - O0;
+    ev.end = n.status === 'draw' ? null : n.status;
+    return ev;
   };
 
-  A.remaining = function (cand, history) { return A.possible(cand, history).length; };
-
-  // 공개된 대사 단서 수: clueStart번째 촛불부터 1줄씩, 최대 3줄. 0이면 끔
-  A.cluesShown = function (st) {
-    const start = st.p.clueStart;
-    if (!start) return 0;
-    return Math.max(0, Math.min(3, st.history.length - start + 1));
-  };
-
-  A.clueLines = function (st) {
-    const n = A.cluesShown(st);
-    const out = [];
-    for (let k = 0; k < n; k++) {
-      const slot = st.puzzle.clueOrder[k];
-      out.push({ slot: slot, text: A.card(st.puzzle.answer[slot]).lines[slot] });
+  // 멈추기: 달(뒷면)을 차례로 공개한 뒤 성공·실패 판정
+  A.stopNight = function (run) {
+    if (!A.canStop(run)) throw new Error('아직 멈출 수 없음');
+    const n = run.n;
+    const reveals = [];
+    for (let i = 0; i < n.table.length; i++) {
+      const t = n.table[i];
+      if (!t.hidden || t.gone) continue;
+      t.hidden = false;
+      if (t.alt) { t.v = 4; n.light += 4; reveals.push({ i: i, good: true }); }
+      else {
+        t.bad = true;
+        reveals.push({ i: i, good: false });
+        if (addOmen(run, 1)) return { reveals: reveals, end: 'bust' };
+      }
     }
-    return out;
+    if (A.effLight(n) < n.demand) { bust(run, 'moon'); return { reveals: reveals, end: 'bust' }; }
+    succeed(run);
+    return { reveals: reveals, end: 'win' };
   };
 
-  // 카드별로 지금까지 드러난 정보: G 어느 자리에서 맞음, S 사연에 있음, N 사연에 없음
-  A.knowledge = function (history) {
-    const k = {};
-    history.forEach(function (h) {
-      h.pl.forEach(function (s, i) {
-        const f = h.fb[i];
-        if (f === 'G') k[s.id] = 'G';
-        else if (f === 'S' && k[s.id] !== 'G') k[s.id] = 'S';
-        else if (f === 'N' && !k[s.id]) k[s.id] = 'N';
-      });
-    });
-    return k;
+  // 밤이 끝난 뒤 다음 밤으로. 촛불이 없거나 마지막 밤이면 판 종료
+  A.nextNight = function (run) {
+    if (run.n.status === 'draw') throw new Error('밤이 끝나지 않음');
+    if (run.candles <= 0 || run.night >= run.p.nights - 1) {
+      run.status = 'done';
+      run.bonus = run.tutorial ? 0 : run.candles * run.p.candleBonus;
+      run.score += run.bonus;
+      return false;
+    }
+    A.startNight(run);
+    return true;
   };
 
-  // 다음 리딩에 미리 놓을 카드: 맞은 자리는 그대로 유지
-  A.prefill = function (st) {
-    const last = st.history[st.history.length - 1];
-    if (!last) return [null, null, null];
-    return last.fb.map(function (f, i) { return f === 'G' ? { id: last.pl[i].id, rev: false } : null; });
+  // 판 결과 분류: survived(끝까지 버팀) / fell(촛불 소진) / swallowed(XXII 역방향)
+  A.outcome = function (run) {
+    if (run.xxii === 'rev') return 'swallowed';
+    return run.candles > 0 ? 'survived' : 'fell';
   };
 
-  A.SYM = { G: '●', S: '◐', N: '○', U: '▲', D: '▼' };
+  A.SYM = { win: '●', big: '◆', bust: '×', none: '·' };
+  A.resultSym = function (r) { return !r ? A.SYM.none : r.s === 'bust' ? A.SYM.bust : r.big ? A.SYM.big : A.SYM.win; };
 
-  // 정답이 드러나지 않는 공유문
-  A.shareText = function (st, label) {
-    const res = st.status === 'win' ? A.T.shareWin : A.T.shareLose;
+  // 공유문: 밤별 결과 기호, 점수, 칭호(카드 순서는 드러나지 않음)
+  A.shareText = function (run, label) {
+    const marks = [];
+    for (let i = 0; i < run.p.nights; i++) marks.push(A.resultSym(run.results[i]));
     const lines = [
       'ARCANUM XXII · ' + label,
-      res + ' · ' + A.T.candle + ' ' + st.history.length + '/' + st.p.candles + ' · ' + A.T.omen + ' ' + st.omen
+      A.rankOf(run.score) + ' · ' + A.T.score + ' ' + run.score + ' · ' + A.T.candle + ' ' + run.candles + '/' + run.p.candles,
+      marks.join('')
     ];
-    st.history.forEach(function (h) {
-      lines.push(h.fb.map(function (f) { return A.SYM[f]; }).join(''));
-    });
+    if (run.xxii) lines.push(A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed));
     if (A.GAME_URL) lines.push(A.GAME_URL);
     return lines.join('\n');
   };

@@ -3,7 +3,7 @@
   'use strict';
   const A = G.A22 = G.A22 || {};
 
-  A.VERSION = 'v0.3 시제품';
+  A.VERSION = 'v0.4 시제품';
   A.W = 320;
   A.H = 180;
   // 등록 후 게임 페이지 주소를 넣으면 결과 공유문 끝에 붙음

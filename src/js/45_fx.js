@@ -18,13 +18,16 @@
 
   // 카드 번호 → 문양(16×16), 문양 뒤 후광 색
   FX.EMBLEM = {
-    0: 'icon_moth', 1: 'icon_bone_wand', 2: 'icon_key', 9: 'icon_candle', 10: 'icon_wheel', 12: 'icon_talisman',
-    13: 'icon_skull', 15: 'icon_eye_hand', 16: 'icon_tower', 17: 'icon_star', 18: 'icon_crescent', 20: 'icon_eye'
+    0: 'icon_moth', 1: 'icon_bone_wand', 2: 'icon_key', 3: 'icon_empress', 4: 'icon_emperor', 5: 'icon_hierophant',
+    6: 'icon_lovers', 7: 'icon_chariot', 8: 'icon_strength', 9: 'icon_candle', 10: 'icon_wheel', 11: 'icon_justice',
+    12: 'icon_talisman', 13: 'icon_skull', 14: 'icon_temperance', 15: 'icon_eye_hand', 16: 'icon_tower', 17: 'icon_star',
+    18: 'icon_crescent', 19: 'icon_sun', 20: 'icon_eye', 21: 'icon_world', 22: 'icon_xxii'
   };
   // 문양보다 밝지 않은 어두운 색만 사용(문양이 주인공)
   FX.GLOW = {
-    0: P.moss, 1: P.plum, 2: P.slate, 9: P.rust, 10: P.stone, 12: P.wine,
-    13: P.blood, 15: P.wine, 16: P.night, 17: P.slate, 18: P.night, 20: P.plum
+    0: P.moss, 1: P.plum, 2: P.slate, 3: P.moss, 4: P.stone, 5: P.plum, 6: P.wine, 7: P.night, 8: P.rust,
+    9: P.rust, 10: P.stone, 11: P.slate, 12: P.wine, 13: P.blood, 14: P.night, 15: P.wine, 16: P.night,
+    17: P.slate, 18: P.night, 19: P.rust, 20: P.plum, 21: P.moss, 22: P.blood
   };
 
   // ---------- 그림 ----------
@@ -43,11 +46,14 @@
     ctx.drawImage(ART.img, r[0], r[1], r[2], r[3], x, y, dw || r[2], r[3]);
   };
 
-  FX.spritePart = function (ctx, name, sx, sy, w, h, x, y) {
+  FX.spritePart = function (ctx, name, sx, sy, w, h, x, y, k) {
     const r = ART.s[name];
     if (!r || !ART.img) return;
-    ctx.drawImage(ART.img, r[0] + sx, r[1] + sy, w, h, x, y, w, h);
+    ctx.drawImage(ART.img, r[0] + sx, r[1] + sy, w, h, x, y, w * (k || 1), h * (k || 1));
   };
+
+  // 키아트 속 손님 눈 위치(빌드 때 찾은 좌표). 흉조가 쌓이면 붉게 칠함
+  FX.keyEyePoints = function () { return (ART.keyEyes || []).map(function (p) { return [p[0], p[1]]; }); };
 
   // ---------- 3×5 숫자(카드 번호) ----------
   const DIG = {

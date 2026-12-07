@@ -109,23 +109,64 @@
     s.stop(t0 + dur + 0.02);
   };
 
-  Au.sfx = function (name) {
+  // 효과음. arg: 'up'은 얻은 빛(클수록 높고 화려하게), 'thump'는 박동 순번
+  Au.sfx = function (name, arg) {
     const t = Au.tone;
+    const k = Au.knock;
     switch (name) {
       // 버튼 누름: 낮은 "톡" + 나무 두드림. 누름이 귀로도 확인되게 짧고 또렷하게
-      case 'press': t(190, 0.08, 'sine', 0.16, 95); Au.knock(0.035, 1900, 1.4, 0.18); t(1320, 0.025, 'triangle', 0.03); break;
+      case 'press': t(190, 0.08, 'sine', 0.16, 95); k(0.035, 1900, 1.4, 0.18); t(1320, 0.025, 'triangle', 0.03); break;
       // 비활성 버튼: 낮게 두 번 막힘
       case 'deny': t(140, 0.05, 'square', 0.04, 120); t(120, 0.06, 'square', 0.04, 100, 0.07); break;
-      case 'place': t(880, 0.04, 'square', 0.03); Au.knock(0.03, 2600, 1, 0.08); break;
-      case 'reverse': t(660, 0.08, 'square', 0.04, 330); Au.knock(0.05, 1400, 0.8, 0.07); break;
-      case 'remove': t(330, 0.05, 'square', 0.03, 220); break;
-      case 'G': t(660, 0.14, 'triangle', 0.09, 990); break;
-      case 'S': t(520, 0.12, 'triangle', 0.07, 560); break;
-      case 'N': t(150, 0.09, 'square', 0.035, 120); break;
-      case 'U': t(440, 0.12, 'sine', 0.08, 620); break;
-      case 'D': t(440, 0.12, 'sine', 0.08, 300); break;
-      case 'omen': t(90, 0.35, 'sawtooth', 0.06, 60); t(93, 0.35, 'sawtooth', 0.05, 58); break;
-      case 'light': t(1200, 0.06, 'triangle', 0.04, 1500); Au.knock(0.12, 5200, 0.7, 0.05); break;
+      // 카드 한 장 밀어냄: 종이 스침 + 누름
+      case 'draw': k(0.16, 3200, 0.6, 0.12); t(190, 0.07, 'sine', 0.12, 110); break;
+      // 머뭇거리는 동안 심장 박동(두 번째는 조금 더 낮고 큼)
+      case 'thump': {
+        const v = arg ? 0.3 : 0.24;
+        t(arg ? 62 : 70, 0.16, 'sine', v, 42);
+        t(arg ? 58 : 66, 0.14, 'sine', v * 0.7, 40, 0.13);
+        break;
+      }
+      // 정방향 빛: 얻은 빛이 클수록 높은 음까지 올라감
+      case 'up': {
+        const n = Math.max(1, Math.min(6, arg || 1));
+        const notes = [523, 659, 784, 988, 1175, 1568];
+        for (let i = 0; i < Math.min(n, 4); i++) t(notes[i + Math.max(0, n - 4)], 0.16, 'triangle', 0.07, 0, i * 0.05);
+        k(0.12, 6200, 0.7, 0.05);
+        break;
+      }
+      // 역방향·흉조: 낮고 탁한 찌름 + 두 줄 불협
+      case 'rev':
+        t(220, 0.22, 'sawtooth', 0.08, 110);
+        t(233, 0.22, 'sawtooth', 0.06, 104);
+        t(90, 0.45, 'sawtooth', 0.06, 55, 0.04);
+        k(0.09, 900, 0.9, 0.16);
+        break;
+      // 멈추기: 카드 모으는 소리
+      case 'stop': k(0.07, 2200, 1, 0.12); t(330, 0.08, 'triangle', 0.06, 440); break;
+      // 밤 성공: 따뜻한 상행 화음
+      case 'bank':
+        [392, 494, 587, 740].forEach(function (f, i) { t(f, 0.32, 'triangle', 0.07, 0, i * 0.07); });
+        t(196, 0.5, 'sine', 0.08, 0, 0.02);
+        break;
+      // 밤 실패: 낮게 떨어짐 + 촛불 꺼지는 바람 소리
+      case 'bust':
+        t(147, 0.7, 'sawtooth', 0.09, 49);
+        t(155, 0.7, 'sawtooth', 0.07, 46);
+        k(0.6, 700, 0.5, 0.12, 0.08);
+        break;
+      // 죽음: 낮은 종
+      case 'death': t(110, 1.2, 'sine', 0.14, 104); t(277, 0.9, 'sine', 0.05, 262); k(0.05, 1200, 2, 0.1); break;
+      // 탑: 돌 부서짐
+      case 'crumble': k(0.4, 380, 0.7, 0.22, 0.12); k(0.2, 900, 1, 0.1, 0.2); t(80, 0.3, 'square', 0.05, 50, 0.12); break;
+      // 엿보기·바보: 짧은 유리 소리
+      case 'peek': t(1568, 0.12, 'sine', 0.05, 0); t(2093, 0.16, 'sine', 0.04, 0, 0.06); break;
+      // 달·심판: 떠 있는 두 음
+      case 'special': t(587, 0.4, 'sine', 0.06, 0); t(831, 0.4, 'sine', 0.045, 0, 0.1); break;
+      // 손님이 원하는 빛을 채움: 맑은 종 두 번
+      case 'met': t(1319, 0.3, 'sine', 0.07); t(1760, 0.36, 'sine', 0.06, 0, 0.09); break;
+      // 새 손님: 문 위 작은 방울
+      case 'guest': [1976, 1661, 1976].forEach(function (f, i) { t(f, 0.12, 'sine', 0.035, 0, 0.05 + i * 0.07); }); k(0.1, 4000, 2, 0.03); break;
       case 'win':
         [587, 740, 880, 1109].forEach(function (f, i) { t(f, 0.2, 'triangle', 0.06, 0, i * 0.09); });
         break;

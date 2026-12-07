@@ -1,5 +1,5 @@
 // 화면 배치와 그리기(가로 320×180, 세로 180×320 논리 해상도)
-// 아트 1차: 키아트 제목, 카드 문양, 촛불 빛 웅덩이, 의식 원, 반응 연출. 그림 도구는 45_fx.js
+// 리딩: 손님 초상(흉조가 쌓일수록 다가옴), 빛 막대, 흉조 칸, 카드 더미, 뒤집은 카드 줄, 밤 진행표. 그림 도구는 45_fx.js
 (function (A) {
   'use strict';
   const P = A.PAL;
@@ -10,54 +10,74 @@
     land: {
       W: 320, H: 180,
       label: { x: 4, y: 1 },
-      candles: { x: 126, y: 1, maxW: 46 },
-      omen: { x: 257, y: 1, maxW: 40 },
-      guest: { x: 2, y: 16, w: 116, h: 98 },
-      slot: { x0: 121, y: 18, w: 34, h: 44, gap: 5 },
-      btn: { x: 142, y: 80, w: 70, h: 16 },
-      hint: { x: 177, y: 99 },
-      hist: { x: 236, y: 16, w: 82, h: 98, title: true, top: 18, rows: 6, groups: 1, cell: 22, cellGap: 3, groupGap: 0, rowH: 13, padX: 5 },
-      detail: { x: 2, y: 116, w: 316, h: 13 },
-      tray: { y: 132, h: 44, gap: 3, span: 310, maxW: 36, rows: 1, rowGap: 0 },
-      light: { x: 177, y: 90, rx: 118, ry: 88 },
-      ring: { x: 177, y: 41, rx: 57, ry: 22 },
-      motes: { x: 122, y: 20, w: 110, h: 90 },
+      nightTxt: { x: 96, y: 1 },
+      candles: { x: 132, y: 1, maxX: 240 },
+      score: { x: 298, y: 1 },
+      soundPlay: { x: 303, y: 1, w: 14, h: 12 },
+      guest: { x: 2, y: 16, w: 100, h: 98 },
+      portrait: { x: 4, y: 18, w: 96, h: 52, sx: 112, sy: 56, zx: 136, zy: 68 },
+      gName: { x: 6, y: 71 },
+      gSay: { x: 6, y: 85, w: 92, lines: 2 },
+      meter: { x: 106, y: 18, w: 142 },
+      omen: { x: 252, y: 17, w: 66 },
+      deck: { x: 108, y: 36, w: 34, h: 44 },
+      row: { x: 148, y: 36, w: 168, h: 44 },
+      peek: { y: 82 },
+      btnDraw: { x: 150, y: 86, w: 84, h: 16 },
+      btnStop: { x: 240, y: 86, w: 70, h: 16 },
+      hint: { x: 211, y: 103, w: 210 },
+      caption: { x: 2, y: 116, w: 316, h: 13, lines: 1 },
+      track: { y: 133, cw: 40, ch: 30, gap: 3 },
+      rulesNote: null,
+      coach: { x: 2, y: 116, w: 316, h: 63, lines: 3 },
+      light: { x: 212, y: 62, rx: 120, ry: 72 },
+      ring: { x: 232, y: 58, rx: 92, ry: 30 },
+      motes: { x: 106, y: 20, w: 210, h: 90 },
+      banner: { x: 106, y: 30, w: 210, h: 72, btn: { x: 166, y: 80, w: 90, h: 16 } },
       title: { art: { sx: 0, sy: 0, w: 320, h: 180, x: 0, y: 0 }, panel: { x: 4, y: 146, w: 312, h: 34 }, motes: { x: 96, y: 40, w: 128, h: 70 }, countY: 165 },
       menu: { xs: [12, 134, 228], ys: [149, 149, 149], ws: [116, 88, 80], h: 16 },
       foot: { vx: 10, vy: 165, dx: 310, dy: 165, dAlign: 'right' },
       version: { x: 4, y: 165, w: 60, h: 14 },
       github: { x: 3, y: 1, w: 50, h: 14 },
       soundTitle: { x: 303, y: 2, w: 14, h: 12 },
-      soundPlay: { x: 238, y: 1, w: 14, h: 12 },
-      rules: { x: 12, y: 24, w: 296, btn: { x: 110, y: 158, w: 100, h: 16 } },
-      result: { x: 40, y: 12, w: 240, h: 160, title: 6, story: 20, cards: 34, names: 80, stats: 96, reason: 110, count: 124 },
-      resBtn: { xs: [46, 124, 202], ys: [150, 150, 150], w: 72, h: 16 }
+      result: { x: 40, y: 6, w: 240, h: 170, title: 6, rank: 21, score: 35, track: 52, stats: 86, bonus: 98, xxii: 110, count: 124, cw: 30, ch: 28, gap: 2 },
+      resBtn: { xs: [46, 124, 202], ys: [154, 154, 154], w: 72, h: 16 }
     },
     port: {
       W: 180, H: 320,
       label: { x: 4, y: 1 },
-      candles: { x: 118, y: 80, maxW: 40 },
-      omen: { x: 118, y: 94, maxW: 40 },
-      guest: { x: 2, y: 16, w: 176, h: 60 },
-      slot: { x0: 3, y: 80, w: 34, h: 44, gap: 4 },
-      btn: { x: 118, y: 108, w: 59, h: 16 },
-      hint: { x: 90, y: 141 },
-      hist: { x: 2, y: 155, w: 176, h: 44, title: false, top: 3, rows: 3, groups: 2, cell: 26, cellGap: 2, groupGap: 8, rowH: 13, padX: 4 },
-      detail: { x: 2, y: 202, w: 176, h: 13 },
-      tray: { y: 218, h: 44, gap: 3, span: 174, maxW: 42, rows: 2, rowGap: 3 },
-      light: { x: 88, y: 150, rx: 104, ry: 150 },
-      ring: { x: 60, y: 102, rx: 57, ry: 23 },
-      motes: { x: 6, y: 80, w: 108, h: 58 },
+      nightTxt: { x: 4, y: 90 },
+      candles: { x: 112, y: 1, maxX: 161 },
+      score: { x: 176, y: 90 },
+      soundPlay: { x: 164, y: 1, w: 14, h: 12 },
+      guest: { x: 2, y: 16, w: 176, h: 72 },
+      portrait: { x: 4, y: 18, w: 74, h: 52, sx: 123, sy: 56, zx: 141, zy: 68 },
+      gName: { x: 81, y: 19 },
+      gSay: { x: 81, y: 34, w: 94, lines: 3 },
+      meter: { x: 4, y: 104, w: 118 },
+      omen: { x: 124, y: 103, w: 54 },
+      deck: { x: 4, y: 122, w: 34, h: 44 },
+      row: { x: 42, y: 122, w: 134, h: 44 },
+      peek: { y: 168 },
+      btnDraw: { x: 6, y: 184, w: 96, h: 18 },
+      btnStop: { x: 108, y: 184, w: 66, h: 18 },
+      hint: { x: 90, y: 206, w: 176 },
+      caption: { x: 2, y: 220, w: 176, h: 26, lines: 2 },
+      track: { y: 250, cw: 23, ch: 30, gap: 2 },
+      rulesNote: { x: 90, y: 284 },
+      coach: { x: 2, y: 212, w: 176, h: 106, lines: 6 },
+      light: { x: 90, y: 146, rx: 100, ry: 110 },
+      ring: { x: 108, y: 142, rx: 70, ry: 30 },
+      motes: { x: 6, y: 100, w: 168, h: 70 },
+      banner: { x: 4, y: 112, w: 172, h: 68, btn: { x: 45, y: 158, w: 90, h: 18 } },
       title: { art: { sx: 70, sy: 0, w: 180, h: 150, x: 0, y: 14 }, panel: null, motes: { x: 40, y: 50, w: 100, h: 70 }, countY: 250 },
       menu: { xs: [30, 30, 30], ys: [176, 200, 224], ws: [120, 120, 120], h: 18 },
       foot: { vx: 12, vy: 282, dx: 12, dy: 296, dAlign: 'left' },
       version: { x: 6, y: 278, w: 110, h: 18 },
       github: { x: 122, y: 280, w: 54, h: 16 },
       soundTitle: { x: 164, y: 1, w: 14, h: 12 },
-      soundPlay: { x: 164, y: 1, w: 14, h: 12 },
-      rules: { x: 8, y: 24, w: 164, btn: { x: 40, y: 264, w: 100, h: 18 } },
-      result: { x: 6, y: 30, w: 168, h: 222, title: 8, story: 24, cards: 40, names: 86, stats: 102, reason: 116, count: 130 },
-      resBtn: { xs: [30, 30, 30], ys: [180, 202, 224], w: 120, h: 18 }
+      result: { x: 6, y: 20, w: 168, h: 280, title: 8, rank: 24, score: 40, track: 60, stats: 98, bonus: 112, xxii: 126, count: 140, cw: 22, ch: 28, gap: 2 },
+      resBtn: { xs: [30, 30, 30], ys: [196, 220, 244], w: 120, h: 18 }
     }
   };
 
@@ -71,54 +91,52 @@
     A.H = L.H;
   };
 
-  A.slotRect = function (i) {
-    return { x: L.slot.x0 + i * (L.slot.w + L.slot.gap), y: L.slot.y, w: L.slot.w, h: L.slot.h };
-  };
-
-  // 결과 창의 정답 카드: 화면 가운데 정렬
-  A.resultCardRect = function (i) {
-    const total = 3 * L.slot.w + 2 * L.slot.gap;
-    const x0 = Math.round((A.W - total) / 2);
-    return { x: x0 + i * (L.slot.w + L.slot.gap), y: L.result.y + L.result.cards, w: L.slot.w, h: L.slot.h };
-  };
-
-  // 후보 카드: rows 줄로 나눠 가운데 정렬
-  A.trayRects = function (n) {
-    const T = L.tray;
-    const cols = Math.ceil(n / T.rows);
-    const w = Math.min(T.maxW, Math.floor((T.span - (cols - 1) * T.gap) / cols));
-    const total = cols * w + (cols - 1) * T.gap;
-    const x0 = Math.round((A.W - total) / 2);
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      const r = Math.floor(i / cols);
-      const c = i % cols;
-      out.push({ x: x0 + c * (w + T.gap), y: T.y + r * (T.h + T.rowGap), w: w, h: T.h });
-    }
-    return out;
-  };
-
   A.menuRects = function () {
     return L.menu.xs.map(function (x, i) { return { x: x, y: L.menu.ys[i], w: L.menu.ws[i], h: L.menu.h }; });
   };
-
   A.resultRects = function () {
     return L.resBtn.xs.map(function (x, i) { return { x: x, y: L.resBtn.ys[i], w: L.resBtn.w, h: L.resBtn.h }; });
   };
-
-  A.rulesBtnRect = function () { return Object.assign({}, L.rules.btn); };
   A.versionRect = function () { return Object.assign({}, L.version); };
-
   A.githubRect = function () { return Object.assign({}, L.github); };
   A.soundRect = function (screen) { return Object.assign({}, screen === 'play' ? L.soundPlay : L.soundTitle); };
+  A.deckRect = function () { return Object.assign({}, L.deck); };
+  A.bannerBtnRect = function () { return Object.assign({}, L.banner.btn); };
 
   // 누름 연출용: 버튼 이름 → 칸
   A.buttonRect = function (key) {
     if (/^menu\d$/.test(key)) return A.menuRects()[Number(key[4])];
     if (/^res\d$/.test(key)) return A.resultRects()[Number(key[3])];
-    if (key === 'rules') return A.rulesBtnRect();
-    if (key === 'btn') return Object.assign({}, L.btn);
+    if (key === 'draw') return Object.assign({}, L.btnDraw);
+    if (key === 'stop') return Object.assign({}, L.btnStop);
+    if (key === 'banner') return A.bannerBtnRect();
     return null;
+  };
+
+  // 뒤집은 카드 줄: 5장까지 나란히, 그보다 많으면 겹쳐서 줄 폭 안에
+  A.rowRects = function (count) {
+    const R = L.row;
+    const w = 34;
+    const step = count <= 1 ? 36 : Math.min(36, Math.floor((R.w - w) / (count - 1)));
+    const out = [];
+    for (let i = 0; i < count; i++) out.push({ x: R.x + i * step, y: R.y, w: w, h: R.h });
+    return out;
+  };
+
+  // 밤 진행표 칸(가운데 정렬). 밤이 많으면 칸 폭을 줄여 maxW 안에 맞춤
+  A.trackRects = function (nights, T, y0, maxW) {
+    const room = maxW || A.W - 4;
+    const cw = Math.min(T.cw, Math.floor((room - (nights - 1) * T.gap) / nights));
+    const total = nights * cw + (nights - 1) * T.gap;
+    const x0 = Math.round((A.W - total) / 2);
+    const out = [];
+    for (let i = 0; i < nights; i++) out.push({ x: x0 + i * (cw + T.gap), y: y0, w: cw, h: T.ch });
+    return out;
+  };
+
+  A.candleStep = function (count) {
+    const C = L.candles;
+    return count <= 1 ? 8 : Math.max(4, Math.min(8, Math.floor((C.maxX - C.x - 22 - 3) / (count - 1))));
   };
 
   A.inRect = function (p, r) { return p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h; };
@@ -197,11 +215,12 @@
     const o = canvas2d(w, h);
     const d = o.d;
     const c = A.card(id);
+    const xxii = id === A.XXII;
     fill(d, 0, 0, w, h, frame);
-    fill(d, 1, 1, w - 2, h - 2, P.ink);
+    fill(d, 1, 1, w - 2, h - 2, xxii ? P.void : P.ink);
     const top = rev ? 15 : 8;
-    fill(d, 2, top, w - 4, 20, P.line);
-    fill(d, 3, top + 1, w - 6, 18, P.deep);
+    fill(d, 2, top, w - 4, 20, xxii ? P.blood : P.line);
+    fill(d, 3, top + 1, w - 6, 18, xxii ? P.void : P.deep);
     // 후광: 가운데 50%, 바깥 25% 점묘(원형 그라데이션 대신)
     const glow = FX.GLOW[id] || P.plum;
     const cx = w / 2;
@@ -216,21 +235,21 @@
         if ((e < 0.36 && (x + y) % 2 === 0) || (e < 1 && x % 2 === 0 && y % 2 === 0)) d.fillRect(x, y, 1, 1);
       }
     }
-    FX.sprite(d, FX.EMBLEM[id], Math.floor((w - 16) / 2), top + 2, rev);
-    FX.num(d, id, w / 2, rev ? h - 7 : 2, rev ? P.red : dim ? P.dusk : P.gold);
+    if (FX.EMBLEM[id]) FX.sprite(d, FX.EMBLEM[id], Math.floor((w - 16) / 2), top + 2, rev);
+    else A.drawText(d, c.short, w / 2, top + 3, P.gold, 'bold', 'center');
+    if (!xxii) FX.num(d, id, w / 2, rev ? h - 7 : 2, rev ? P.red : dim ? P.dusk : P.gold);
     if (rev) {
       fill(d, 1, 1, w - 2, 14, P.wine);
       A.drawText(d, A.T.reversed, w / 2, 1, P.bone, 'body', 'center');
     } else if (showName && A.textWidth(c.short, 'body') <= w - 4) {
-      A.drawText(d, c.short, w / 2, 29, dim ? P.dusk : P.bone, 'body', 'center');
-    } else {
-      fill(d, 5, 33, w - 10, 1, P.stone);
-      fill(d, 7, 36, w - 14, 1, P.stone);
+      A.drawText(d, c.short, w / 2, 29, dim ? P.dusk : xxii ? P.red : P.bone, 'body', 'center');
     }
     if (dim) FX.dither(d, 0, 0, w, h, P.void, 50);
     faces[key] = o.c;
     return o.c;
   }
+
+  A.cardFace = face; // 시험·캡처용
 
   // 뒷면: 금 테두리, 보랏빛 바탕, 빛살, 금 고리 속 눈
   function back(w, h) {
@@ -266,10 +285,10 @@
     return o.c;
   }
 
-  // opt: { rev, frame, dim, lifted, showName, flipT, flash, back }
+  // opt: { rev, frame, dim, lifted, showName, flipT, flash, back, dx }
   function card(ctx, r, id, opt, now) {
     const lift = opt.lifted ? 2 : 0;
-    const x = r.x;
+    const x = r.x + (opt.dx || 0);
     const y = r.y - lift;
     const w = r.w;
     const h = r.h;
@@ -280,302 +299,501 @@
       const fw = [Math.ceil(w / 2), 2, Math.ceil(w / 2)][k];
       const fx = x + Math.floor((w - fw) / 2);
       fill(ctx, fx, y, fw, h, k === 1 ? P.cream : P.gold);
-      if (fw > 2) fill(ctx, fx + 1, y + 1, fw - 2, h - 2, k === 0 && opt.back ? P.deep : P.ink);
+      if (fw > 2) fill(ctx, fx + 1, y + 1, fw - 2, h - 2, k === 0 ? P.deep : P.ink);
       return;
     }
     if (opt.back) { ctx.drawImage(back(w, h), x, y); return; }
     const frame = opt.lifted ? P.cream : opt.frame || (opt.rev ? P.red : P.rust);
-    ctx.drawImage(face(id, w, h, !!opt.rev, frame, !!opt.dim, !!opt.showName), x, y);
+    ctx.drawImage(face(id, w, h, !!opt.rev, frame, !!opt.dim, opt.showName !== false), x, y);
     if (opt.flash) fill(ctx, x + 3, y + (opt.rev ? 16 : 9), w - 6, 18, P.cream);
-  }
-
-  // 자리를 떠난 후보 카드: 점선 자리표 + 흐린 번호
-  function ghost(ctx, r, id) {
-    FX.dashRect(ctx, r, P.line, 0);
-    FX.num(ctx, id, r.x + r.w / 2, r.y + 3, P.dusk);
-  }
-
-  // 판정 표시: G 채운 네모, S 빈 네모, N 짧은 선, U/D 화살표
-  function mark(ctx, cx, y, f) {
-    if (f === 'G') { fill(ctx, cx - 3, y, 7, 7, P.gold); fill(ctx, cx - 3, y, 7, 1, P.cream); fill(ctx, cx + 3, y + 1, 1, 6, P.flame); }
-    else if (f === 'S') { fill(ctx, cx - 3, y, 7, 7, P.mist); fill(ctx, cx - 1, y + 2, 3, 3, P.ink); }
-    else if (f === 'N') fill(ctx, cx - 3, y + 3, 7, 1, P.dusk);
-    else A.drawText(ctx, A.SYM[f], cx, y - 3, P.cream, 'body', 'center');
-  }
-
-  const FB_BG = { G: P.gold, S: P.mist, N: P.dusk, U: P.plum, D: P.plum };
-  const FB_TX = { G: P.void, S: P.void, N: P.bone, U: P.bone, D: P.bone };
-  const FB_RING = { G: P.gold, S: P.mist, N: P.dusk, U: P.cream, D: P.cream };
-
-  // 반응 입자: 맞음은 금빛 불티, 다른 자리는 은빛, 무관은 재가 떨어짐, 높낮이는 화살표 방향
-  function reactFx(f, r, now) {
-    const cx = r.x + r.w / 2;
-    if (f === 'G') FX.burst(cx, r.y + 6, P.gold, 16, { now: now, dir: -Math.PI / 2, spread: 2.4, speed: 42, gravity: 70, life: 650, w: r.w - 6, fade: P.flame });
-    else if (f === 'S') FX.burst(cx, r.y + r.h / 2, P.mist, 9, { now: now, speed: 22, life: 520, w: r.w - 8, h: 10, fade: P.slate });
-    else if (f === 'N') FX.burst(cx, r.y + r.h - 6, P.stone, 7, { now: now, dir: Math.PI / 2, spread: 1.0, speed: 10, gravity: 30, life: 560, w: r.w - 8 });
-    else FX.burst(cx, f === 'U' ? r.y + 4 : r.y + r.h - 4, P.cream, 8, { now: now, dir: f === 'U' ? -Math.PI / 2 : Math.PI / 2, spread: 0.5, speed: 48, life: 420, w: 6, fade: P.plum });
   }
 
   // ---------- 배경: 촛불 빛 웅덩이 + 의식 원 ----------
   function lightStep(S, now) {
     if (FX.reduce) return 0;
-    if (S.anim && now - S.anim.t0 < 2 * A.REVEAL_MS + 320) return 2 + Math.floor(now / 90) % 2; // 불을 켠 직후 크게 일렁임
-    return [0, 1, 0, -1][FX.flick('light', now, 170)];
+    const n = S.run && S.run.n;
+    if (n && n.status === 'bust') return -3;
+    if (S.anim && S.anim.kind === 'draw' && now >= S.anim.rt && now - S.anim.rt < 300) return 2 + Math.floor(now / 90) % 2;
+    const base = n ? -n.omen : 0; // 흉조가 쌓일수록 빛이 줄어듦
+    return base + [0, 1, 0, -1][FX.flick('light', now, 170)];
   }
 
   function table(ctx, S, now, k) {
     ctx.drawImage(FX.lightLayer(A.W, A.H, L.light, k), 0, 0);
+    const n = S.run.n;
+    const danger = n.omen >= S.run.p.omenMax - 1;
     const busy = !!S.anim;
-    FX.ring(ctx, L.ring, busy ? P.gold : P.rust, FX.reduce ? 0 : Math.floor(now / (busy ? 60 : 280)));
+    FX.ring(ctx, L.ring, danger ? P.wine : busy ? P.gold : P.rust, FX.reduce ? 0 : Math.floor(now / (busy ? 60 : danger ? 140 : 280)));
     FX.motes(ctx, now, L.motes, 6, [P.mauve, P.plum, P.ash]);
   }
 
-  // ---------- 머리줄: 촛불·흉조 ----------
-  function candles(ctx, S, c, now) {
-    const st = S.round;
-    A.drawText(ctx, A.T.candle, c.x, c.y, P.ash, 'body');
-    const n = st.p.candles;
-    const sp = Math.min(6, Math.floor(c.maxW / n));
-    const a = S.anim;
-    for (let i = 0; i < n; i++) {
-      const x = c.x + 20 + i * sp;
-      if (i < st.candlesLeft) {
-        // 몸통: 빛 쪽(왼쪽) 크림, 가운데 뼈색, 그늘(오른쪽) 재색
-        fill(ctx, x, c.y + 4, 3, 7, P.bone);
-        fill(ctx, x, c.y + 4, 1, 7, P.cream);
-        fill(ctx, x + 2, c.y + 5, 1, 6, P.ash);
-        const f = FX.reduce ? 0 : FX.flick('hc' + i, now, 150);
-        fill(ctx, x + 1, c.y + 3, 1, 1, P.gold);
-        if (f !== 1) fill(ctx, x + 1, c.y + 2, 1, 1, P.flame);
-        if (f === 2) fill(ctx, x + 1, c.y + 1, 1, 1, P.flame);
-        if (f === 3) fill(ctx, x + (i % 2 ? 2 : 0), c.y + 2, 1, 1, P.flame);
-      } else {
-        fill(ctx, x, c.y + 7, 3, 4, P.dusk);
-        fill(ctx, x + 2, c.y + 8, 1, 3, P.stone);
-        fill(ctx, x + 1, c.y + 6, 1, 1, P.stone);
-        // 방금 꺼진 초: 연기 두 점이 올라감
-        if (a && i === st.candlesLeft && now - a.t0 < 900 && !FX.reduce) {
-          const s = Math.floor((now - a.t0) / 150);
-          fill(ctx, x + 1 + (s % 2), c.y + 4 - s, 1, 1, P.ash);
-          if (s > 0) fill(ctx, x + 1 - (s % 2), c.y + 6 - s, 1, 1, P.dusk);
-        }
+  // ---------- 머리줄 ----------
+  function candleIcon(ctx, x, y, lit, now, i, smokeT) {
+    if (lit) {
+      fill(ctx, x, y + 4, 3, 7, P.bone);
+      fill(ctx, x, y + 4, 1, 7, P.cream);
+      fill(ctx, x + 2, y + 5, 1, 6, P.ash);
+      const f = FX.reduce ? 0 : FX.flick('hc' + i, now, 150);
+      fill(ctx, x + 1, y + 3, 1, 1, P.gold);
+      if (f !== 1) fill(ctx, x + 1, y + 2, 1, 1, P.flame);
+      if (f === 2) fill(ctx, x + 1, y + 1, 1, 1, P.flame);
+      if (f === 3) fill(ctx, x + (i % 2 ? 2 : 0), y + 2, 1, 1, P.flame);
+    } else {
+      fill(ctx, x, y + 7, 3, 4, P.dusk);
+      fill(ctx, x + 2, y + 8, 1, 3, P.stone);
+      fill(ctx, x + 1, y + 6, 1, 1, P.stone);
+      if (smokeT !== undefined && now - smokeT < 900 && !FX.reduce) {
+        const s = Math.floor((now - smokeT) / 150);
+        fill(ctx, x + 1 + (s % 2), y + 4 - s, 1, 1, P.ash);
+        if (s > 0) fill(ctx, x + 1 - (s % 2), y + 6 - s, 1, 1, P.dusk);
       }
-    }
-  }
-
-  function omens(ctx, S, o, now) {
-    const st = S.round;
-    const a = S.anim;
-    const m = st.p.omenMax;
-    let shown = st.omen;
-    let flashFrom = -1;
-    let at = 0;
-    if (a && a.omenUp) {
-      at = a.t0 + 3 * A.REVEAL_MS;
-      if (now < at) shown = a.omenBefore;
-      else if (now - at < 600) flashFrom = a.omenBefore;
-    }
-    A.drawText(ctx, A.T.omen, o.x, o.y, shown >= m - 1 ? P.red : P.ash, 'body');
-    const sp = Math.min(8, Math.floor(o.maxW / m));
-    for (let i = 0; i < m; i++) {
-      const r = { x: o.x + 20 + i * sp + 1, y: o.y + 3, w: sp - 2, h: sp - 2 };
-      if (i < shown) {
-        const flash = flashFrom >= 0 && i >= flashFrom && Math.floor((now - at) / 100) % 2 === 0;
-        fill(ctx, r.x, r.y, r.w, r.h, flash ? P.cream : P.red);
-        if (!flash && r.w >= 4) {
-          fill(ctx, r.x + r.w - 1, r.y + 1, 1, r.h - 1, P.wine);
-          fill(ctx, r.x + 1, r.y + r.h - 1, r.w - 1, 1, P.wine);
-        }
-      } else box(ctx, r, P.ink, P.line);
     }
   }
 
   function header(ctx, S, now) {
-    const st = S.round;
+    const run = S.run;
     fill(ctx, 0, 0, A.W, 14, P.ink);
     fill(ctx, 0, 14, A.W, 1, P.rust);
     A.drawText(ctx, S.label, L.label.x, L.label.y, P.ash, 'body');
-    candles(ctx, S, L.candles, now);
-    omens(ctx, S, L.omen, now);
-    speaker(ctx, L.soundPlay, A.Audio.on, S.hot === 'sound');
-    // 세로: 시험용 표시는 머리줄 오른쪽(소리 표시 왼쪽)에 모아 표시
-    if (A.ORIENT === 'port') {
-      const parts = [];
-      if (S.debug.showRemaining) parts.push(A.T.remaining + ' ' + S.remainingNow);
-      if (S.debug.showAnswer) parts.push(A.T.answer + ' ' + st.puzzle.answer.join('·'));
-      if (parts.length) A.drawText(ctx, parts.join(' '), L.soundPlay.x - 2, 1, P.mist, 'body', 'right');
+    const C = L.candles;
+    A.drawText(ctx, A.T.candle, C.x, C.y, P.ash, 'body');
+    // 촛불이 많으면 간격을 좁혀 maxX 안에 맞춤(촛불 그림 폭 3px)
+    const step = A.candleStep(run.p.candles);
+    for (let i = 0; i < run.p.candles; i++) {
+      candleIcon(ctx, C.x + 22 + i * step, C.y, i < run.candles, now, i, i === run.candles ? S.candleOutT : undefined);
     }
+    const nightLine = A.T.night + ' ' + (run.night + 1) + '/' + run.p.nights;
+    A.drawText(ctx, nightLine, L.nightTxt.x, L.nightTxt.y, P.bone, 'body');
+    const sc = S.scoreShown === undefined ? run.score : S.scoreShown;
+    A.drawText(ctx, A.T.score + ' ' + sc, L.score.x, L.score.y, P.gold, 'body', 'right');
+    speaker(ctx, L.soundPlay, A.Audio.on, S.hot === 'sound');
   }
 
-  // ---------- 손님 칸: 새 단서는 한 글자씩 ----------
-  const clueSeen = { puzzle: null, n: 0, t: 0 };
-  const TYPE_MS = 38;
+  // ---------- 손님: 초상(키아트 속 두건 쓴 손님) + 이름 + 말 ----------
+  // 흉조 0: 평소, 1: 눈이 붉어짐, 2 이상·실패: 얼굴이 두 배로 다가옴, 성공: 점묘로 흐려짐
+  function portrait(ctx, S, now) {
+    const R = L.portrait;
+    const n = S.run.n;
+    const close = n.omen >= S.run.p.omenMax - 1 || n.status === 'bust';
+    fill(ctx, R.x, R.y, R.w, R.h, P.void);
+    const eyes = FX.keyEyePoints();
+    if (close) {
+      // 흔들림: 위험할수록 1px씩 떨림
+      const j = FX.reduce ? 0 : (FX.flick('face', now, 90) === 0 ? 1 : 0);
+      FX.spritePart(ctx, 'keyart', R.zx + j, R.zy, R.w / 2, R.h / 2, R.x, R.y, 2);
+      const lit = n.status === 'bust' || Math.floor(now / 260) % 3 !== 0;
+      if (lit) eyes.forEach(function (e) { fill(ctx, R.x + (e[0] - R.zx - j) * 2, R.y + (e[1] - R.zy) * 2, 2, 2, n.status === 'bust' ? P.cream : P.red); });
+    } else {
+      FX.keyArt(ctx, now, { sx: R.sx, sy: R.sy, w: R.w, h: R.h }, R.x, R.y);
+      if (n.omen >= 1) eyes.forEach(function (e) { fill(ctx, R.x + e[0] - R.sx, R.y + e[1] - R.sy, 1, 1, P.red); });
+    }
+    if (n.status === 'win') FX.dither(ctx, R.x, R.y, R.w, R.h, P.void, 50, Math.floor(now / 200) % 2);
+    if (n.status === 'bust' && !FX.reduce && now - (S.nightEndT || 0) < 400 && Math.floor(now / 70) % 2 === 0) FX.dither(ctx, R.x, R.y, R.w, R.h, P.red, 25);
+  }
 
+  const TYPE_MS = 34;
   function guestPanel(ctx, S, now) {
-    const st = S.round;
-    const g = A.GUESTS[st.puzzle.guest];
     const G = L.guest;
     FX.panel(ctx, G, P.ink, P.rust, P.gold);
-    A.drawText(ctx, g.name, G.x + 5, G.y + 3, P.gold, 'bold');
-    fill(ctx, G.x + 4, G.y + 16, G.w - 8, 1, P.line);
-    let clues = A.clueLines(st);
-    if (clueSeen.puzzle !== st.puzzle) { clueSeen.puzzle = st.puzzle; clueSeen.n = clues.length; clueSeen.t = -1e9; }
-    if (clues.length > clueSeen.n) {
-      if (S.anim) clues = clues.slice(0, clueSeen.n); // 반응 연출이 끝난 뒤 공개
-      else { clueSeen.n = clues.length; clueSeen.t = now; }
-    } else if (clues.length < clueSeen.n) clueSeen.n = clues.length;
-    let y = G.y + 18;
-    if (!clues.length) {
-      A.wrap(g.ask, G.w - 10, 'body').forEach(function (line) {
-        A.drawText(ctx, line, G.x + 5, y, P.bone, 'body');
-        y += 12;
-      });
-      return;
-    }
-    clues.forEach(function (c, k) {
-      const last = k === clues.length - 1;
-      let budget = last && !FX.reduce ? Math.floor((now - clueSeen.t) / TYPE_MS) : Infinity;
-      A.drawText(ctx, A.SLOT_NAMES[c.slot], G.x + 5, y, last && budget < 200 ? P.gold : P.ash, 'body');
-      A.wrap(c.text, G.w - 30, 'body').forEach(function (line) {
-        const chars = Array.from(line);
-        const part = budget >= chars.length ? line : chars.slice(0, Math.max(0, budget)).join('');
-        const typing = budget >= 0 && budget < chars.length;
-        budget -= chars.length;
-        if (part) A.drawText(ctx, part, G.x + 25, y, P.bone, 'body');
-        if (typing && Math.floor(now / 200) % 2 === 0) fill(ctx, G.x + 26 + A.textWidth(part, 'body'), y + 2, 1, 9, P.gold);
-        y += 12;
-      });
+    portrait(ctx, S, now);
+    const g = A.guestOf(S.run);
+    A.drawText(ctx, g.name, L.gName.x, L.gName.y, P.gold, 'bold');
+    const say = S.say || { text: g.ask, t: -1e9 };
+    let budget = FX.reduce ? Infinity : Math.floor((now - say.t) / TYPE_MS);
+    let y = L.gSay.y;
+    A.wrap(say.text, L.gSay.w, 'body').slice(0, L.gSay.lines).forEach(function (line) {
+      const chars = Array.from(line);
+      const part = budget >= chars.length ? line : chars.slice(0, Math.max(0, budget)).join('');
+      budget -= chars.length;
+      if (part) A.drawText(ctx, part, L.gSay.x, y, say.hot ? P.cream : P.bone, 'body');
+      y += 12;
     });
   }
 
-  // ---------- 자리 ----------
-  function slots(ctx, S, now, flying) {
-    const a = S.anim;
-    for (let i = 0; i < 3; i++) {
-      const r = A.slotRect(i);
-      const s = a ? a.pl[i] : S.place[i];
-      const target = !a && S.target === i;
-      if (!s) {
-        fill(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, P.ink);
-        FX.dashRect(ctx, r, target ? (Math.floor(now / 400) % 2 ? P.gold : P.cream) : P.rust, target && !FX.reduce ? Math.floor(now / 160) : 0);
-        A.drawText(ctx, '?', r.x + r.w / 2, r.y + 15, target ? P.gold : P.rust, 'bold', 'center');
-      } else if (!a && s.t !== undefined && s.from && now - s.t < 160) {
-        // 후보 자리에서 날아오는 중: 빈 자리 먼저, 카드는 맨 위 층에
-        fill(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, P.ink);
-        FX.dashRect(ctx, r, P.rust, 0);
-        const k = Math.min(4, Math.floor((now - s.t) / 40) + 1) / 4;
-        flying.push({ id: s.id, r: { x: Math.round(s.from.x + (r.x - s.from.x) * k), y: Math.round(s.from.y + (r.y - s.from.y) * k), w: r.w, h: r.h } });
-      } else if (a) {
-        const at = a.t0 + i * A.REVEAL_MS;
-        if (now < at) card(ctx, r, s.id, { rev: s.rev, showName: true }, now);
-        else {
-          const f = a.fb[i];
-          if (!a.fx) a.fx = [false, false, false];
-          if (!a.fx[i]) { a.fx[i] = true; reactFx(f, r, now); }
-          const flash = now - at < 70;
-          card(ctx, r, s.id, { rev: s.rev, showName: true, frame: flash ? P.cream : null, flash: flash }, now);
-          if (!flash) {
-            ctx.strokeStyle = FB_RING[f];
-            ctx.lineWidth = 1;
-            ctx.strokeRect(r.x - 0.5, r.y - 0.5, r.w + 1, r.h + 1);
-            const cx = r.x + Math.floor(r.w / 2);
-            const py = r.y + (s.rev ? 21 : 14);
-            box(ctx, { x: cx - 6, y: py - 3, w: 13, h: 13 }, P.void, FB_RING[f]);
-            mark(ctx, cx, py, f);
-          }
+  // ---------- 빛 막대·흉조 칸 ----------
+  function meter(ctx, S, now) {
+    const M = L.meter;
+    const n = S.run.n;
+    const Lv = A.effLight(n);
+    const met = Lv >= n.demand;
+    const label = A.T.light + ' ' + Lv + '/' + n.demand;
+    A.drawText(ctx, label, M.x, M.y, met ? P.gold : P.bone, 'body');
+    const x0 = M.x + A.textWidth(label, 'body') + 4;
+    // 배수 표시(×2) 자리를 오른쪽에 비워 둠
+    const multTxt = n.mult > 1 ? '×' + n.mult : '';
+    const right = M.x + M.w - (multTxt ? A.textWidth(multTxt, 'body') + 2 : 0);
+    const room = right - x0;
+    const unit = 5;
+    const fits = Math.floor(room / unit);
+    let x = x0;
+    for (let i = 0; i < n.demand && i < fits; i++) {
+      const r = { x: x, y: M.y + 3, w: 4, h: 7 };
+      if (i < Lv) { fill(ctx, r.x, r.y, r.w, r.h, P.gold); fill(ctx, r.x, r.y, r.w, 1, P.cream); fill(ctx, r.x + 3, r.y + 1, 1, 6, P.flame); }
+      else box(ctx, r, P.ink, P.line);
+      x += unit;
+    }
+    // 넘친 빛: 구분선 뒤 크림색(×2 점수)
+    const extra = Math.max(0, Lv - n.demand);
+    if (extra > 0) {
+      fill(ctx, x, M.y + 2, 1, 9, P.rust);
+      x += 2;
+      const can = Math.max(0, Math.floor((right - x - 6) / unit));
+      for (let i = 0; i < Math.min(extra, can); i++) { fill(ctx, x, M.y + 3, 4, 7, P.cream); x += unit; }
+      if (extra > can) A.drawText(ctx, '+', x, M.y, P.cream, 'body');
+    }
+    if (multTxt) A.drawText(ctx, multTxt, M.x + M.w, M.y, P.flame, 'body', 'right');
+    if (met && n.status === 'draw' && !FX.reduce && Math.floor(now / 500) % 2 === 0) fill(ctx, x0, M.y + 11, Math.min(n.demand, fits) * unit - 1, 1, P.gold);
+  }
+
+  function omens(ctx, S, now) {
+    const O = L.omen;
+    const n = S.run.n;
+    const m = S.run.p.omenMax;
+    const danger = n.omen >= m - 1;
+    A.drawText(ctx, A.T.omen, O.x, O.y + 1, danger ? P.red : P.ash, 'body');
+    const bw = Math.min(12, Math.floor((O.w - 22) / m) - 2);
+    for (let i = 0; i < m; i++) {
+      const r = { x: O.x + 22 + i * (bw + 2), y: O.y + 1, w: bw, h: 12 };
+      const flash = S.omenFlash && i === S.omenFlash.i && now - S.omenFlash.t < 400 && Math.floor((now - S.omenFlash.t) / 100) % 2 === 0;
+      if (i < n.omen) {
+        fill(ctx, r.x, r.y, r.w, r.h, flash ? P.cream : P.red);
+        if (!flash) {
+          fill(ctx, r.x + 1, r.y + 4, r.w - 2, 4, P.blood);
+          fill(ctx, r.x + Math.floor(r.w / 2) - 1, r.y + 4, 2, 4, P.cream);
+          fill(ctx, r.x + r.w - 1, r.y + 1, 1, r.h - 1, P.wine);
         }
       } else {
-        card(ctx, r, s.id, { rev: s.rev, showName: true, flipT: s.ft }, now);
-      }
-      if (target && s) {
-        const bob = FX.reduce ? 0 : Math.floor(now / 400) % 2;
-        fill(ctx, r.x + r.w / 2 - 2, r.y - 4 + bob, 5, 1, P.gold);
-        fill(ctx, r.x + r.w / 2 - 1, r.y - 3 + bob, 3, 1, P.gold);
-      }
-      A.drawText(ctx, A.SLOT_NAMES[i], r.x + r.w / 2, r.y + r.h + 2, target ? P.gold : P.ash, 'body', 'center');
-    }
-  }
-
-  function lightButton(ctx, S, now) {
-    const ready = !S.anim && S.place.every(Boolean);
-    const pulse = ready && !FX.reduce && Math.floor(now / 450) % 2 === 0;
-    button(ctx, L.btn, A.T.light, { on: ready || isDown(S, 'btn', now), hot: S.hot === 'btn', down: isDown(S, 'btn', now), pulse: pulse });
-  }
-
-  // ---------- 기록: rows줄 × groups묶음. 가로 6줄 1묶음, 세로 3줄 2묶음 ----------
-  function history(ctx, S, now) {
-    const st = S.round;
-    const H = L.hist;
-    const a = S.anim;
-    FX.panel(ctx, H, P.ink, P.rust, P.gold);
-    if (H.title) {
-      A.drawText(ctx, A.T.history, H.x + 5, H.y + 3, P.ash, 'bold');
-      if (S.debug.showRemaining) {
-        A.drawText(ctx, A.T.remaining + ' ' + S.remainingNow, H.x + H.w - 4, H.y + 3, P.mist, 'body', 'right');
-      }
-    }
-    const per = H.rows * H.groups;
-    const count = Math.min(per, st.p.candles);
-    const shown = st.history.slice(-per);
-    const groupW = 3 * H.cell + 2 * H.cellGap;
-    for (let g = 1; g < H.groups; g++) {
-      fill(ctx, H.x + H.padX + g * (groupW + H.groupGap) - Math.ceil(H.groupGap / 2), H.y + 3, 1, H.h - 6, P.line);
-    }
-    for (let k = 0; k < count; k++) {
-      const x0 = H.x + H.padX + Math.floor(k / H.rows) * (groupW + H.groupGap);
-      const y = H.y + H.top + (k % H.rows) * H.rowH;
-      const h = shown[k];
-      for (let i = 0; i < 3; i++) {
-        const cell = { x: x0 + i * (H.cell + H.cellGap), y: y, w: H.cell, h: 12 };
-        const at = a && k === shown.length - 1 ? a.t0 + i * A.REVEAL_MS : -Infinity;
-        if (!h || now < at) { box(ctx, cell, P.ink, P.deep); continue; }
-        if (now - at < 90) { fill(ctx, cell.x, cell.y, cell.w, cell.h, P.cream); continue; }
-        const f = h.fb[i];
-        fill(ctx, cell.x, cell.y, cell.w, cell.h, FB_BG[f]);
-        const s = h.pl[i];
-        const label = f === 'U' || f === 'D' ? A.SYM[f] + s.id : String(s.id);
-        A.drawText(ctx, label, cell.x + cell.w / 2, cell.y, FB_TX[f], 'body', 'center');
+        box(ctx, r, P.ink, danger && i === n.omen && Math.floor(now / 300) % 2 === 0 ? P.red : P.line);
       }
     }
   }
 
-  function detail(ctx, S) {
-    const D = L.detail;
-    fill(ctx, D.x, D.y, D.w, D.h, P.ink);
-    const id = S.hover;
-    if (id !== null && id !== undefined && A.card(id)) {
-      const c = A.card(id);
-      A.drawText(ctx, id + ' ' + c.name + ' · ' + c.keys.join(' · '), D.x + 4, D.y, P.bone, 'body');
+  // ---------- 카드 더미·뒤집은 카드 ----------
+  function deck(ctx, S, now) {
+    const n = S.run.n;
+    const D = L.deck;
+    const left = n.deck.length - n.pos;
+    const layers = Math.min(3, Math.ceil(left / 7));
+    for (let k = layers - 1; k >= 1; k--) box(ctx, { x: D.x + k, y: D.y + k, w: D.w, h: D.h }, P.deep, P.rust);
+    const can = A.canDraw(S.run) && !S.anim && A.tutorAllows(S, 'draw');
+    const lifted = can && S.hot === 'deck';
+    // 남은 장 수: 맨 위 카드 왼쪽 위 작은 패(빛 막대와 떨어지게 카드 안에 표시)
+    if (left > 0) {
+      card(ctx, D, 0, { back: true, lifted: lifted }, now);
+      const by = D.y + 2 - (lifted ? 2 : 0);
+      box(ctx, { x: D.x + 2, y: by, w: 11, h: 9 }, P.ink, P.rust);
+      FX.num(ctx, left, D.x + 7.5, by + 2, P.bone);
     } else {
-      A.drawText(ctx, A.T.detailIdle, D.x + 4, D.y, P.dusk, 'body');
+      FX.dashRect(ctx, D, P.line, 0);
+      FX.num(ctx, 0, D.x + D.w / 2, D.y + D.h / 2 - 2, P.dusk);
     }
-    if (S.debug.showAnswer && A.ORIENT === 'land') {
-      A.drawText(ctx, A.T.answer + ' ' + S.round.puzzle.answer.join('·'), D.x + D.w - 4, D.y, P.red, 'body', 'right');
+    if (n.peek && n.status === 'draw') {
+      const up = n.peek === 'up';
+      const r = { x: D.x, y: D.y + D.h - 13, w: D.w, h: 13 };
+      fill(ctx, r.x, r.y, r.w, r.h, up ? P.gold : P.wine);
+      A.drawText(ctx, up ? A.T.upright : A.T.reversed, r.x + r.w / 2, r.y, up ? P.ink : P.bone, 'body', 'center');
+      A.drawText(ctx, A.T.next, D.x + D.w / 2, L.peek.y, up ? P.gold : P.red, 'body', 'center');
+    }
+    if (S.debug.showNext && n.deck[n.pos]) {
+      const c = n.deck[n.pos];
+      A.drawText(ctx, c.id + (c.rev ? 'R' : ''), D.x + D.w / 2, L.peek.y, P.mist, 'body', 'center');
     }
   }
 
-  function tray(ctx, S, now) {
-    const st = S.round;
-    // 반응 연출 중에는 직전 기록 기준(새 판정이 먼저 보이지 않게)
-    const know = A.knowledge(S.anim ? st.history.slice(0, -1) : st.history);
-    const rects = A.trayRects(st.puzzle.cand.length);
-    const placed = (S.anim ? S.anim.pl : S.place).filter(Boolean).map(function (s) { return s.id; });
-    st.puzzle.cand.forEach(function (id, i) {
+  // 연출 타이밍(60_main.js와 공유): 미끄러짐 → 머뭇거림(흔들림) → 뒤집기
+  A.SLIDE_MS = 120;
+  A.FLIP_MS = 135;
+
+  function rowCards(ctx, S, now) {
+    const n = S.run.n;
+    const a = S.anim;
+    const pending = a && a.kind === 'draw' && !a.ev;
+    const count = n.table.length + (pending ? 1 : 0);
+    const rects = A.rowRects(Math.max(1, count));
+    n.table.forEach(function (t, i) {
       const r = rects[i];
-      if (placed.indexOf(id) >= 0) { ghost(ctx, r, id); return; }
-      const k = know[id];
-      card(ctx, r, id, {
-        frame: k === 'G' ? P.gold : k === 'S' ? P.mist : k === 'N' ? P.dusk : null,
-        dim: k === 'N', lifted: S.hover === id && !S.anim, showName: r.w >= 30
+      const fresh = a && a.kind === 'draw' && a.ev && i === n.table.length - 1;
+      // 멈출 때 달 공개: 정해진 시각까지 뒷면, 그 뒤 뒤집기(운이 나쁘면 붉은 테두리 역방향)
+      const moonT = a && a.kind === 'stop' && a.reveal ? a.reveal[i] : undefined;
+      if (t.hidden && (moonT === undefined || now < moonT)) {
+        card(ctx, r, t.id, { back: true }, now);
+        if (moonT === undefined) A.drawText(ctx, A.T.hidden, r.x + r.w / 2, r.y + 15, P.gold, 'bold', 'center');
+        return;
+      }
+      const bad = t.bad || (moonT !== undefined && !t.alt);
+      const flipT = fresh ? a.rt : moonT;
+      const goneAt = a && a.ev && a.ev.gone && a.ev.gone.indexOf(i) >= 0 ? a.rt + A.FLIP_MS + 120 : 0;
+      const showGone = t.gone && now >= goneAt;
+      const flashing = (fresh && now - a.rt - A.FLIP_MS < 80 && now >= a.rt + A.FLIP_MS) || (goneAt && now < goneAt && now >= goneAt - 150);
+      card(ctx, r, t.id, {
+        rev: t.rev || bad, frame: bad || t.id === A.XXII ? P.red : null,
+        dim: showGone, flipT: flipT, flash: flashing
       }, now);
+      if (showGone) { fill(ctx, r.x + 6, r.y + 21, r.w - 12, 1, P.red); }
+    });
+    if (pending) {
+      const i = n.table.length;
+      const to = rects[i];
+      const D = L.deck;
+      const k = Math.min(1, (now - a.t0) / A.SLIDE_MS);
+      const step = Math.floor(k * 3) / 3;
+      const shake = FX.reduce || k < 1 ? 0 : (Math.floor((now - a.t0) / 60) % 2 ? 1 : -1) * (n.omen >= 1 ? 1 : 0);
+      const lift = k < 1 ? 0 : Math.floor((now - a.t0) / 120) % 2;
+      const r = { x: Math.round(D.x + (to.x - D.x) * step), y: Math.round(D.y + (to.y - D.y) * step) - lift, w: to.w, h: to.h };
+      card(ctx, r, 0, { back: true, dx: shake }, now);
+    }
+  }
+
+  function buttons(ctx, S, now) {
+    const run = S.run;
+    const idle = !S.anim && !S.banner;
+    const canDraw = idle && A.canDraw(run) && A.tutorAllows(S, 'draw');
+    const canStop = idle && A.canStop(run) && A.tutorAllows(S, 'stop');
+    button(ctx, L.btnDraw, A.T.draw, { on: canDraw || isDown(S, 'draw', now), hot: S.hot === 'draw', down: isDown(S, 'draw', now) });
+    const pulse = canStop && !FX.reduce && Math.floor(now / 450) % 2 === 0;
+    button(ctx, L.btnStop, A.T.stop, { on: canStop || isDown(S, 'stop', now), hot: S.hot === 'stop', down: isDown(S, 'stop', now), pulse: pulse });
+  }
+
+  // 지금 할 일 한 줄
+  A.hintText = function (run, busy) {
+    const n = run.n;
+    if (busy) return A.T.hintWait;
+    if (n.status !== 'draw') return '';
+    if (n.omen >= run.p.omenMax - 1) return A.T.hintDanger.replace('{n}', n.omen);
+    const need = n.demand - A.effLight(n);
+    if (need > 0) return A.T.hintNeed.replace('{n}', need);
+    return A.T.hintReady;
+  };
+
+  // 마지막으로 뒤집은 카드 설명(역방향이면 흉조)
+  A.captionText = function (run, ev) {
+    if (!ev || ev.id === undefined) return A.T.capIdle.replace('{n}', run.p.omenMax);
+    const c = A.card(ev.id);
+    const head = (ev.id === A.XXII ? 'XXII' : ev.id) + ' ' + c.name + ' · ';
+    if (ev.id !== A.XXII && ev.rev) return head + A.T.reversed + ': ' + A.T.omen + ' +1';
+    if (ev.kind === 'wheelUp') return head + A.T.light + ' +4';
+    if (ev.kind === 'wheelDown') return head + A.T.omen + ' +1';
+    if (ev.kind === 'towerMiss') return head + '무너질 빛이 없었음';
+    return head + c.fx;
+  };
+
+  function hint(ctx, S) {
+    const run = S.run;
+    const H = L.hint;
+    let t;
+    if (run.tutorial) t = '';
+    else t = A.hintText(run, !!S.anim);
+    if (t) A.drawText(ctx, t, H.x, H.y, run.n.omen >= run.p.omenMax - 1 ? P.red : P.ash, 'body', 'center');
+  }
+
+  function caption(ctx, S) {
+    const C = L.caption;
+    const run = S.run;
+    fill(ctx, C.x, C.y, C.w, C.h, P.ink);
+    if (run.tutorial) return; // 배우기: 안내 상자가 대신함
+    let col = P.bone;
+    const text = A.captionText(run, S.lastEv);
+    if (!S.lastEv) col = P.dusk;
+    A.wrap(text, C.w - 8, 'body').slice(0, C.lines).forEach(function (line, k) {
+      A.drawText(ctx, line, C.x + 4, C.y + k * 12, col, 'body');
     });
   }
 
-  function hint(ctx, S) {
-    let t = A.T.hintPlace;
-    if (S.anim) t = A.T.hintWait;
-    else if (S.place.every(Boolean)) t = A.T.hintReverse;
-    A.drawText(ctx, t, L.hint.x, L.hint.y, P.ash, 'body', 'center');
+  // ---------- 밤 진행표 ----------
+  function trackCell(ctx, r, i, run, current) {
+    const res = run.results[i];
+    const narrow = r.w < 30;
+    if (res) {
+      const bust = res.s === 'bust';
+      box(ctx, r, bust ? P.blood : P.deep, bust ? P.red : res.big ? P.cream : P.gold);
+      A.drawText(ctx, (narrow ? '' : A.T.night) + (i + 1), r.x + r.w / 2, r.y + 1, P.ash, 'body', 'center');
+      A.drawText(ctx, bust ? A.SYM.bust : '+' + res.score, r.x + r.w / 2, r.y + 14, bust ? P.red : res.big ? P.cream : P.gold, 'body', 'center');
+      return;
+    }
+    const last = i === run.p.nights - 1;
+    box(ctx, r, P.ink, current ? P.gold : P.line);
+    A.drawText(ctx, (narrow ? '' : A.T.night) + (i + 1), r.x + r.w / 2, r.y + 1, current ? P.gold : P.dusk, 'body', 'center');
+    A.drawText(ctx, last && !narrow ? 'XXII' : String(A.demandOf(run.p, i)), r.x + r.w / 2, r.y + 14, current ? P.bone : last ? P.wine : P.dusk, 'body', 'center');
+  }
+
+  function track(ctx, S) {
+    const run = S.run;
+    if (run.tutorial) return;
+    A.trackRects(run.p.nights, L.track, L.track.y).forEach(function (r, i) { trackCell(ctx, r, i, run, i === run.night && run.n.status === 'draw'); });
+  }
+
+  function rulesNote(ctx, S) {
+    const R = L.rulesNote;
+    if (!R || S.run.tutorial) return;
+    [A.T.rule1, A.T.rule2.replace('{n}', S.run.p.omenMax), A.T.rule3].forEach(function (t, k) {
+      A.drawText(ctx, t, R.x, R.y + k * 12, P.dusk, 'body', 'center');
+    });
+  }
+
+  // 위험할 때 화면 가장자리가 점묘로 어두워짐(흉조 한도 직전)
+  function vignette(ctx, S, now) {
+    const n = S.run.n;
+    if (n.omen < S.run.p.omenMax - 1 && n.status !== 'bust') return;
+    const ph = FX.reduce ? 0 : Math.floor(now / 240) % 2;
+    const t = 6;
+    FX.dither(ctx, 0, 15, A.W, t, P.void, 50, ph);
+    FX.dither(ctx, 0, A.H - t, A.W, t, P.void, 50, ph);
+    FX.dither(ctx, 0, 15, t, A.H - 15, P.void, 50, ph);
+    FX.dither(ctx, A.W - t, 15, t, A.H - 15, P.void, 50, ph);
+  }
+
+  // ---------- 밤 끝 알림 ----------
+  A.bannerLines = function (run) {
+    const n = run.n;
+    if (n.status === 'win') return { title: A.T.winNight, sub: A.T.score + ' +' + n.score, good: true };
+    const title = n.reason === 'xxii' ? A.T.bustXXII : n.reason === 'empty' ? A.T.bustEmpty : A.T.bustNight;
+    return { title: title, sub: run.tutorial ? '' : run.candles <= 0 ? A.T.allOut : A.T.candleOut, good: false };
+  };
+  A.bannerButton = function (run) {
+    if (run.tutorial) return A.T.startReal;
+    return run.candles <= 0 || run.night >= run.p.nights - 1 ? A.T.toResult : A.T.nextNight;
+  };
+
+  function banner(ctx, S, now) {
+    if (!S.banner) return;
+    const B = L.banner;
+    const run = S.run;
+    const t = A.bannerLines(run);
+    const k = FX.reduce ? 1 : Math.min(1, (now - S.banner.t) / 160);
+    const h = Math.max(4, Math.round(B.h * Math.ceil(k * 4) / 4));
+    const r = { x: B.x, y: B.y + Math.floor((B.h - h) / 2), w: B.w, h: h };
+    FX.panel(ctx, r, P.ink, t.good ? P.gold : P.red, t.good ? P.cream : P.wine);
+    if (k < 1) return;
+    fill(ctx, r.x + 3, r.y + 3, r.w - 6, 1, t.good ? P.rust : P.blood);
+    A.drawText(ctx, t.title, B.x + B.w / 2, B.y + 7, t.good ? P.gold : P.red, 'bold', 'center');
+    if (t.sub) A.drawText(ctx, t.sub, B.x + B.w / 2, B.y + 25, P.bone, 'body', 'center');
+    button(ctx, B.btn, A.bannerButton(run), { hot: S.hot === 'banner', down: isDown(S, 'banner', now) });
+  }
+
+  // ---------- 배우기 안내 ----------
+  // 단계마다 비출 곳만 남기고 점묘로 어둡게 + 깜박이는 테두리 + 아래 안내 상자(타자 효과)
+  const TUT_TYPE = 22;
+
+  A.tutorStep = function (S) {
+    if (!S.run || !S.run.tutorial || !S.tut) return null;
+    return A.TUTOR_STEPS[S.tut.i] || null;
+  };
+  // 배우기 중 허용 동작(배우기가 아니면 항상 허용)
+  A.tutorAllows = function (S, kind) {
+    const st = A.tutorStep(S);
+    if (!st) return true;
+    if (kind === 'draw') return st.wait === 'draw';
+    if (kind === 'stop') return st.wait === 'stop' || !!st.stopOk;
+    return false;
+  };
+  A.tutorText = function (step, run) {
+    const n = run.n;
+    const L0 = A.effLight(n);
+    const score = n.status === 'draw' ? A.nightScore(n) : n.score;
+    return step.t.replace(/\{light\}/g, L0).replace(/\{demand\}/g, n.demand).replace(/\{extra\}/g, Math.max(0, L0 - n.demand))
+      .replace(/\{score\}/g, score).replace(/\{omen\}/g, n.omen);
+  };
+  // 문장마다 새 줄(\n)로 시작한 뒤 상자 폭에 맞춰 줄바꿈
+  A.tutorLines = function (step, run) {
+    return A.tutorText(step, run).split('\n').reduce(function (out, para) { return out.concat(A.wrap(para, L.coach.w - 10, 'body')); }, []);
+  };
+  A.tutorBox = function () { return Object.assign({}, L.coach); };
+  A.tutorSkipRect = function () {
+    const B = L.coach;
+    const w = A.textWidth(A.T.tutorSkip, 'body') + 6;
+    return { x: B.x + B.w - w - 3, y: B.y + 1, w: w, h: 13 };
+  };
+  A.tutorTypingDone = function (S, now) {
+    const st = A.tutorStep(S);
+    if (!st || FX.reduce) return true;
+    const chars = A.tutorLines(st, S.run).reduce(function (k, l) { return k + Array.from(l).length; }, 0);
+    return now - S.tut.t >= chars * TUT_TYPE;
+  };
+
+  function padRect(r, k) {
+    const x = Math.max(0, r.x - k);
+    const y = Math.max(0, r.y - k);
+    return { x: x, y: y, w: Math.min(A.W, r.x + r.w + k) - x, h: Math.min(A.H, r.y + r.h + k) - y };
+  }
+
+  A.tutorTargets = function (step, S) {
+    const run = S.run;
+    const n = run.n;
+    const out = [];
+    step.at.forEach(function (k) {
+      let r = null;
+      if (k === 'guest') r = L.guest;
+      else if (k === 'meter') r = { x: L.meter.x, y: L.meter.y, w: L.meter.w, h: 12 };
+      else if (k === 'omen') r = { x: L.omen.x, y: L.omen.y, w: L.omen.w, h: 14 };
+      else if (k === 'candles') r = { x: L.candles.x, y: 1, w: 22 + A.candleStep(run.p.candles) * (run.p.candles - 1) + 3, h: 12 };
+      else if (k === 'deck') r = L.deck;
+      else if (k === 'peek') r = { x: L.deck.x, y: L.deck.y, w: L.deck.w, h: L.peek.y + 12 - L.deck.y };
+      else if (k === 'draw') r = L.btnDraw;
+      else if (k === 'stop') r = L.btnStop;
+      else if (k === 'banner') r = L.banner;
+      else if (k === 'card' && n.table.length) r = A.rowRects(n.table.length)[n.table.length - 1];
+      if (r) out.push(padRect(r, 2));
+    });
+    return out;
+  };
+
+  let spot = null;
+  function spotlight(ctx, holes) {
+    if (!spot || spot.c.width !== A.W || spot.c.height !== A.H) {
+      spot = { base: canvas2d(A.W, A.H), work: canvas2d(A.W, A.H) };
+      FX.dither(spot.base.d, 0, 0, A.W, A.H, P.void, 50);
+      spot.c = spot.work.c;
+    }
+    const d = spot.work.d;
+    d.clearRect(0, 0, A.W, A.H);
+    d.drawImage(spot.base.c, 0, 0);
+    holes.forEach(function (r) { d.clearRect(r.x, r.y, r.w, r.h); });
+    ctx.drawImage(spot.work.c, 0, 0);
+  }
+
+  function outline(ctx, r, c) {
+    fill(ctx, r.x, r.y, r.w, 1, c);
+    fill(ctx, r.x, r.y + r.h - 1, r.w, 1, c);
+    fill(ctx, r.x, r.y, 1, r.h, c);
+    fill(ctx, r.x + r.w - 1, r.y, 1, r.h, c);
+  }
+
+  function coach(ctx, S, now) {
+    const step = A.tutorStep(S);
+    if (!step) return;
+    const run = S.run;
+    const B = L.coach;
+    const busy = !!S.anim || (!!S.banner && now < S.banner.t) || now < S.tut.t;
+    if (!busy) {
+      const targets = A.tutorTargets(step, S);
+      spotlight(ctx, targets.concat([B]));
+      // 다른 곳을 누르면(nudge) 테두리가 붉게 빠르게 깜박임
+      const nudged = S.tut.nudge && now - S.tut.nudge < 420;
+      const ph = FX.reduce ? 0 : Math.floor(now / (nudged ? 70 : 320)) % 2;
+      targets.forEach(function (r) { outline(ctx, r, nudged ? (ph ? P.red : P.cream) : (ph ? P.gold : P.cream)); });
+    }
+    FX.panel(ctx, B, P.ink, P.gold, P.cream);
+    A.drawText(ctx, A.T.tutorialLabel, B.x + 5, B.y + 1, P.gold, 'bold');
+    A.drawText(ctx, (S.tut.i + 1) + '/' + A.TUTOR_STEPS.length, B.x + 9 + A.textWidth(A.T.tutorialLabel, 'bold'), B.y + 1, P.ash, 'body');
+    if (step.wait !== 'banner') {
+      const sk = A.tutorSkipRect();
+      const hot = S.hot === 'skip';
+      const tw = A.textWidth(A.T.tutorSkip, 'body');
+      A.drawText(ctx, A.T.tutorSkip, sk.x + 3, sk.y, hot ? P.gold : P.ash, 'body');
+      fill(ctx, sk.x + 3, sk.y + 12, tw, 1, hot ? P.gold : P.dusk);
+    }
+    // 본문: 한 글자씩. 뒤집는 동안은 직전 안내를 흐리게 유지
+    let budget = FX.reduce || busy ? Infinity : Math.floor((now - S.tut.t) / TUT_TYPE);
+    const lines = A.tutorLines(step, run).slice(0, B.lines);
+    lines.forEach(function (line, k) {
+      const chars = Array.from(line);
+      const part = budget >= chars.length ? line : chars.slice(0, Math.max(0, budget)).join('');
+      budget -= chars.length;
+      if (part) A.drawText(ctx, part, B.x + 5, B.y + 14 + k * 12, busy ? P.ash : P.bone, 'body');
+    });
+    if (!busy && step.wait === 'tap' && A.tutorTypingDone(S, now) && (FX.reduce || Math.floor(now / 450) % 2 === 0)) {
+      A.drawText(ctx, A.T.tutorNext, B.x + B.w - 5, B.y + B.h - 13, P.gold, 'body', 'right');
+    }
   }
 
   function toast(ctx, S, now) {
@@ -585,23 +803,26 @@
     FX.panel(ctx, r, P.ink, P.gold, P.cream);
     A.drawText(ctx, S.toast.text, A.W / 2, r.y + 1, P.cream, 'body', 'center');
   }
-
   A.drawToast = toast;
 
   // opt.k: 빛 웅덩이 단계 고정(결과 화면)
   A.drawPlay = function (ctx, S, now, opt) {
     const k = opt && opt.k !== undefined ? opt.k : lightStep(S, now);
-    const flying = [];
     table(ctx, S, now, k);
     header(ctx, S, now);
     guestPanel(ctx, S, now);
-    slots(ctx, S, now, flying);
-    lightButton(ctx, S, now);
+    meter(ctx, S, now);
+    omens(ctx, S, now);
+    deck(ctx, S, now);
+    rowCards(ctx, S, now);
+    buttons(ctx, S, now);
     hint(ctx, S);
-    history(ctx, S, now);
-    detail(ctx, S);
-    tray(ctx, S, now);
-    flying.forEach(function (f) { card(ctx, f.r, f.id, { showName: true, frame: P.cream }, now); });
+    caption(ctx, S);
+    track(ctx, S);
+    rulesNote(ctx, S);
+    vignette(ctx, S, now);
+    if (!opt || !opt.noBanner) banner(ctx, S, now);
+    if (!opt || !opt.noBanner) coach(ctx, S, now);
   };
 
   // 결과 창 뒤 배경 어둡게: 반투명 대신 바둑판 점묘(팔레트 밖 색이 생기지 않음)
@@ -609,38 +830,36 @@
 
   let resultSeen = -1;
   A.drawResult = function (ctx, S, now) {
-    const st = S.round;
-    const win = st.status === 'win';
-    A.drawPlay(ctx, S, now, { k: win ? 1 : -3 });
+    const run = S.run;
+    const out = A.outcome(run);
+    const good = out === 'survived';
+    A.drawPlay(ctx, S, now, { k: good ? 1 : -3, noBanner: true });
     dim(ctx);
     const R = L.result;
     const t0 = S.screenAt || 0;
-    FX.panel(ctx, R, P.ink, win ? P.gold : P.red, win ? P.cream : P.wine);
-    fill(ctx, R.x + 3, R.y + 3, R.w - 6, 1, win ? P.rust : P.blood);
-    A.drawText(ctx, win ? A.T.win : A.T.lose, A.W / 2, R.y + R.title, win ? P.gold : P.red, 'bold', 'center');
-    A.drawText(ctx, A.T.story, A.W / 2, R.y + R.story, P.ash, 'body', 'center');
+    FX.panel(ctx, R, P.ink, good ? P.gold : P.red, good ? P.cream : P.wine);
+    fill(ctx, R.x + 3, R.y + 3, R.w - 6, 1, good ? P.rust : P.blood);
+    A.drawText(ctx, A.T[out], A.W / 2, R.y + R.title, good ? P.gold : P.red, 'bold', 'center');
+    A.drawText(ctx, A.rankOf(run.score), A.W / 2, R.y + R.rank, P.cream, 'body', 'center');
+    // 점수: 0에서 0.6초 동안 올라감
+    const k = FX.reduce ? 1 : Math.min(1, Math.max(0, (now - t0 - 200) / 600));
+    A.drawText(ctx, A.T.score + ' ' + Math.round(run.score * k), A.W / 2, R.y + R.score, P.gold, 'bold', 'center');
     if (resultSeen !== t0) {
       resultSeen = t0;
-      if (win) {
-        [0, 1, 2].forEach(function (i) {
-          const r = A.resultCardRect(i);
-          FX.burst(r.x + r.w / 2, r.y + 8, P.gold, 14, { now: t0 + 300 + i * 150, dir: -Math.PI / 2, spread: 2.6, speed: 46, gravity: 60, life: 800, w: r.w - 4, fade: P.flame, delay: 300 });
-        });
-      }
+      if (good) FX.burst(A.W / 2, R.y + R.score + 6, P.gold, 22, { now: t0 + 800, dir: -Math.PI / 2, spread: 2.8, speed: 52, gravity: 60, life: 900, w: 60, fade: P.flame });
     }
-    st.puzzle.answer.forEach(function (id, i) {
-      const r = A.resultCardRect(i);
-      const ft = t0 + 160 + i * 150;
-      card(ctx, r, id, { showName: true, back: now < ft, flipT: ft, frame: win ? P.gold : null }, now);
-      A.drawText(ctx, A.SLOT_NAMES[i], r.x + r.w / 2, R.y + R.names, P.ash, 'body', 'center');
+    const T = { cw: R.cw, ch: R.ch, gap: R.gap };
+    A.trackRects(run.p.nights, T, R.y + R.track, R.w - 8).forEach(function (r, i) {
+      if (now < t0 + 200 + i * 90 && !FX.reduce) { box(ctx, r, P.ink, P.line); return; }
+      trackCell(ctx, r, i, run, false);
     });
-    A.drawText(ctx, A.T.candle + ' ' + st.history.length + '/' + st.p.candles + ' · ' + A.T.omen + ' ' + st.omen,
-      A.W / 2, R.y + R.stats, P.bone, 'body', 'center');
-    if (!win) {
-      A.drawText(ctx, st.status === 'lose-omen' ? A.T.loseOmen : A.T.loseCandle, A.W / 2, R.y + R.reason, P.red, 'body', 'center');
+    A.drawText(ctx, A.T.drawn + ' ' + run.draws + '장 · ' + A.T.candle + ' ' + run.candles + '/' + run.p.candles, A.W / 2, R.y + R.stats, P.bone, 'body', 'center');
+    if (run.bonus) A.drawText(ctx, A.T.bonus + ' +' + run.bonus, A.W / 2, R.y + R.bonus, P.ash, 'body', 'center');
+    if (run.xxii) {
+      A.drawText(ctx, A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed), A.W / 2, R.y + R.xxii, run.xxii === 'up' ? P.cream : P.red, 'body', 'center');
     }
     if (S.mode === 'daily') {
-      A.drawText(ctx, A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), A.W / 2, R.y + (win ? R.reason : R.count), P.ash, 'body', 'center');
+      A.drawText(ctx, A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), A.W / 2, R.y + R.count, P.ash, 'body', 'center');
     }
     const labels = [A.T.copy, A.T.practice, A.T.home];
     A.resultRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'res' + i, down: isDown(S, 'res' + i, now) }); });
@@ -654,7 +873,7 @@
     FX.motes(ctx, now, T.motes, 8, [P.mauve, P.ash, P.plum]);
     if (T.panel) FX.panel(ctx, T.panel, P.ink, P.rust, P.gold);
     const doneToday = S.dailyDone;
-    const labels = [A.T.daily + (doneToday ? ' · ' + A.T.done : ''), A.T.practice, A.T.rules];
+    const labels = [A.T.daily + (doneToday ? ' · ' + A.T.done : ''), A.T.practice, A.T.learn];
     A.menuRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'menu' + i, down: isDown(S, 'menu' + i, now) }); });
     link(ctx, L.github, A.T.github, S.hot === 'github', A.ORIENT === 'port' ? 'right' : 'left');
     speaker(ctx, L.soundTitle, A.Audio.on, S.hot === 'sound');
@@ -664,25 +883,5 @@
     const F = L.foot;
     A.drawText(ctx, A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, P.dusk, 'body');
     A.drawText(ctx, A.T.debugHint, F.dx, F.dy, P.dusk, 'body', F.dAlign);
-  };
-
-  A.drawRules = function (ctx, S, now) {
-    const R = L.rules;
-    fill(ctx, 0, 0, A.W, A.H, P.void);
-    FX.panel(ctx, { x: 2, y: 2, w: A.W - 4, h: A.H - 4 }, P.ink, P.rust, P.gold);
-    const tw = A.textWidth(A.T.rules, 'bold');
-    const lineW = Math.min(60, Math.floor(A.W / 2 - tw / 2 - 14));
-    fill(ctx, Math.floor(A.W / 2 - tw / 2) - 6 - lineW, 13, lineW, 1, P.wine);
-    fill(ctx, Math.ceil(A.W / 2 + tw / 2) + 6, 13, lineW, 1, P.wine);
-    A.drawText(ctx, A.T.rules, A.W / 2, 6, P.gold, 'bold', 'center');
-    let y = R.y;
-    A.rulesText(S.params).forEach(function (para) {
-      A.wrap(para, R.w, 'body').forEach(function (line) {
-        A.drawText(ctx, line, R.x, y, P.bone, 'body');
-        y += 12;
-      });
-      y += 4;
-    });
-    button(ctx, A.rulesBtnRect(), S.rulesThenStart ? A.T.start : A.T.back, { hot: S.hot === 'rules', down: isDown(S, 'rules', now) });
   };
 })(globalThis.A22);

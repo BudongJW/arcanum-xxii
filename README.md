@@ -4,18 +4,18 @@
 
 # ARCANUM XXII · The Twenty-Third Card
 
-**A candle-lit tarot deduction game in 320×180 pixels.**<br>
-Read a stranger's past, present and future before the candles burn out — or before the omens fill the room.
+**A candle-lit tarot push-your-luck game in 320×180 pixels.**<br>
+Flip one more card for a bigger reading — or stop before the guest takes your seat.
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.3%20prototype-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.3 prototype">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20196%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 196 KB">
+<img src="https://img.shields.io/badge/version-v0.4%20prototype-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.4 prototype">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20220%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 220 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-19%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="19 tests passing">
+<img src="https://img.shields.io/badge/tests-35%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="35 tests passing">
 
 <br><br>
 
@@ -29,7 +29,7 @@ Read a stranger's past, present and future before the candles burn out — or be
 
 <br>
 
-<img src="docs/media/gameplay.gif" alt="Gameplay: choosing Practice, placing three cards, reversing one, lighting a candle, then solving the reading" width="640">
+<img src="docs/media/gameplay.gif" alt="Gameplay: a guest sits down, five cards are flipped one by one, Judgement doubles the light, the reader stops and the guest leaves satisfied" width="640">
 
 </div>
 
@@ -37,11 +37,13 @@ Read a stranger's past, present and future before the candles burn out — or be
 
 ## ✦ The premise
 
-Every night a new guest sits down at your table and spreads **eight Major Arcana** in front of you.
-Three of them are their story — **past, present, future** — in that order.
+Seven guests come to your table, one per night. Each wants a little **light** from the cards.
 
-You may not ask. You may only **place cards and light a candle**, and watch how the table answers.
-Six candles. Five omens. One reading that has to be right.
+You flip the Major Arcana one at a time. Upright cards give light. Reversed cards give **omens** — and with every omen the guest leans a little closer.
+
+Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. Three omens and the guest takes your seat; a candle goes out. Lose all three candles and the night is over for good.
+
+On the seventh night a hooded guest asks for the **twenty-third card**. It is shuffled into the deck.
 
 ---
 
@@ -51,33 +53,64 @@ Six candles. Five omens. One reading that has to be right.
 <tr>
 <td width="50%" valign="top">
 
-**1. Place three cards** into the *Past*, *Present* and *Future* slots.
+**1. Flip a card** ("한 장 뒤집기"). Upright cards add light. Reversed cards add an omen.
 
-**2. Light a candle.** Each slot reacts:
+**2. Fill the guest's wish.** The light bar shows how much they want — 4 on the first night, one more each night after.
 
-| Mark | Meaning |
+**3. Stop or push.** Once the wish is filled, the stop button ("멈추기") lights up.
+
+| | Score for the night |
 |---|---|
-| Gold filled square | Right card, right slot — it stays for the next reading |
-| Silver hollow square | The card is in the story, but in another slot |
-| Short dash, card dims | The card has nothing to do with this guest |
+| Stop at exactly the wish | the wish |
+| Every extra point of light | **+2** |
+| Three omens on the table | **0**, and one candle goes out |
 
-**3. Reverse a card** (tap a placed card again) to ask a sharper question.
-A wrong reversed card tells you whether the true card's number is **higher ▲ or lower ▼** — but every reversal adds an **omen**, right or wrong.
+**4. Survive seven nights.** Each candle still burning at the end is worth **+10**.
 
-**4. Listen.** From the second candle on, the guest lets slip one line of their story per reading, up to three.
+Ten cards bend the rules — the Fool forces the next card upright, the High Priestess peeks at it, Death wipes the table, the Tower knocks down your best card, the Moon hides its result until you stop, Judgement doubles the night's light, the World ends the night at once. The caption under the table explains every card the moment it lands.
 
-You lose when **six candles** are spent or **five omens** gather.
+**First time?** A guided one-guest lesson ("배우기") runs before your first real night. Sixteen short steps, one idea each: the screen dims, the part being explained stays lit inside a blinking frame, and a coach box types out what it does. Every number is read from the live table ("stop now for 8 — wish 4 + extra 2×2"). Only the move being taught works; tap anywhere else and the frame flashes red. Tap to finish the text, tap again to move on, or hit "건너뛰기" to skip.
+
+<img src="docs/media/shot_tutorial.png" alt="Lesson step 6: the screen is dimmed except the reversed card and the omen counter, each in a gold frame; the coach box below explains that a reversed card leaves an omen instead of light" width="100%">
 
 </td>
 <td width="50%" valign="top">
 
-<img src="docs/media/shot_play.png" alt="A reading in progress: guest dialogue, three slots, history grid, candidate cards" width="100%">
+<img src="docs/media/shot_play.png" alt="Five cards on the table, Judgement doubling the light to 10 of 4, the stop button lit" width="100%">
 
-<img src="docs/media/shot_win.png" alt="Result screen after a successful reading" width="100%">
+<img src="docs/media/shot_danger.png" alt="Two omens: the guest's face fills the portrait, red eyes, darkened edges and a red warning line" width="100%">
+
+<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 115, one failed night marked with a cross" width="100%">
 
 </td>
 </tr>
 </table>
+
+<details>
+<summary><b>All 22 cards + one</b></summary>
+
+<br>
+
+| # | Card | Upright effect |
+|---|---|---|
+| 0 | The Fool | Light +1, next card is always upright |
+| 1, 4, 5, 6, 8, 11, 14 | Magician, Emperor, Hierophant, Lovers, Strength, Justice, Temperance | Light +2 |
+| 3, 7, 17, 19 | Empress, Chariot, Star, Sun | Light +3 |
+| 2 | The High Priestess | Light +1, reveals whether the next card is upright |
+| 9 | The Hermit | Light +1, removes one omen |
+| 10 | Wheel of Fortune | Coin flip: light +4 or omen +1 |
+| 12 | The Hanged Man | Light +1 |
+| 13 | Death | Clears all light and omens on the table |
+| 15 | The Devil | Light +5, but omen +1 |
+| 16 | The Tower | Your highest light card collapses |
+| 18 | The Moon | Lands face down; on stop it turns into light +4 or omen +1 |
+| 20 | Judgement | Light counts double this night |
+| 21 | The World | Light +3, the guest is satisfied at once |
+| XXII | The Twenty-Third Card | Last night only. Upright: light ×2 and the night ends. Reversed: every candle goes out |
+
+Any card drawn reversed is simply one omen.
+
+</details>
 
 ### Controls
 
@@ -85,11 +118,9 @@ The interface is in Korean; every action also has a key.
 
 | Action | Mouse / touch | Keyboard |
 |---|---|---|
-| Place a card | Tap a card in the bottom row | <kbd>1</kbd> – <kbd>8</kbd> |
-| Take the last card back | Tap the same card again | <kbd>Backspace</kbd> |
-| Pick a slot | Tap an empty slot | <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> |
-| Reverse | Tap a placed card (tap once more to remove) | <kbd>R</kbd> |
-| Light a candle | "촛불 켜기" (*light the candle*) button | <kbd>Enter</kbd> / <kbd>Space</kbd> |
+| Flip a card | "한 장 뒤집기" button or the deck | <kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>D</kbd> |
+| Stop and bank the night | "멈추기" button | <kbd>S</kbd> |
+| Next guest / see result | Button in the night banner | <kbd>Space</kbd> / <kbd>Enter</kbd> |
 | Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> |
 | Copy result · Again · Title | Result window buttons | <kbd>C</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> |
 | Sound on / off | Speaker icon, top right | <kbd>M</kbd> |
@@ -103,13 +134,13 @@ The interface is in Korean; every action also has a key.
 <td width="33%" valign="top">
 
 #### Today's Guest
-One puzzle per day on Korean time, identical for every player. Results share as a grid of `●` `◐` `○` `▲` `▼` with no card names, so nothing is spoiled. Leave mid-reading and pick up where you stopped.
+One deck per day on Korean time — the same card order, reversals and coin flips for every player, so scores compare fairly. Results share as `●` `◆` `×` marks per night with no card names. Leave mid-run and pick up where you stopped.
 
 </td>
 <td width="33%" valign="top">
 
 #### Practice
-Unlimited seeded readings. Append `?seed=anything` to replay the exact same guest and spread.
+Unlimited seeded runs. Append `?seed=anything` to replay the exact same seven decks.
 
 </td>
 <td width="33%" valign="top">
@@ -122,20 +153,20 @@ Landscape **320×180** and portrait **180×320**, picked by whichever scales lar
 <tr>
 <td valign="top">
 
-#### Light without gradients
-The candle pool, halos and ritual circle are built from four stepped colors and ordered dither. No blur, no glow, no alpha — the build fails if one slips in.
+#### Tension you can see
+A heartbeat and a held breath before each flip. With every omen the candle pool dims, the guest's eyes turn red, then their face fills the portrait while the screen edges darken.
 
 </td>
 <td valign="top">
 
 #### Adaptive soundtrack
-A slow jazz ballad on the title screen; a tense minor-key reading theme that adds a heartbeat, a chromatic vibraphone line and a detuned music box as omens rise.
+A slow jazz ballad on the title screen; a minor-key reading theme that adds a heartbeat, a chromatic vibraphone line and a detuned music box as omens rise.
 
 </td>
 <td valign="top">
 
 #### Tactile buttons
-Every press drops the button one pixel, flashes it gold, kicks ash specks from its corners and plays a short wooden knock — then acts 110 ms later, so you see and hear it land.
+Every press drops the button one pixel, flashes it gold, kicks ash specks from its corners and plays a short wooden knock. Flips start instantly; screen changes wait 110 ms so you see the press land.
 
 </td>
 </tr>
@@ -147,10 +178,10 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 <br>
 
 - **Zero network requests.** Fonts, sprites and music are baked into one `index.html`.
-- **Honest animation.** Reactions reveal slot by slot; the history grid, card tints, omen count and new clue line stay hidden until the reveal reaches them.
-- **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker and typewriter effect.
-- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change candidate count, candles, omen limit and clue timing, see the remaining solution count, and export the play log as JSON.
-- **Deterministic rules engine.** Same seed, same puzzle. A greedy solver averages 3.58 candles with 8 candidates (worst case 4 of 6).
+- **23 hand-made emblems.** Every card has a 16×16 emblem in the 22-color palette, drawn as text grids in `assets/art/sprites.pix`.
+- **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake and typewriter effect, and shortens the pre-flip pause.
+- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen limit, reversal rate, the wish curve and the candle bonus, peek at the next card, and export the play log as JSON.
+- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 71 points, pushing four past the wish about 93, and about 85% of runs survive all seven nights.
 
 </details>
 
@@ -170,21 +201,23 @@ All music is **synthesized at runtime with the Web Audio API** — no audio file
 
 | Track | Screen | Tempo | Mood |
 |---|---|---|---|
-| **Title** | Title, rules | 72 bpm, swing 0.64 | D-minor ballad — Dm(maj9) → Gm9 → C7♭9 → … → A7♭9, vibraphone melody, brushes |
-| **Reading** | Reading | 88 bpm, swing 0.62 | A-minor, a creeping F→E bass motif, ride cymbal, Charleston-comp electric piano |
+| **Title** | Title | 72 bpm, swing 0.64 | D-minor ballad — Dm(maj9) → Gm9 → C7♭9 → … → A7♭9, vibraphone melody, brushes |
+| **Reading** | Table | 88 bpm, swing 0.62 | A-minor, a creeping F→E bass motif, ride cymbal, Charleston-comp electric piano |
 | **Win** | Result | sting | Resolves to a bright D major 9 arpeggio |
 | **Lose** | Result | sting | Semitone cluster drone, a slowing heartbeat, a sagging music box |
 
-The reading theme climbs through **three tension levels** as omens and spent candles pile up:
+The reading theme climbs through **three tension levels** as omens pile up on the table:
 
 ```mermaid
 flowchart LR
     L0["<b>Level 0</b><br/>walking bass · ride · piano"]
     L1["<b>Level 1</b><br/>+ heartbeat kick<br/>+ chromatic vibraphone line"]
     L2["<b>Level 2</b><br/>+ busier ride · second heartbeat<br/>+ semitone stabs · A/B♭ drone<br/>+ ghost music box"]
-    L0 -- "omens ≥ 2 or candles left ≤ 3" --> L1
-    L1 -- "one omen from the limit or last candle" --> L2
+    L0 -- "first omen, or the seventh night" --> L1
+    L1 -- "one omen from the limit" --> L2
 ```
+
+Sound effects follow the cards: a paper swish on each flip, a heartbeat during the pause, rising bell notes scaled to the light gained, a detuned stab for every omen, a low gong for Death, falling stone for the Tower, and a warm chord when you bank the night.
 
 **Listen:** [`docs/media/soundtrack_preview.mp3`](docs/media/soundtrack_preview.mp3) — 77 seconds: title → reading levels 0, 1, 2 → lose → win.
 
@@ -198,7 +231,7 @@ Before writing the engine, the usual open-source options were compared — ZzFXM
 # build: fonts + sprite atlas + lint + single-file bundle  →  dist/index.html
 python tools/build.py
 
-# rules, layout and score tests
+# rules, balance, layout and music tests
 node tests/rules.test.js
 
 # play
@@ -224,7 +257,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~196 KB"]]
+    OUT[["dist/index.html<br/>one file · ~220 KB"]]
     ART --> BUILD
     FNT --> BUILD
     JS --> BUILD
@@ -235,14 +268,14 @@ flowchart LR
 | Module | Role |
 |---|---|
 | `00_core.js` | Palette, seeded RNG, Korean-time dates |
-| `10_data.js` | 12 Major Arcana (meanings, clue lines), 4 guests, UI strings |
-| `20_rules.js` | Puzzle generation, judging, progression, remaining-solution count, share text |
+| `10_data.js` | 22 Major Arcana + XXII, guests and their lines, UI strings, ranks, the lesson's fixed deck and 16 steps |
+| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring, candles, share text |
 | `30_font.js` | Bitmap font rendering and line wrapping |
 | `40_audio.js` | Audio context, master chain, sound on/off, sound effects |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
 | `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles |
-| `50_view.js` | Layouts and drawing for every screen |
-| `60_main.js` | Screens, input, button presses, timing, storage, sharing, tuning panel |
+| `50_view.js` | Layouts and drawing for every screen, lesson spotlight and coach box |
+| `60_main.js` | Screens, input, lesson step gating, flip and stop timing, reactions, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -257,7 +290,7 @@ arcanum22/
 ├── src/
 │   ├── shell.html        page shell, CSS frame and transitions
 │   └── js/               game modules (concatenated in order)
-├── tests/rules.test.js   rules, layout and score tests
+├── tests/rules.test.js   rules, balance, layout and music tests
 ├── tools/build.py        atlas builder, linter, bundler
 ├── GAME_STYLE.md         style rules (Korean)
 ├── ART_DIRECTION.md      art direction and next art tasks (Korean)
@@ -294,12 +327,13 @@ Twenty-two colors, enforced on every sprite at build time.
 
 - [x] Rules prototype — daily guest, practice, share, tuning panel, play log
 - [x] Portrait layout
-- [x] Art pass 1 — key art title, 12 card emblems, candle light pool, ritual circle, reaction particles
+- [x] Art pass 1 — key art title, card emblems, candle light pool, ritual circle, reaction particles
 - [x] Sound pass 1 — adaptive jazz-horror soundtrack, tactile buttons, sound toggle
+- [x] v0.4 rework — push-your-luck rules, guided lesson with spotlight, tension effects, all 23 emblems
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
-- [ ] Guest portraits with a two-frame breathing loop
-- [ ] Tall candle meter and result-scene illustrations
+- [ ] One portrait per guest with a two-frame breathing loop
+- [ ] Result-scene illustrations
 
 ---
 

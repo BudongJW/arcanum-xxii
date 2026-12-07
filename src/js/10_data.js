@@ -2,95 +2,154 @@
 (function (A) {
   'use strict';
 
-  // id = 카드 번호(대아르카나). lines = [과거, 현재, 미래] 대사 단서
-  // 대사에는 카드 이름을 쓰지 않고, keys(뜻)와 이어지는 낱말만 넣음
+  // 대아르카나 22장 + 스물세 번째 패(XXII, 마지막 밤에만 섞임)
+  // k: 정방향 효과 종류, v: 빛. fx: 카드가 나올 때 보여 줄 한 줄 설명
   A.CARDS = [
-    { id: 0, name: '바보', short: '바보', keys: ['시작', '여행', '무모함'],
-      lines: ['아무 준비 없이 길을 나섰어요.', '어디로 가는지 모른 채 걸어요.', '다시 처음부터 떠날 거예요.'] },
-    { id: 1, name: '마법사', short: '마법사', keys: ['재주', '의지', '만들기'],
-      lines: ['그 사람은 손재주가 좋았어요.', '제 손으로 뭔가 만들고 있어요.', '이번엔 제 의지로 해낼게요.'] },
-    { id: 2, name: '여사제', short: '여사제', keys: ['비밀', '침묵', '직감'],
-      lines: ['엄마는 그 일을 말하지 않았어요.', '아무도 모르는 비밀이 있어요.', '말하지 않아도 알게 되겠죠.'] },
-    { id: 9, name: '은둔자', short: '은둔자', keys: ['고독', '등불', '찾기'],
-      lines: ['오래 혼자 문을 잠그고 살았어요.', '등불을 들고 누굴 찾고 있어요.', '결국 혼자 답을 찾아야겠죠.'] },
-    { id: 10, name: '운명의 수레바퀴', short: '수레바퀴', keys: ['우연', '되풀이', '전환'],
-      lines: ['우연히 탄 버스가 모든 걸 바꿨죠.', '같은 하루가 자꾸 돌아와요.', '바퀴가 한 번 더 돌 거예요.'] },
-    { id: 12, name: '매달린 사람', short: '매달림', keys: ['기다림', '멈춤', '희생'],
-      lines: ['그날 저는 멈춘 채 서 있었어요.', '아직 그 사람을 기다려요.', '제가 대신 남으면 되나요?'] },
-    { id: 13, name: '죽음', short: '죽음', keys: ['끝', '이별', '새 출발'],
-      lines: ['그날 이후로 모든 게 끝났어요.', '이별을 받아들이는 중이에요.', '끝나야 새로 시작한대요.'] },
-    { id: 15, name: '악마', short: '악마', keys: ['속박', '집착', '유혹'],
-      lines: ['그 집에 묶여 나갈 수 없었어요.', '놓아야 하는데 자꾸 손이 가요.', '또 유혹에 넘어갈까 무서워요.'] },
-    { id: 16, name: '탑', short: '탑', keys: ['무너짐', '드러남', '벼락'],
-      lines: ['하룻밤 사이 집이 무너졌어요.', '숨긴 일이 다 드러났어요.', '곧 벼락 같은 일이 닥칠 거예요.'] },
-    { id: 17, name: '별', short: '별', keys: ['희망', '아묾', '소원'],
-      lines: ['그때는 그래도 희망이 있었어요.', '상처가 조금씩 아물고 있어요.', '소원 하나만 들어주면 좋겠어요.'] },
-    { id: 18, name: '달', short: '달', keys: ['물', '꿈', '안개'],
-      lines: ['물가에 누가 서 있었어요.', '밤마다 같은 꿈을 꿔요.', '안개가 걷히면 보일까요?'] },
-    { id: 20, name: '심판', short: '심판', keys: ['부름', '깨어남', '용서'],
-      lines: ['누가 제 이름을 불러서 깼어요.', '이제야 정신이 드는 것 같아요.', '언젠가 용서받을 수 있을까요?'] }
+    { id: 0, name: '바보', short: '바보', k: 'fool', v: 1, fx: '빛 +1, 다음 카드는 반드시 정방향' },
+    { id: 1, name: '마법사', short: '마법사', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 2, name: '여사제', short: '여사제', k: 'peek', v: 1, fx: '빛 +1, 다음 카드 방향을 엿봄' },
+    { id: 3, name: '여황제', short: '여황제', k: 'L', v: 3, fx: '빛 +3' },
+    { id: 4, name: '황제', short: '황제', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 5, name: '교황', short: '교황', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 6, name: '연인', short: '연인', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 7, name: '전차', short: '전차', k: 'L', v: 3, fx: '빛 +3' },
+    { id: 8, name: '힘', short: '힘', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 9, name: '은둔자', short: '은둔자', k: 'hermit', v: 1, fx: '빛 +1, 흉조 하나를 지움' },
+    { id: 10, name: '운명의 수레바퀴', short: '수레바퀴', k: 'wheel', v: 0, fx: '반반 확률로 빛 +4 또는 흉조 +1' },
+    { id: 11, name: '정의', short: '정의', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 12, name: '매달린 사람', short: '매달림', k: 'L', v: 1, fx: '빛 +1' },
+    { id: 13, name: '죽음', short: '죽음', k: 'death', v: 0, fx: '탁자 위 빛과 흉조를 모두 지움' },
+    { id: 14, name: '절제', short: '절제', k: 'L', v: 2, fx: '빛 +2' },
+    { id: 15, name: '악마', short: '악마', k: 'devil', v: 5, fx: '빛 +5, 대신 흉조 +1' },
+    { id: 16, name: '탑', short: '탑', k: 'tower', v: 0, fx: '가장 큰 빛 카드 하나가 무너짐' },
+    { id: 17, name: '별', short: '별', k: 'L', v: 3, fx: '빛 +3' },
+    { id: 18, name: '달', short: '달', k: 'moon', v: 0, fx: '뒷면으로 놓임. 멈출 때 빛 +4 또는 흉조 +1' },
+    { id: 19, name: '태양', short: '태양', k: 'L', v: 3, fx: '빛 +3' },
+    { id: 20, name: '심판', short: '심판', k: 'judge', v: 0, fx: '이번 밤 빛을 두 배로 셈' },
+    { id: 21, name: '세계', short: '세계', k: 'world', v: 3, fx: '빛 +3, 손님이 바로 만족함' },
+    { id: 22, name: '스물세 번째 패', short: 'XXII', k: 'xxii', v: 0, fx: '정방향이면 빛 두 배로 끝, 역방향이면 모든 촛불이 꺼짐' }
   ];
 
-  A.card = function (id) {
-    for (let i = 0; i < A.CARDS.length; i++) if (A.CARDS[i].id === id) return A.CARDS[i];
-    return null;
-  };
+  A.card = function (id) { return A.CARDS[id] || null; };
 
+  // 1~6번째 밤 손님(판마다 순서 섞음), 마지막 밤은 두건 쓴 손님 고정
   A.GUESTS = [
     { name: '긴 머리 여자', ask: '우리 딸, 아직 거기 있나요?' },
     { name: '젖은 교복 학생', ask: '제 이름, 아직 출석부에 있어요?' },
     { name: '우산 든 노인', ask: '비가 그치면 집에 갈 수 있을까요?' },
-    { name: '얼굴 없는 배달원', ask: '이 주소, 원래 있던 곳 맞죠?' }
+    { name: '얼굴 없는 배달원', ask: '이 주소, 원래 있던 곳 맞죠?' },
+    { name: '맨발의 신부', ask: '식장에 그 사람이 올까요?' },
+    { name: '번호표 든 남자', ask: '제 차례는 언제 오나요?' }
   ];
+  A.FINAL_GUEST = { name: '두건 쓴 손님', ask: '스물세 번째 패를 보여 주세요.' };
+  A.TUTOR_GUEST = { name: '첫 손님', ask: '빛 4만 채워 주면 돌아갈게요.' };
 
-  A.SLOT_NAMES = ['과거', '현재', '미래'];
+  // 손님 반응(상황별). 카드 효과 설명은 아래 설명 줄에 따로 표시
+  A.SAY = {
+    rev1: '그 카드, 거꾸로 누웠네요.',
+    rev2: '조금만 더 가까이 가도 될까요?',
+    met: '됐어요. 이제 멈추셔도 돼요.',
+    push: '더 보여 주시게요?',
+    win: '고마워요. 이제 갈게요.',
+    bust: '이제 여긴 제 자리예요.',
+    death: '방금, 다 지워졌죠?',
+    xxiiUp: '그래요. 그게 제 패예요.',
+    xxiiRev: '모든 불을 꺼 주세요.'
+  };
 
   A.T = {
     title: 'ARCANUM XXII',
     subtitle: '스물세 번째 패',
     daily: '오늘의 손님',
     practice: '연습하기',
+    learn: '배우기',
     github: 'GitHub',
-    rules: '규칙',
     done: '완료',
     nextGuest: '다음 손님까지',
-    stage: '소리 1차',
+    stage: '운명 뽑기',
     debugHint: '조정 패널: ` 키',
-    start: '시작하기',
-    back: '돌아가기',
     candle: '촛불',
     omen: '흉조',
-    history: '기록',
-    light: '촛불 켜기',
-    hintPlace: '카드를 눌러 자리에 놓기',
-    hintReverse: '놓인 카드 누르면 역방향',
-    hintWait: '손님이 카드를 봅니다',
-    detailIdle: '카드를 가리키거나 누르면 뜻이 보입니다',
-    win: '손님이 돌아갔습니다',
-    lose: '손님이 자리를 차지했습니다',
-    loseOmen: '흉조가 가득 찼습니다',
-    loseCandle: '촛불이 모두 꺼졌습니다',
-    story: '손님의 사연',
+    light: '빛',
+    night: '밤',
+    score: '점수',
+    draw: '한 장 뒤집기',
+    stop: '멈추기',
+    nextNight: '다음 손님',
+    toResult: '결과 보기',
+    startReal: '진짜 손님 받기',
+    toTitle: '처음으로',
+    reversed: '역방향',
+    upright: '정방향',
+    next: '다음',
+    hidden: '?',
+    hintNeed: '빛 {n} 더 필요 · 카드를 뒤집으세요',
+    hintReady: '멈추면 점수 확정 · 더 뒤집으면 넘친 빛 2배',
+    hintDanger: '흉조 {n}개 · 한 번만 더 역방향이면 끝',
+    hintWait: '카드를 뒤집는 중',
+    capIdle: '역방향이 {n}장 나오면 손님이 자리를 빼앗습니다',
+    rule1: '정방향은 빛, 역방향은 흉조',
+    rule2: '흉조 {n}개면 촛불 하나가 꺼짐',
+    rule3: '빛을 채우면 멈추거나 더 뒤집기',
+    winNight: '손님이 돌아갔습니다',
+    bustNight: '손님이 자리를 빼앗았습니다',
+    bustXXII: 'XXII가 거꾸로 나왔습니다',
+    bustEmpty: '카드가 바닥났습니다',
+    candleOut: '촛불 하나가 꺼집니다',
+    allOut: '모든 촛불이 꺼집니다',
+    survived: '일곱 밤을 버텼습니다',
+    fell: '촛불이 모두 꺼졌습니다',
+    swallowed: 'XXII에 삼켜졌습니다',
+    drawn: '뒤집은 카드',
+    bonus: '남은 촛불',
+    xxiiLine: '스물세 번째 패',
     copy: '결과 복사',
     home: '처음으로',
     copied: '결과를 복사했습니다',
-    shareWin: '돌려보냄',
-    shareLose: '자리를 빼앗김',
-    remaining: '남은',
-    answer: '답',
-    reversed: '역방향',
-    practiceLabel: '연습 #'
+    practiceLabel: '연습 #',
+    tutorialLabel: '배우기',
+    tutorSkip: '건너뛰기',
+    tutorNext: '누르면 계속 ▼'
   };
 
-  // 규칙 설명(수치는 조정값 반영)
-  A.rulesText = function (p) {
-    return [
-      '손님이 펼친 카드 ' + p.cand + '장 중 3장이 손님의 사연(과거·현재·미래)입니다.',
-      '세 자리에 카드를 놓고 촛불을 켜면 손님이 자리마다 반응합니다.',
-      '금빛 네모: 맞는 자리. 은빛 빈 네모: 사연에 있지만 다른 자리. 짧은 선: 사연과 무관.',
-      '놓인 카드를 한 번 더 누르면 역방향. 정답 카드 번호가 높은지(▲) 낮은지(▼) 알려 주지만 흉조가 1 쌓입니다.',
-      '촛불 ' + p.candles + '개가 다 타거나 흉조가 ' + p.omenMax + '개 쌓이면 손님이 자리를 차지합니다.',
-      '촛불이 줄면 손님이 사연을 조금씩 털어놓습니다. 대사는 카드의 뜻과 이어집니다.'
-    ];
+  // 점수별 칭호(일곱 밤 합계)
+  A.RANKS = [
+    [0, '견습 점술가'],
+    [60, '골목 점술가'],
+    [85, '밤의 점술가'],
+    [110, '예언자'],
+    [140, 'XXII를 본 자']
+  ];
+  A.rankOf = function (score) {
+    let r = A.RANKS[0][1];
+    A.RANKS.forEach(function (q) { if (score >= q[0]) r = q[1]; });
+    return r;
   };
+
+  // 배우기: 정해 둔 카드 순서(연인 → 전차 역방향 → 여사제 → 태양 → 악마 → 탑 역방향)
+  A.TUTOR_DECK = [
+    { id: 6, rev: false }, { id: 7, rev: true }, { id: 2, rev: false }, { id: 19, rev: false },
+    { id: 15, rev: false }, { id: 16, rev: true }
+  ];
+
+  // 배우기 단계. at: 밝게 비출 곳, wait: 넘어가는 조건(tap 화면 누르기 / draw 뒤집기 / stop 멈추기 / banner 알림 버튼)
+  // stopOk: 이 단계에서 멈추기도 허용(누르면 마지막 단계로). {light} {demand} {extra} {score} {omen}: 현재 값. \n: 줄 나눔
+  A.TUTOR_STEPS = [
+    { at: ['guest'], wait: 'tap', t: '첫 손님이 찾아왔습니다.\n손님이 원하는 만큼 카드로 빛을 모아 주면 됩니다.' },
+    { at: ['meter'], wait: 'tap', t: '이 막대가 손님이 원하는 빛입니다.\n이 손님은 빛 4를 원합니다.' },
+    { at: ['draw', 'deck'], wait: 'draw', t: "'한 장 뒤집기' 버튼이나 카드 더미를 눌러 첫 카드를 뒤집어 보세요." },
+    { at: ['card', 'meter'], wait: 'tap', t: '똑바로 놓인 카드(정방향)는 빛을 줍니다.\n연인은 빛 +2, 막대 2칸이 찼습니다.' },
+    { at: ['draw'], wait: 'draw', t: '한 장 더 뒤집어 보세요.' },
+    { at: ['card', 'omen'], wait: 'tap', t: '거꾸로 놓인 카드(역방향)는 빛 대신 흉조 1개를 남깁니다.' },
+    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 3개가 모이면 손님이 자리를 빼앗고 촛불 하나가 꺼집니다.\n촛불이 모두 꺼지면 판이 끝납니다.' },
+    { at: ['draw'], wait: 'draw', t: '흉조는 아직 1개, 괜찮습니다.\n한 장 더 뒤집으세요.' },
+    { at: ['peek'], wait: 'tap', t: "여사제(빛 +1)는 다음 카드 방향을 미리 보여 줍니다.\n카드 더미 아래 '정방향' 표시를 보세요." },
+    { at: ['draw'], wait: 'draw', t: '다음 카드는 정방향입니다.\n안심하고 뒤집으세요.' },
+    { at: ['meter'], wait: 'tap', t: '빛 {light}/{demand}.\n손님이 원하는 빛을 채웠습니다.' },
+    { at: ['stop'], wait: 'tap', stopOk: true, t: "이제 '멈추기'를 누를 수 있습니다.\n지금 멈추면 {score}점입니다.\n원하는 빛 {demand} + 넘친 빛 {extra}×2 = {score}" },
+    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점이 붙지만 흉조 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
+    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 +1.\n흉조 {omen}개, 한 번만 더 역방향이 나오면 이 밤은 0점입니다.' },
+    { at: ['stop'], wait: 'stop', t: "위험할 때는 멈추는 편이 낫습니다.\n'멈추기'를 눌러 {score}점을 확정하세요." },
+    { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n진짜 판은 손님 7명, 촛불 3개로 버팁니다.\n밤마다 원하는 빛이 1씩 늘고, 마지막 밤에는 스물세 번째 패가 섞입니다.' }
+  ];
 })(globalThis.A22);

@@ -1,12 +1,15 @@
-// 진행: 화면 전환, 입력, 연출 시간, 저장, 공유, 조정 패널
+// 진행: 화면 전환, 입력, 연출 시간, 저장, 공유, 배우기, 조정 패널
 (function (A) {
   'use strict';
   if (typeof document === 'undefined') return; // 단위 시험 환경
 
-  A.REVEAL_MS = 220;      // 자리별 반응 간격
-  const HOLD_MS = 650;    // 마지막 반응 뒤 머무는 시간
-  const KEY = 'a22.v0.';
+  const KEY = 'a22.v1.';
   const reduceMotion = globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 뒤집기 전 머뭇거림: 흉조가 있으면 더 길게(긴장)
+  const SUSPENSE = reduceMotion ? [90, 90, 90] : [360, 520, 680];
+  const AFTER_FLIP = 160;     // 뒤집힌 뒤 입력을 다시 받기까지
+  const BANNER_DELAY = 450;   // 밤이 끝난 뒤 알림까지(마지막 카드를 볼 시간)
+  const MOON_GAP = 420;       // 멈출 때 달 공개 간격
 
   // 저장소(iframe에서 막힐 수 있어 실패해도 진행)
   const store = {
@@ -25,12 +28,11 @@
   A.Audio.on = store.get('sound', true) !== false;
 
   const S = A.STATE = {
-    screen: 'loading', mode: null, label: '', round: null,
-    place: [null, null, null], target: 0, hover: null, hot: null,
-    anim: null, toast: null, screenAt: 0,
+    screen: 'loading', mode: null, label: '', run: null,
+    anim: null, banner: null, say: null, lastEv: null, hot: null, toast: null, screenAt: 0,
     params: A.clampParams(store.get('params', A.DEFAULTS)),
-    debug: store.get('debug', { showRemaining: false, showAnswer: false }),
-    dailyDone: false, rulesThenStart: null, startedAt: 0, trail: [], remainingNow: 0
+    debug: store.get('debug', { showNext: false }),
+    dailyDone: false, afterTutorial: null, startedAt: 0, omenFlash: null, candleOutT: undefined, nightEndT: 0, press: null
   };
 
   // 화면 전환: 전환 시각 기록 + CSS 효과(막 열기, 결과에 따른 바깥 테두리 색)
@@ -39,19 +41,12 @@
     S.screenAt = performance.now();
     S.hot = null;
     A.FX.clearParticles();
-    const done = screen === 'result' && S.round;
-    stage.classList.toggle('win', !!done && S.round.status === 'win');
-    stage.classList.toggle('lose', !!done && S.round.status !== 'win');
-    if (screen !== 'result') restartCss(canvas, 'wipe'); // 결과 창은 캔버스 안에서 카드 뒤집기로 연출
-    // 음악: 제목·규칙 = 발라드, 리딩 = 긴장 곡(단계 적응), 결과 = 성공·실패 짧은 곡
-    A.Music.play(screen === 'play' ? 'reading' : done ? (S.round.status === 'win' ? 'win' : 'lose') : 'title');
-  }
-
-  // 리딩 긴장 단계: 흉조·남은 촛불 기준 0~2
-  function tension(st) {
-    if (st.omen >= st.p.omenMax - 1 || st.candlesLeft <= 1) return 2;
-    if (st.omen >= 2 || st.candlesLeft <= 3) return 1;
-    return 0;
+    const done = screen === 'result' && S.run;
+    const good = !!done && A.outcome(S.run) === 'survived';
+    stage.classList.toggle('win', good);
+    stage.classList.toggle('lose', !!done && !good);
+    if (screen !== 'result') restartCss(canvas, 'wipe');
+    A.Music.play(screen === 'play' ? 'reading' : done ? (good ? 'win' : 'lose') : 'title');
   }
 
   // 같은 CSS 애니메이션을 처음부터 다시 재생
@@ -64,140 +59,223 @@
 
   function today() { return A.kstDate(); }
   function refreshDaily() { S.dailyDone = !!store.get('daily.' + today(), null); }
+  function sfx(name, arg) { A.Audio.sfx(name, arg); }
+  function say(text, hot) { S.say = { text: text, t: performance.now(), hot: !!hot }; }
 
-  // ---------- 리딩 시작·종료 ----------
+  // ---------- 판 시작·종료 ----------
+  function resetPlayState() {
+    S.anim = null;
+    S.banner = null;
+    S.lastEv = null;
+    S.omenFlash = null;
+    S.candleOutT = undefined;
+    S.scoreShown = undefined;
+    S.say = null;
+    S.tut = null;
+  }
+
   function begin(mode, seed) {
     const date = today();
+    resetPlayState();
     S.mode = mode;
-    if (mode === 'daily') {
+    if (mode === 'tutorial') {
+      S.run = A.tutorialRun();
+      S.label = A.T.tutorialLabel;
+      S.tut = { i: 0, t: performance.now() + 400, nudge: 0 }; // 막 열기가 끝난 뒤 첫 안내
+    } else if (mode === 'daily') {
       const rec = store.get('daily.' + date, null);
       if (rec) { restoreDaily(rec, date); return; }
-      S.seedStr = 'daily:' + date;
       S.label = A.dailyLabel(date);
+      const wip = store.get('wip.' + date, null);
+      S.run = wip ? wip.run : A.newRun('daily:' + date, S.params);
+      S.startedAt = Date.now() - (wip ? wip.ms || 0 : 0);
+      if (wip && S.run.n.status !== 'draw') S.banner = { t: performance.now() };
     } else {
       S.seed = seed || Math.random().toString(36).slice(2, 8);
-      S.seedStr = 'practice:' + S.seed;
       S.label = A.T.practiceLabel + S.seed;
+      S.run = A.newRun('practice:' + S.seed, S.params);
     }
-    const wip = mode === 'daily' ? store.get('wip.' + date, null) : null;
-    const p = wip ? A.clampParams(wip.p) : S.params;
-    const puzzle = A.makePuzzle(S.seedStr, p);
-    S.round = A.newRound(puzzle, p);
-    S.startedAt = Date.now();
-    S.trail = [A.remaining(puzzle.cand, [])];
-    if (wip) {
-      S.round.history = wip.history;
-      S.round.omen = wip.omen;
-      S.round.candlesLeft = p.candles - wip.history.length;
-      S.startedAt = Date.now() - (wip.ms || 0);
-      S.trail = wip.trail || S.trail;
-    }
-    S.remainingNow = A.remaining(puzzle.cand, S.round.history);
-    S.place = A.prefill(S.round);
-    const next = S.place.findIndex(function (s) { return !s; });
-    S.target = next >= 0 ? next : 0;
-    S.anim = null;
-    S.hover = null;
+    if (mode !== 'daily') S.startedAt = Date.now();
     go('play');
+    say(A.guestOf(S.run).ask);
+    sfx('guest');
   }
 
   function saveWip() {
-    if (S.mode !== 'daily' || !S.round || S.round.status !== 'play') return;
-    store.set('wip.' + today(), { p: S.round.p, history: S.round.history, omen: S.round.omen, trail: S.trail, ms: Date.now() - S.startedAt });
+    if (S.mode !== 'daily' || !S.run || S.run.status !== 'play') return;
+    store.set('wip.' + today(), { run: S.run, ms: Date.now() - S.startedAt });
   }
 
   function restoreDaily(rec, date) {
-    const puzzle = A.makePuzzle(rec.seedStr, rec.p);
-    S.seedStr = rec.seedStr;
     S.label = A.dailyLabel(date);
-    S.round = { puzzle: puzzle, p: rec.p, history: rec.history, candlesLeft: rec.p.candles - rec.history.length, omen: rec.omen, status: rec.status };
-    S.place = [null, null, null];
-    S.anim = null;
-    S.remainingNow = A.remaining(puzzle.cand, rec.history);
+    S.run = rec.run;
     go('result');
   }
 
   function finish() {
-    const st = S.round;
+    const run = S.run;
     const rec = {
-      v: A.VERSION, mode: S.mode, seedStr: S.seedStr, date: today(), p: st.p,
-      answer: st.puzzle.answer, cand: st.puzzle.cand, history: st.history,
-      status: st.status, omen: st.omen, used: st.history.length,
-      ms: Date.now() - S.startedAt, remainingTrail: S.trail, debug: S.debug
+      v: A.VERSION, mode: S.mode, seedStr: run.seedStr, date: today(), p: run.p,
+      score: run.score, bonus: run.bonus, candles: run.candles, outcome: A.outcome(run), xxii: run.xxii, draws: run.draws,
+      results: run.results, ms: Date.now() - S.startedAt
     };
     const log = store.get('log', []);
     log.push(rec);
     store.set('log', log.slice(-300));
-    if (S.mode === 'daily') { store.set('daily.' + rec.date, rec); store.del('wip.' + rec.date); refreshDaily(); }
-    A.Audio.sfx(st.status === 'win' ? 'win' : 'lose');
+    if (S.mode === 'daily') { store.set('daily.' + rec.date, { run: run }); store.del('wip.' + rec.date); refreshDaily(); }
     go('result');
     renderDebug();
   }
 
-  // ---------- 배치 조작 ----------
-  function placeCard(id) {
-    if (S.anim || S.round.status !== 'play') return;
-    const at = S.place.findIndex(function (s) { return s && s.id === id; });
-    if (at >= 0) { S.place[at] = null; S.target = at; A.Audio.sfx('remove'); return; }
-    let slot = S.place[S.target] ? S.place.findIndex(function (s) { return !s; }) : S.target;
-    if (slot < 0) slot = S.target;
-    S.place[slot] = { id: id, rev: false, t: performance.now(), from: trayRectOf(id) };
-    const next = S.place.findIndex(function (s) { return !s; });
-    S.target = next >= 0 ? next : slot;
-    A.Audio.sfx('place');
+  // ---------- 한 장 뒤집기 ----------
+  function doDraw() {
+    if (S.anim || S.banner || !S.run || !A.canDraw(S.run)) return;
+    const now = performance.now();
+    const n = S.run.n;
+    const susp = SUSPENSE[Math.min(2, n.omen)];
+    S.anim = { kind: 'draw', t0: now, rt: now + A.SLIDE_MS + susp, ev: null, beats: 0 };
+    sfx('draw');
   }
 
-  function trayRectOf(id) {
-    const i = S.round.puzzle.cand.indexOf(id);
-    return i >= 0 ? A.trayRects(S.round.puzzle.cand.length)[i] : null;
+  function cardCenter(i) {
+    const n = S.run.n;
+    const r = A.rowRects(Math.max(1, n.table.length))[i];
+    return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2, r: r } : { x: A.W / 2, y: A.H / 2, r: null };
   }
 
-  function tapSlot(i) {
-    if (S.anim || S.round.status !== 'play') return;
-    const s = S.place[i];
-    S.target = i;
-    if (!s) { A.Audio.sfx('click'); return; }
-    if (!s.rev) { s.rev = true; s.ft = performance.now(); A.Audio.sfx('reverse'); return; }
-    S.place[i] = null;
-    A.Audio.sfx('remove');
-  }
-
-  function removeLast() {
-    for (let i = 2; i >= 0; i--) {
-      if (S.place[i]) { S.place[i] = null; S.target = i; A.Audio.sfx('remove'); return; }
+  // 뒤집힌 순간: 소리·입자·손님 반응
+  function react(ev, now) {
+    const run = S.run;
+    const n = run.n;
+    if (ev.kind === 'empty') return;
+    const c = cardCenter(n.table.length - 1);
+    const P = A.PAL;
+    if (ev.dom > 0 || (ev.rev && ev.id !== A.XXII)) {
+      sfx('rev');
+      restartCss(stage, 'hit');
+      S.omenFlash = { i: n.omen - 1, t: now };
+      A.FX.burst(c.x, c.y, P.red, 14, { now: now, speed: 40, life: 520, w: 20, h: 30, fade: P.wine });
+      if (!ev.end) say(n.omen >= run.p.omenMax - 1 ? A.SAY.rev2 : A.SAY.rev1);
     }
+    if (ev.dl > 0) {
+      sfx('up', ev.dl);
+      A.FX.burst(c.x, c.y - 10, P.gold, 6 + 2 * ev.dl, { now: now, dir: -Math.PI / 2, spread: 2.2, speed: 44, gravity: 70, life: 620, w: 24, fade: P.flame });
+    }
+    if (ev.kind === 'towerHit') {
+      sfx('crumble');
+      ev.gone.forEach(function (i) {
+        const g = cardCenter(i);
+        A.FX.burst(g.x, g.y, P.stone, 16, { now: now + A.FLIP_MS, dir: Math.PI / 2, spread: 1.6, speed: 26, gravity: 90, life: 700, w: 28, h: 30, fade: P.dusk });
+      });
+    }
+    if (ev.kind === 'death') {
+      sfx('death');
+      ev.gone.forEach(function (i) {
+        const g = cardCenter(i);
+        A.FX.burst(g.x, g.y, P.ash, 8, { now: now + A.FLIP_MS, dir: -Math.PI / 2, spread: 1.2, speed: 14, life: 900, w: 28, h: 36, fade: P.dusk });
+      });
+      say(A.SAY.death);
+    }
+    if (ev.kind === 'peek' || ev.kind === 'fool') sfx('peek');
+    if (ev.kind === 'judge' || ev.kind === 'moon') sfx('special');
+    if (ev.id === A.XXII) say(ev.rev ? A.SAY.xxiiRev : A.SAY.xxiiUp, true);
+    if (ev.met) { setTimeout(function () { sfx('met'); }, 180); say(A.SAY.met, true); }
+    else if (!ev.end && n.pushed === 1 && ev.dom === 0 && !ev.rev) say(A.SAY.push);
   }
 
-  function light() {
-    if (S.anim || !S.place.every(Boolean) || S.round.status !== 'play') return;
-    const before = S.round.omen;
-    const pl = S.place.map(function (s) { return { id: s.id, rev: s.rev }; });
-    S.round = A.applyReading(S.round, pl);
-    const last = S.round.history[S.round.history.length - 1];
-    S.remainingNow = A.remaining(S.round.puzzle.cand, S.round.history);
-    S.trail.push(S.remainingNow);
-    S.anim = { t0: performance.now(), pl: pl, fb: last.fb, played: [false, false, false], omenUp: S.round.omen > before, omenBefore: before, omenPlayed: false };
+  // ---------- 멈추기 ----------
+  function doStop() {
+    if (S.anim || S.banner || !S.run) return;
+    if (!A.canStop(S.run)) { sfx('deny'); return; }
+    const now = performance.now();
+    const reveal = {};
+    let k = 0;
+    S.run.n.table.forEach(function (t, i) { if (t.hidden && !t.gone) { reveal[i] = now + 260 + k * MOON_GAP; k += 1; } });
+    S.anim = { kind: 'stop', t0: now, reveal: reveal, played: {}, endT: now + (k ? 260 + k * MOON_GAP + 200 : 120) };
+    sfx('stop');
+  }
+
+  function endNight(now) {
+    const run = S.run;
+    const n = run.n;
+    S.nightEndT = now;
+    if (n.status === 'win') {
+      sfx('bank');
+      if (!(S.say && S.say.hot && S.lastEv && S.lastEv.id === A.XXII)) say(A.SAY.win);
+      const M = A.LAYOUT.meter;
+      A.FX.burst(M.x + 40, M.y + 6, A.PAL.gold, 18, { now: now, dir: -Math.PI / 2, spread: 2.6, speed: 40, gravity: 50, life: 800, w: 60, fade: A.PAL.flame });
+    } else {
+      sfx('bust');
+      if (n.reason !== 'xxii') say(A.SAY.bust, true);
+      restartCss(stage, 'hit');
+      S.candleOutT = now;
+    }
+    S.banner = { t: now + BANNER_DELAY };
+    if (S.tut) { S.tut.i = A.TUTOR_STEPS.length - 1; S.tut.t = S.banner.t + 200; }
     saveWip();
-    A.Audio.sfx('light');
   }
 
   function stepAnim(now) {
     const a = S.anim;
     if (!a) return;
-    for (let i = 0; i < 3; i++) {
-      if (!a.played[i] && now - a.t0 >= i * A.REVEAL_MS) { a.played[i] = true; A.Audio.sfx(a.fb[i]); }
+    const run = S.run;
+    if (a.kind === 'draw') {
+      // 머뭇거리는 동안 심장 박동(흉조가 있으면 두 번)
+      const beatAt = [a.t0 + A.SLIDE_MS, a.t0 + A.SLIDE_MS + (a.rt - a.t0 - A.SLIDE_MS) / 2];
+      const beats = run.n.omen >= 1 ? 2 : 1;
+      while (a.beats < beats && now >= beatAt[a.beats]) { sfx('thump', a.beats); a.beats += 1; }
+      if (!a.ev && now >= a.rt) {
+        a.ev = A.drawCard(run);
+        S.lastEv = a.ev;
+        react(a.ev, now);
+      }
+      if (a.ev && now >= a.rt + A.FLIP_MS + AFTER_FLIP) {
+        S.anim = null;
+        if (a.ev.end) endNight(now);
+        else { saveWip(); if (S.tut) tutNext(now); }
+      }
+    } else if (a.kind === 'stop') {
+      Object.keys(a.reveal).forEach(function (i) {
+        if (a.played[i] || now < a.reveal[i]) return;
+        a.played[i] = true;
+        const t = run.n.table[i];
+        const c = cardCenter(Number(i));
+        if (t.alt) { sfx('up', 4); A.FX.burst(c.x, c.y - 10, A.PAL.cream, 14, { now: now, dir: -Math.PI / 2, spread: 2.2, speed: 40, gravity: 60, life: 600, w: 24 }); }
+        else { sfx('rev'); restartCss(stage, 'hit'); A.FX.burst(c.x, c.y, A.PAL.red, 14, { now: now, speed: 40, life: 520, w: 20, h: 30 }); }
+      });
+      if (now >= a.endT) {
+        S.anim = null;
+        const before = run.n.omen;
+        A.stopNight(run);
+        if (run.n.omen > before) S.omenFlash = { i: run.n.omen - 1, t: now };
+        endNight(now);
+      }
     }
-    if (a.omenUp && !a.omenPlayed && now - a.t0 >= 3 * A.REVEAL_MS) {
-      a.omenPlayed = true;
-      A.Audio.sfx('omen');
-      restartCss(stage, 'hit'); // 바깥 테두리 붉게 깜박임 + 1px 흔들림
+  }
+
+  // 알림 버튼: 다음 손님 / 결과 / (배우기) 진짜 손님 받기
+  function bannerNext() {
+    if (!S.banner || performance.now() < S.banner.t) return;
+    const run = S.run;
+    if (run.tutorial) {
+      store.set('seenTutorial', true);
+      // 버튼 문구가 '진짜 손님 받기'이므로 메뉴에서 연 배우기도 실제 판으로 이어 줌
+      const m = S.afterTutorial || (S.dailyDone ? 'practice' : 'daily');
+      S.afterTutorial = null;
+      begin(m);
+      return;
     }
-    if (now - a.t0 >= 2 * A.REVEAL_MS + HOLD_MS) {
-      S.anim = null;
-      if (S.round.status !== 'play') { finish(); return; }
-      S.place = A.prefill(S.round);
-      const next = S.place.findIndex(function (s) { return !s; });
-      S.target = next >= 0 ? next : 0;
+    S.banner = null;
+    if (A.nextNight(run)) {
+      S.lastEv = null;
+      S.omenFlash = null;
+      S.candleOutT = undefined;
+      restartCss(canvas, 'wipe');
+      say(A.guestOf(run).ask);
+      sfx('guest');
+      saveWip();
+    } else {
+      finish();
     }
   }
 
@@ -210,7 +288,7 @@
   }
 
   function share() {
-    const text = A.shareText(S.round, S.label);
+    const text = A.shareText(S.run, S.label);
     const fallback = function () { showBox(text); };
     const ok = function () { S.toast = { text: A.T.copied, until: performance.now() + 1500 }; };
     const copy = function () {
@@ -236,75 +314,106 @@
     return { x: Math.floor((e.clientX - r.left) * A.W / r.width), y: Math.floor((e.clientY - r.top) * A.H / r.height) };
   }
 
-  function hitTray(p) {
-    if (!S.round) return null;
-    const rects = A.trayRects(S.round.puzzle.cand.length);
-    for (let i = 0; i < rects.length; i++) if (A.inRect(p, rects[i])) return S.round.puzzle.cand[i];
-    return null;
-  }
-
-  function hitSlot(p) {
-    for (let i = 0; i < 3; i++) if (A.inRect(p, A.slotRect(i))) return i;
-    return -1;
-  }
-
+  // 처음 하는 사람은 배우기부터
   function startFlow(mode) {
-    if (!store.get('seenRules', false)) {
-      S.rulesThenStart = mode;
-      go('rules');
-      return;
-    }
+    if (!store.get('seenTutorial', false)) { S.afterTutorial = mode; begin('tutorial'); return; }
     begin(mode);
   }
 
   // ---------- 버튼 누름 ----------
-  // 소리·눌림 그림을 먼저 보여 주고 0.11초 뒤 실행(화면이 곧바로 바뀌어 눌림이 안 보이던 문제 해결)
+  // 화면이 바뀌는 버튼: 소리·눌림 그림을 먼저 보여 주고 0.11초 뒤 실행
+  // 같은 화면 안 버튼(뒤집기·멈추기): 눌림 그림과 함께 바로 실행(카드 연출이 이어받음)
   const PRESS_DELAY = 110;
   let pressTimer = null;
+  function puff(key, now) {
+    const r = A.buttonRect(key);
+    if (!r) return;
+    [[r.x + 2, Math.PI * 1.15], [r.x + r.w - 3, -Math.PI * 0.15]].forEach(function (q) {
+      A.FX.burst(q[0], r.y + r.h - 1, A.PAL.ash, 3, { now: now, dir: q[1], spread: 0.8, speed: 22, gravity: 50, life: 260 });
+    });
+  }
   function press(key, fn) {
     if (pressTimer) return;
     const now = performance.now();
     S.press = { key: key, t: now };
-    A.Audio.sfx('press');
-    const r = A.buttonRect(key);
-    if (r) {
-      [[r.x + 2, Math.PI * 1.15], [r.x + r.w - 3, -Math.PI * 0.15]].forEach(function (q) {
-        A.FX.burst(q[0], r.y + r.h - 1, A.PAL.ash, 3, { now: now, dir: q[1], spread: 0.8, speed: 22, gravity: 50, life: 260 });
-      });
-    }
+    sfx('press');
+    puff(key, now);
     pressTimer = setTimeout(function () { pressTimer = null; fn(); }, PRESS_DELAY);
+  }
+  function pressNow(key, fn) {
+    const now = performance.now();
+    S.press = { key: key, t: now };
+    puff(key, now);
+    fn();
+  }
+
+  // ---------- 배우기 단계 진행 ----------
+  function tutNext(now) {
+    S.tut.i = Math.min(S.tut.i + 1, A.TUTOR_STEPS.length - 1);
+    S.tut.t = now;
+    S.tut.nudge = 0;
+  }
+  // 화면 누르기 단계: 글자가 다 나오기 전이면 먼저 전부 보여 주고, 다 나왔으면 다음 단계
+  function tutTap() {
+    const now = performance.now();
+    if (S.anim || S.banner || now < S.tut.t) return;
+    if (!A.tutorTypingDone(S, now)) { S.tut.t = -1e9; return; }
+    sfx('click');
+    tutNext(now);
+  }
+  // 지금 단계에서 할 수 없는 동작: 비출 곳 테두리를 붉게 깜박여 알려 줌
+  function tutNudge() {
+    S.tut.nudge = performance.now();
+    sfx('deny');
+  }
+  function skipTutorial() {
+    store.set('seenTutorial', true);
+    const m = S.afterTutorial || (S.dailyDone ? 'practice' : 'daily');
+    S.afterTutorial = null;
+    begin(m);
+  }
+  // 배우기 중 입력. kind: tap(빈 곳·Space) / draw / stop
+  function tutInput(kind) {
+    const st = A.tutorStep(S);
+    if (S.banner) { if (kind !== 'stop') tryDraw(); return; }
+    if (S.anim || performance.now() < S.tut.t) return;
+    if (kind === 'draw' && A.tutorAllows(S, 'draw')) { tryDraw(); return; }
+    if (kind === 'stop' && A.tutorAllows(S, 'stop')) { tryStop(); return; }
+    if (st.wait === 'tap') { tutTap(); return; }
+    tutNudge();
+  }
+
+  function tryDraw() {
+    if (S.banner) { if (performance.now() >= S.banner.t) press('banner', bannerNext); return; }
+    if (S.anim || !A.canDraw(S.run)) return;
+    pressNow('draw', doDraw);
+  }
+  function tryStop() {
+    if (S.anim || S.banner) return;
+    if (!A.canStop(S.run)) { sfx('deny'); return; }
+    pressNow('stop', doStop);
   }
 
   function toggleSound() {
     A.Audio.setOn(!A.Audio.on);
     store.set('sound', A.Audio.on);
-    A.Audio.sfx('press');
+    sfx('press');
   }
 
   // GitHub 저장소 열기. 팝업이 막힌 환경(일부 iframe)은 주소를 복사 상자로 보여 줌
   function openRepo() {
-    A.Audio.sfx('press');
+    sfx('press');
     let w = null;
     try { w = globalThis.open(A.REPO_URL, '_blank'); } catch (e) { w = null; }
     if (w) { try { w.opener = null; } catch (e) { /* 다른 출처 */ } } else showBox(A.REPO_URL);
   }
 
-  function rulesDone() {
-    store.set('seenRules', true);
-    if (S.rulesThenStart) { const m = S.rulesThenStart; S.rulesThenStart = null; begin(m); } else go('title');
-  }
-
-  // 촛불 켜기: 준비 안 됐으면 막힘 소리만
-  function tryLight() {
-    if (S.anim || !S.round || S.round.status !== 'play') return;
-    if (!S.place.every(Boolean)) { A.Audio.sfx('deny'); return; }
-    press('btn', light);
-  }
+  function toTitle() { saveWip(); refreshDaily(); go('title'); }
 
   const MENU = [
     function () { startFlow('daily'); },
     function () { startFlow('practice'); },
-    function () { S.rulesThenStart = null; go('rules'); }
+    function () { S.afterTutorial = null; begin('tutorial'); }
   ];
   const RESULT = [
     function () { share(); },
@@ -320,14 +429,18 @@
       if (m >= 0) press('menu' + m, MENU[m]);
       else if (A.inRect(p, A.githubRect())) openRepo();
       else if (A.inRect(p, A.versionRect())) tapVersion();
-    } else if (S.screen === 'rules') {
-      if (A.inRect(p, A.rulesBtnRect())) press('rules', rulesDone);
     } else if (S.screen === 'play') {
-      const id = hitTray(p);
-      if (id !== null) { S.hover = id; placeCard(id); return; }
-      const sl = hitSlot(p);
-      if (sl >= 0) { if (S.place[sl]) S.hover = S.place[sl].id; tapSlot(sl); return; }
-      if (A.inRect(p, A.LAYOUT.btn)) tryLight();
+      if (S.tut) {
+        if (A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) { press('skip', skipTutorial); return; }
+        if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) tutInput('draw'); return; }
+        if (A.inRect(p, A.LAYOUT.btnDraw) || A.inRect(p, A.deckRect())) tutInput('draw');
+        else if (A.inRect(p, A.LAYOUT.btnStop)) tutInput('stop');
+        else tutInput('tap');
+        return;
+      }
+      if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) tryDraw(); return; }
+      if (A.inRect(p, A.LAYOUT.btnDraw) || A.inRect(p, A.deckRect())) tryDraw();
+      else if (A.inRect(p, A.LAYOUT.btnStop)) tryStop();
     } else if (S.screen === 'result') {
       const b = A.resultRects().findIndex(function (r) { return A.inRect(p, r); });
       if (b >= 0) press('res' + b, RESULT[b]);
@@ -336,26 +449,22 @@
 
   function onMove(p) {
     S.hot = null;
-    let point = false;
     if ((S.screen === 'title' || S.screen === 'play') && A.inRect(p, A.soundRect(S.screen))) S.hot = 'sound';
     if (S.screen === 'title') {
       const m = A.menuRects().findIndex(function (r) { return A.inRect(p, r); });
       if (m >= 0) S.hot = 'menu' + m;
       else if (A.inRect(p, A.githubRect())) S.hot = 'github';
-    } else if (S.screen === 'rules') {
-      if (A.inRect(p, A.rulesBtnRect())) S.hot = 'rules';
     } else if (S.screen === 'play') {
-      const id = hitTray(p);
-      const sl = hitSlot(p);
-      if (id !== null) S.hover = id;
-      else if (sl >= 0 && (S.anim ? S.anim.pl[sl] : S.place[sl])) S.hover = (S.anim ? S.anim.pl[sl] : S.place[sl]).id;
-      if (A.inRect(p, A.LAYOUT.btn)) S.hot = 'btn';
-      point = id !== null || sl >= 0;
+      if (S.tut && A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) S.hot = 'skip';
+      else if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) S.hot = 'banner'; }
+      else if (A.inRect(p, A.LAYOUT.btnDraw)) S.hot = 'draw';
+      else if (A.inRect(p, A.LAYOUT.btnStop)) S.hot = 'stop';
+      else if (A.inRect(p, A.deckRect())) S.hot = 'deck';
     } else if (S.screen === 'result') {
       const b = A.resultRects().findIndex(function (r) { return A.inRect(p, r); });
       if (b >= 0) S.hot = 'res' + b;
     }
-    canvas.style.cursor = point || S.hot ? 'pointer' : 'default';
+    canvas.style.cursor = S.hot ? 'pointer' : 'default';
   }
 
   canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); canvas.focus(); onTap(toLogical(e)); });
@@ -376,10 +485,6 @@
       if (m >= 0) press('menu' + m, MENU[m]);
       return;
     }
-    if (S.screen === 'rules') {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') press('rules', rulesDone);
-      return;
-    }
     if (S.screen === 'result') {
       if (e.key === 'c' || e.key === 'C') press('res0', RESULT[0]);
       else if (e.key === 'Enter') press('res1', RESULT[1]);
@@ -387,14 +492,15 @@
       return;
     }
     if (S.screen !== 'play') return;
-    const n = Number(e.key);
-    if (n >= 1 && n <= S.round.puzzle.cand.length && n <= 9) { S.hover = S.round.puzzle.cand[n - 1]; placeCard(S.round.puzzle.cand[n - 1]); return; }
-    const slotKey = { q: 0, w: 1, e: 2 }[e.key.toLowerCase()];
-    if (slotKey !== undefined) { S.target = slotKey; A.Audio.sfx('click'); return; }
-    if (e.key === 'r' || e.key === 'R') { if (S.place[S.target]) tapSlot(S.target); return; }
-    if (e.key === 'Backspace') { removeLast(); e.preventDefault(); return; }
-    if (e.key === 'Enter' || e.key === ' ') { tryLight(); e.preventDefault(); return; }
-    if (e.key === 'Escape') { go('title'); refreshDaily(); }
+    if (S.tut) {
+      // 배우기: Space·Enter는 '다음' 또는 지금 단계의 동작, D·S는 해당 동작
+      if (e.key === ' ' || e.key === 'Enter') { tutInput(A.tutorStep(S).wait === 'stop' ? 'stop' : A.tutorStep(S).wait === 'draw' ? 'draw' : 'tap'); e.preventDefault(); return; }
+      if (e.key === 'd' || e.key === 'D') { tutInput('draw'); return; }
+      if (e.key === 's' || e.key === 'S' || e.key === 'Backspace') { tutInput('stop'); e.preventDefault(); return; }
+    }
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'd' || e.key === 'D') { tryDraw(); e.preventDefault(); return; }
+    if (e.key === 's' || e.key === 'S' || e.key === 'Backspace') { tryStop(); e.preventDefault(); return; }
+    if (e.key === 'Escape') toTitle();
   });
 
   // ---------- 화면 방향·크기 ----------
@@ -418,6 +524,7 @@
       canvas.height = A.H;
       ctx.imageSmoothingEnabled = false;
       S.hot = null;
+      A.FX.clearParticles();
     }
     const s = o === 'port' ? sp : sl;
     canvas.style.width = (A.W * s) + 'px';
@@ -472,14 +579,20 @@
   const dbg = document.getElementById('dbg');
   function toggleDebug() { dbg.classList.toggle('on'); renderDebug(); }
 
+  const PARAM_LABELS = {
+    nights: '밤 수', candles: '촛불 수', omenMax: '흉조 한도', revPct: '역방향 확률(%)',
+    demand0: '첫 밤 요구 빛', demandStep: '밤마다 요구 증가', candleBonus: '남은 촛불 점수'
+  };
+
   function stats() {
-    const log = store.get('log', []);
-    const wins = log.filter(function (r) { return r.status === 'win'; });
-    const avg = function (arr, f) { return arr.length ? (arr.reduce(function (s, r) { return s + f(r); }, 0) / arr.length).toFixed(2) : '-'; };
+    const log = store.get('log', []).filter(function (r) { return r.mode !== 'tutorial'; });
+    const avg = function (arr, f) { return arr.length ? (arr.reduce(function (s, r) { return s + f(r); }, 0) / arr.length).toFixed(1) : '-'; };
+    const surv = log.filter(function (r) { return r.outcome === 'survived'; }).length;
     return [
-      '판 수 ' + log.length + ' / 성공 ' + wins.length + ' (' + (log.length ? Math.round(wins.length * 100 / log.length) : 0) + '%)',
-      '성공 시 평균 촛불 ' + avg(wins, function (r) { return r.used; }),
-      '평균 흉조 ' + avg(log, function (r) { return r.omen; }),
+      '판 수 ' + log.length + ' / 끝까지 버팀 ' + surv + ' (' + (log.length ? Math.round(surv * 100 / log.length) : 0) + '%)',
+      '평균 점수 ' + avg(log, function (r) { return r.score; }),
+      '판당 실패한 밤 ' + avg(log, function (r) { return r.results.filter(function (x) { return x.s === 'bust'; }).length; }),
+      '판당 뒤집은 카드 ' + avg(log, function (r) { return r.draws; }),
       '평균 시간(초) ' + avg(log, function (r) { return r.ms / 1000; })
     ].join('\n');
   }
@@ -487,21 +600,19 @@
   function renderDebug() {
     if (!dbg.classList.contains('on')) return;
     const p = S.params;
-    const num = function (k, label) {
-      return '<label>' + label + ' <input type="number" data-k="' + k + '" min="' + A.LIMITS[k][0] + '" max="' + A.LIMITS[k][1] + '" value="' + p[k] + '"></label>';
-    };
-    const chk = function (k, label) {
-      return '<label>' + label + ' <input type="checkbox" data-d="' + k + '"' + (S.debug[k] ? ' checked' : '') + '></label>';
+    const num = function (k) {
+      return '<label>' + PARAM_LABELS[k] + ' <input type="number" data-k="' + k + '" min="' + A.LIMITS[k][0] + '" max="' + A.LIMITS[k][1] + '" value="' + p[k] + '"></label>';
     };
     dbg.innerHTML = '<h2>조정 패널 (` 키)</h2>' +
-      num('cand', '후보 카드 수') + num('candles', '촛불 수') + num('omenMax', '흉조 한도') + num('clueStart', '단서 시작(0=끔)') +
-      chk('showRemaining', '남은 경우의 수 표시') + chk('showAnswer', '정답 표시') +
+      Object.keys(A.DEFAULTS).map(num).join('') +
+      '<label>다음 카드 표시 <input type="checkbox" data-d="showNext"' + (S.debug.showNext ? ' checked' : '') + '></label>' +
       '<button data-a="apply">적용 후 새 연습</button>' +
       '<button data-a="defaults">기본값으로</button>' +
       '<button data-a="resetDaily">오늘의 손님 기록 지우기</button>' +
+      '<button data-a="resetTutorial">배우기 다시 보기</button>' +
       '<button data-a="export">기록 내보내기(복사)</button>' +
       '<button data-a="clearLog">기록 전부 지우기</button>' +
-      '<pre>' + stats() + '\n\n기본값: 후보 ' + A.DEFAULTS.cand + ', 촛불 ' + A.DEFAULTS.candles + ', 흉조 ' + A.DEFAULTS.omenMax + ', 단서 ' + A.DEFAULTS.clueStart + '</pre>';
+      '<pre>' + stats() + '</pre>';
   }
 
   dbg.addEventListener('change', function (e) {
@@ -516,26 +627,30 @@
     if (a === 'apply') begin('practice');
     if (a === 'defaults') { S.params = A.clampParams(A.DEFAULTS); store.set('params', S.params); }
     if (a === 'resetDaily') { store.del('daily.' + today()); store.del('wip.' + today()); refreshDaily(); go('title'); }
+    if (a === 'resetTutorial') store.del('seenTutorial');
     if (a === 'export') {
       const text = JSON.stringify(store.get('log', []), null, 1);
-      const show = function () {
-        document.getElementById('shareText').value = text;
-        document.getElementById('share').classList.add('on');
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { S.toast = { text: '기록을 복사했습니다', until: performance.now() + 1500 }; }, show);
-      else show();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { S.toast = { text: '기록을 복사했습니다', until: performance.now() + 1500 }; }, function () { showBox(text); });
+      else showBox(text);
     }
     if (a === 'clearLog') store.del('log');
     renderDebug();
   });
 
   // ---------- 그리기 반복 ----------
+  // 음악 긴장 단계: 흉조 수(0~2), 마지막 밤은 최소 1
+  function tension(run) {
+    if (!run || !run.n) return 0;
+    let lv = Math.min(2, run.n.omen + (run.n.omen >= run.p.omenMax - 1 ? 1 : 0));
+    if (run.night === run.p.nights - 1 && !run.tutorial) lv = Math.max(1, lv);
+    return Math.min(2, lv);
+  }
+
   function frame(now) {
     stepAnim(now);
-    if (S.screen === 'play' && S.round) A.Music.setLevel(tension(S.round));
+    if (S.screen === 'play' && S.run) A.Music.setLevel(tension(S.run));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (S.screen === 'title') A.drawTitle(ctx, S, now);
-    else if (S.screen === 'rules') A.drawRules(ctx, S, now);
     else if (S.screen === 'play') A.drawPlay(ctx, S, now);
     else if (S.screen === 'result') A.drawResult(ctx, S, now);
     A.FX.drawParticles(ctx, now);
@@ -548,7 +663,7 @@
   Promise.all([A.loadFonts(), A.loadArt()]).then(function () {
     refreshDaily();
     const q = new URLSearchParams(location.search);
-    if (q.get('seed')) { store.set('seenRules', true); begin('practice', q.get('seed').slice(0, 12)); } else go('title');
+    if (q.get('seed')) { store.set('seenTutorial', true); begin('practice', q.get('seed').slice(0, 12)); } else go('title');
     if (location.hash === '#debug') toggleDebug();
     requestAnimationFrame(frame);
     canvas.focus();
