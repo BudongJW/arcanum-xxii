@@ -270,3 +270,41 @@ roooobrKKboooor.
 .......iee......
 ........e.......
 ................
+
+# 흉조 그림 3종(10×10). 켜진 칸(포도주색 바탕)과 꺼진 칸(잉크색 바탕, 점묘)에 같은 그림을 씀
+# 까마귀: 왼쪽을 보고 앉은 옆모습, 붉은 눈, 회색 부리, 갈색 가지
+@sprite omen_crow 10x10
+...pp.....
+..pkkk....
+.akrkkp...
+aukkkkkp..
+...kkkkkp.
+...pkkkkkp
+....kkkkKk
+....KkkK.K
+.....u.u..
+..tttttttt
+# 깨진 거울: 금 테 타원 거울, 왼쪽 위 반사광, 오른쪽 위에서 왼쪽 아래로 갈라진 금
+@sprite omen_mirror 10x10
+...gggg...
+..goiiit..
+.goiiiKet.
+.giiiKeet.
+.giiKKeet.
+.giKeeKet.
+..gKeeet..
+...tttt...
+....tt....
+...tttt...
+# 검은 고양이: 정면 얼굴, 세운 귀(안쪽 자두색), 금색 눈과 세로 동공, 분홍 코
+@sprite omen_cat 10x10
+.u......u.
+.ku....uk.
+.kpk..kpk.
+.kkkkkkkk.
+kkgKkkgKkk
+kkggkkggkk
+kkkkmmkkkk
+.kkkkkkkk.
+..kkkkkk..
+....kk....

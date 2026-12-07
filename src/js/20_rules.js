@@ -1,13 +1,13 @@
 // 규칙 엔진: 운명 뽑기(한 장 더 / 멈추기)
 // 한 판 = 밤 n번. 밤마다 손님이 원하는 빛을 채우면 멈출 수 있고, 더 뒤집으면 넘친 빛이 2배 점수
-// 역방향은 흉조 1개, 흉조가 한도에 닿으면 손님이 자리를 빼앗고 촛불 하나가 꺼짐
+// 역방향은 흉조 하나(그림 kinds종 중 하나). 같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불 하나가 꺼짐
 // 덱 순서·방향·운 결과는 씨앗으로 미리 정해짐(같은 날 오늘의 손님은 모두 같은 덱). 화면·저장소에 의존하지 않음
 (function (A) {
   'use strict';
 
-  // candleBonus: 판이 끝났을 때 남은 촛불 하나당 점수
-  A.DEFAULTS = { nights: 7, candles: 3, omenMax: 3, revPct: 22, demand0: 4, demandStep: 1, candleBonus: 10 };
-  A.LIMITS = { nights: [1, 10], candles: [1, 6], omenMax: [2, 5], revPct: [5, 45], demand0: [2, 12], demandStep: [0, 3], candleBonus: [0, 30] };
+  // kinds: 흉조 그림 종류 수(그림은 10_data.js A.OMENS). candleBonus: 판이 끝났을 때 남은 촛불 하나당 점수
+  A.DEFAULTS = { nights: 7, candles: 3, kinds: 3, revPct: 18, demand0: 4, demandStep: 1, candleBonus: 10 };
+  A.LIMITS = { nights: [1, 10], candles: [1, 6], kinds: [2, 3], revPct: [5, 45], demand0: [2, 12], demandStep: [0, 3], candleBonus: [0, 30] };
   A.XXII = 22;
   A.XXII_REV = 0.35; // 스물세 번째 패가 역방향일 확률
 
@@ -24,7 +24,7 @@
 
   A.demandOf = function (p, i) { return p.demand0 + p.demandStep * i; };
 
-  // 밤 i의 덱: 0~21 섞기(마지막 밤은 XXII 추가) → 카드마다 방향·운(alt) 결정
+  // 밤 i의 덱: 0~21 섞기(마지막 밤은 XXII 추가) → 카드마다 방향·운(alt)·흉조 그림(kind) 결정
   A.makeDeck = function (seedStr, i, p) {
     const rnd = A.rng(A.hashSeed(seedStr + ':night' + i));
     const ids = [];
@@ -32,7 +32,7 @@
     if (i === p.nights - 1) ids.push(A.XXII);
     return A.shuffle(ids, rnd).map(function (id) {
       const rev = rnd() < (id === A.XXII ? A.XXII_REV : p.revPct / 100);
-      return { id: id, rev: rev, alt: rnd() < 0.5 };
+      return { id: id, rev: rev, alt: rnd() < 0.5, kind: Math.floor(rnd() * p.kinds) };
     });
   };
 
@@ -52,11 +52,11 @@
 
   // 배우기 판: 밤 1번, 손님 요구 4, 정해 둔 카드 6장 뒤에 일반 덱
   A.tutorialRun = function () {
-    const p = A.clampParams({ nights: 1, candles: 1, omenMax: 3, revPct: 22, demand0: 4, demandStep: 0 });
+    const p = A.clampParams({ nights: 1, candles: 1, kinds: 3, revPct: 22, demand0: 4, demandStep: 0 });
     const run = A.newRun('tutorial', p);
     run.tutorial = true;
     run.guests = [-2];
-    const head = A.TUTOR_DECK.map(function (c) { return { id: c.id, rev: c.rev, alt: false }; });
+    const head = A.TUTOR_DECK.map(function (c) { return { id: c.id, rev: c.rev, alt: false, kind: c.kind || 0 }; });
     const used = head.map(function (c) { return c.id; });
     run.n.deck = head.concat(run.n.deck.filter(function (c) { return used.indexOf(c.id) < 0 && c.id !== A.XXII; }));
     return run;
@@ -66,7 +66,8 @@
     run.night += 1;
     run.n = {
       idx: run.night, demand: A.demandOf(run.p, run.night), deck: A.makeDeck(run.seedStr, run.night, run.p), pos: 0,
-      table: [], light: 0, omen: 0, mult: 1, nextUp: false, peek: null, met: false, pushed: 0,
+      // omens: 켜진 흉조 그림(나온 순서), omen: 그 개수, dup: 두 번째로 나와 실패를 부른 그림
+      table: [], light: 0, omens: [], omen: 0, dup: null, mult: 1, nextUp: false, peek: null, met: false, pushed: 0,
       status: 'draw', score: 0, reason: null
     };
   };
@@ -100,12 +101,17 @@
     run.results.push({ s: 'bust', reason: reason, score: 0, cards: n.pos, pushed: n.pushed });
   }
 
-  // 흉조 추가 후 한도 확인. 한도에 닿으면 true
-  function addOmen(run, k) {
-    run.n.omen += k;
-    if (run.n.omen >= run.p.omenMax) { bust(run, 'omen'); return true; }
+  // 흉조 그림 하나 추가. 이미 켜진 그림이면 실패하고 true
+  function addOmen(run, kind) {
+    const n = run.n;
+    if (n.omens.indexOf(kind) >= 0) { n.dup = kind; bust(run, 'omen'); return true; }
+    n.omens.push(kind);
+    n.omen = n.omens.length;
     return false;
   }
+
+  // 지금 켜진 흉조 수가 그림 종류 - 1 이상이면 위험(화면 경고·음악 긴장)
+  A.danger = function (run) { return run.n.omen >= run.p.kinds - 1; };
 
   // 한 장 뒤집기. 반환: 일어난 일(화면 연출·소리용)
   A.drawCard = function (run) {
@@ -119,8 +125,10 @@
     n.nextUp = false;
     n.peek = null;
     const C = A.card(c.id);
-    const e = { id: c.id, rev: rev, v: 0, hidden: false, gone: false, alt: c.alt };
-    const ev = { id: c.id, rev: rev, kind: rev ? 'rev' : C.k, dl: 0, dom: 0, end: null, gone: [] };
+    // e.ok: 이 카드가 켠 흉조 그림(없으면 null). ev.omen: 이번 장에서 켜지거나 겹친 그림
+    const e = { id: c.id, rev: rev, v: 0, hidden: false, gone: false, alt: c.alt, kind: c.kind, ok: null };
+    const ev = { id: c.id, rev: rev, kind: rev ? 'rev' : C.k, dl: 0, dom: 0, end: null, gone: [], omen: null };
+    const omen = function () { e.ok = c.kind; ev.omen = c.kind; return addOmen(run, c.kind); };
     const L0 = A.effLight(n);
     const O0 = n.omen;
     n.table.push(e);
@@ -129,7 +137,7 @@
       if (rev) bust(run, 'xxii');
       else { n.mult *= 2; succeed(run); }
     } else if (rev) {
-      addOmen(run, 1);
+      omen();
     } else {
       switch (C.k) {
         case 'L': e.v = C.v; n.light += C.v; break;
@@ -140,16 +148,20 @@
           n.peek = nx ? (nx.rev ? 'rev' : 'up') : null;
           break;
         }
-        case 'hermit': e.v = C.v; n.light += C.v; n.omen = Math.max(0, n.omen - 1); break;
+        case 'hermit': // 마지막으로 켜진 흉조 하나를 끔
+          e.v = C.v; n.light += C.v;
+          if (n.omens.length) { const k = n.omens.pop(); n.omen = n.omens.length; n.table.forEach(function (t) { if (t.ok === k) t.ok = null; }); ev.cleared = k; }
+          break;
         case 'wheel':
           if (c.alt) { e.v = 4; n.light += 4; ev.kind = 'wheelUp'; }
-          else { ev.kind = 'wheelDown'; addOmen(run, 1); }
+          else { ev.kind = 'wheelDown'; omen(); }
           break;
         case 'death':
           n.table.forEach(function (t, i) { if (t !== e && !t.gone) { t.gone = true; ev.gone.push(i); } });
-          n.light = 0; n.omen = 0; n.mult = 1; n.met = false;
+          n.light = 0; n.omens = []; n.omen = 0; n.mult = 1; n.met = false;
+          n.table.forEach(function (t) { t.ok = null; });
           break;
-        case 'devil': e.v = C.v; n.light += C.v; addOmen(run, 1); break;
+        case 'devil': e.v = C.v; n.light += C.v; omen(); break;
         case 'tower': {
           let best = -1;
           n.table.forEach(function (t, i) { if (!t.gone && !t.hidden && t.v > 0 && (best < 0 || t.v > n.table[best].v)) best = i; });
@@ -181,6 +193,7 @@
     if (!A.canStop(run)) throw new Error('아직 멈출 수 없음');
     const n = run.n;
     const reveals = [];
+    let last = null; // 마지막으로 켜진 흉조 그림(화면 깜박임용)
     for (let i = 0; i < n.table.length; i++) {
       const t = n.table[i];
       if (!t.hidden || t.gone) continue;
@@ -188,13 +201,15 @@
       if (t.alt) { t.v = 4; n.light += 4; reveals.push({ i: i, good: true }); }
       else {
         t.bad = true;
-        reveals.push({ i: i, good: false });
-        if (addOmen(run, 1)) return { reveals: reveals, end: 'bust' };
+        reveals.push({ i: i, good: false, omen: t.kind });
+        t.ok = t.kind;
+        last = t.kind;
+        if (addOmen(run, t.kind)) return { reveals: reveals, end: 'bust', omen: last };
       }
     }
-    if (A.effLight(n) < n.demand) { bust(run, 'moon'); return { reveals: reveals, end: 'bust' }; }
+    if (A.effLight(n) < n.demand) { bust(run, 'moon'); return { reveals: reveals, end: 'bust', omen: last }; }
     succeed(run);
-    return { reveals: reveals, end: 'win' };
+    return { reveals: reveals, end: 'win', omen: last };
   };
 
   // 밤이 끝난 뒤 다음 밤으로. 촛불이 없거나 마지막 밤이면 판 종료

@@ -86,7 +86,9 @@
       const rec = store.get('daily.' + date, null);
       if (rec) { restoreDaily(rec, date); return; }
       S.label = A.dailyLabel(date);
-      const wip = store.get('wip.' + date, null);
+      // v0.5 이전 규칙(흉조 개수)으로 저장된 진행 중인 판은 버림
+      const saved = store.get('wip.' + date, null);
+      const wip = saved && saved.run && saved.run.n && Array.isArray(saved.run.n.omens) ? saved : null;
       S.run = wip ? wip.run : A.newRun('daily:' + date, S.params);
       S.startedAt = Date.now() - (wip ? wip.ms || 0 : 0);
       if (wip && S.run.n.status !== 'draw') S.banner = { t: performance.now() };
@@ -150,12 +152,12 @@
     if (ev.kind === 'empty') return;
     const c = cardCenter(n.table.length - 1);
     const P = A.PAL;
-    if (ev.dom > 0 || (ev.rev && ev.id !== A.XXII)) {
+    if (ev.omen !== null && ev.omen !== undefined) {
       sfx('rev');
       restartCss(stage, 'hit');
-      S.omenFlash = { i: n.omen - 1, t: now };
+      S.omenFlash = { i: ev.omen, t: now };
       A.FX.burst(c.x, c.y, P.red, 14, { now: now, speed: 40, life: 520, w: 20, h: 30, fade: P.wine });
-      if (!ev.end) say(n.omen >= run.p.omenMax - 1 ? A.SAY.rev2 : A.SAY.rev1);
+      if (!ev.end) say(A.danger(run) ? A.SAY.rev2 : A.SAY.rev1);
     }
     if (ev.dl > 0) {
       sfx('up', ev.dl);
@@ -245,9 +247,8 @@
       });
       if (now >= a.endT) {
         S.anim = null;
-        const before = run.n.omen;
-        A.stopNight(run);
-        if (run.n.omen > before) S.omenFlash = { i: run.n.omen - 1, t: now };
+        const r = A.stopNight(run);
+        if (r.omen !== null && r.omen !== undefined) S.omenFlash = { i: r.omen, t: now };
         endNight(now);
       }
     }
@@ -583,7 +584,7 @@
   function toggleDebug() { dbg.classList.toggle('on'); renderDebug(); }
 
   const PARAM_LABELS = {
-    nights: '밤 수', candles: '촛불 수', omenMax: '흉조 한도', revPct: '역방향 확률(%)',
+    nights: '밤 수', candles: '촛불 수', kinds: '흉조 그림 종류', revPct: '역방향 확률(%)',
     demand0: '첫 밤 요구 빛', demandStep: '밤마다 요구 증가', candleBonus: '남은 촛불 점수'
   };
 
@@ -644,7 +645,7 @@
   // 음악 긴장 단계: 흉조 수(0~2), 마지막 밤은 최소 1
   function tension(run) {
     if (!run || !run.n) return 0;
-    let lv = Math.min(2, run.n.omen + (run.n.omen >= run.p.omenMax - 1 ? 1 : 0));
+    let lv = Math.min(2, run.n.omen + (A.danger(run) ? 1 : 0));
     if (run.night === run.p.nights - 1 && !run.tutorial) lv = Math.max(1, lv);
     return Math.min(2, lv);
   }

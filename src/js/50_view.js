@@ -54,8 +54,8 @@
       portrait: { x: 4, y: 18, w: 74, h: 52, sx: 123, sy: 56, zx: 141, zy: 68 },
       gName: { x: 81, y: 19 },
       gSay: { x: 81, y: 34, w: 94, lines: 3 },
-      meter: { x: 4, y: 104, w: 118 },
-      omen: { x: 124, y: 103, w: 54 },
+      meter: { x: 4, y: 104, w: 110 },
+      omen: { x: 116, y: 103, w: 62 },
       deck: { x: 4, y: 122, w: 34, h: 44 },
       row: { x: 42, y: 122, w: 134, h: 44 },
       peek: { y: 168 },
@@ -321,7 +321,7 @@
   function table(ctx, S, now, k) {
     ctx.drawImage(FX.lightLayer(A.W, A.H, L.light, k), 0, 0);
     const n = S.run.n;
-    const danger = n.omen >= S.run.p.omenMax - 1;
+    const danger = A.danger(S.run);
     const busy = !!S.anim;
     FX.ring(ctx, L.ring, danger ? P.wine : busy ? P.gold : P.rust, FX.reduce ? 0 : Math.floor(now / (busy ? 60 : danger ? 140 : 280)));
     FX.motes(ctx, now, L.motes, 6, [P.mauve, P.plum, P.ash]);
@@ -374,7 +374,7 @@
   function portrait(ctx, S, now) {
     const R = L.portrait;
     const n = S.run.n;
-    const close = n.omen >= S.run.p.omenMax - 1 || n.status === 'bust';
+    const close = A.danger(S.run) || n.status === 'bust';
     fill(ctx, R.x, R.y, R.w, R.h, P.void);
     const eyes = FX.keyEyePoints();
     if (close) {
@@ -445,25 +445,31 @@
     if (met && n.status === 'draw' && !FX.reduce && Math.floor(now / 500) % 2 === 0) fill(ctx, x0, M.y + 11, Math.min(n.demand, fits) * unit - 1, 1, P.gold);
   }
 
+  // 흉조 칸: 그림 종류마다 한 칸(12×12, 그림 10×10). 켜진 그림은 붉은 칸, 꺼진 그림은 어두운 윤곽만
+  // 같은 그림이 또 나와 실패하면 그 칸이 크림색으로 깜박임
+  A.omenRect = function (i) { return { x: L.omen.x + 22 + i * 14, y: L.omen.y + 1, w: 12, h: 12 }; };
+
+  function omenMark(ctx, kind, x, y, hot) {
+    box(ctx, { x: x, y: y, w: 12, h: 12 }, hot ? P.cream : P.wine, P.red);
+    if (!hot) FX.sprite(ctx, A.OMENS[kind].icon, x + 1, y + 1);
+  }
+
   function omens(ctx, S, now) {
     const O = L.omen;
-    const n = S.run.n;
-    const m = S.run.p.omenMax;
-    const danger = n.omen >= m - 1;
+    const run = S.run;
+    const n = run.n;
+    const danger = A.danger(run);
     A.drawText(ctx, A.T.omen, O.x, O.y + 1, danger ? P.red : P.ash, 'body');
-    const bw = Math.min(12, Math.floor((O.w - 22) / m) - 2);
-    for (let i = 0; i < m; i++) {
-      const r = { x: O.x + 22 + i * (bw + 2), y: O.y + 1, w: bw, h: 12 };
+    for (let i = 0; i < run.p.kinds; i++) {
+      const r = A.omenRect(i);
+      const lit = n.omens.indexOf(i) >= 0;
+      const dup = n.dup === i && n.status === 'bust';
       const flash = S.omenFlash && i === S.omenFlash.i && now - S.omenFlash.t < 400 && Math.floor((now - S.omenFlash.t) / 100) % 2 === 0;
-      if (i < n.omen) {
-        fill(ctx, r.x, r.y, r.w, r.h, flash ? P.cream : P.red);
-        if (!flash) {
-          fill(ctx, r.x + 1, r.y + 4, r.w - 2, 4, P.blood);
-          fill(ctx, r.x + Math.floor(r.w / 2) - 1, r.y + 4, 2, 4, P.cream);
-          fill(ctx, r.x + r.w - 1, r.y + 1, 1, r.h - 1, P.wine);
-        }
+      if (lit || dup) {
+        omenMark(ctx, i, r.x, r.y, flash || (dup && !FX.reduce && Math.floor(now / 200) % 2 === 0));
       } else {
-        box(ctx, r, P.ink, danger && i === n.omen && Math.floor(now / 300) % 2 === 0 ? P.red : P.line);
+        box(ctx, r, P.ink, P.line);
+        FX.silhouette(ctx, A.OMENS[i].icon, r.x + 1, r.y + 1, P.deep);
       }
     }
   }
@@ -530,6 +536,10 @@
         dim: showGone, flipT: flipT, flash: flashing
       }, now);
       if (showGone) { fill(ctx, r.x + 6, r.y + 21, r.w - 12, 1, P.red); }
+      // 이 카드가 켠 흉조 그림: 역방향은 왼쪽 아래, 정방향(악마·수레바퀴)은 왼쪽 위
+      else if (t.ok !== null && t.ok !== undefined && !(flipT !== undefined && now < flipT + A.FLIP_MS)) {
+        omenMark(ctx, t.ok, r.x + 1, t.rev || bad ? r.y + r.h - 13 : r.y + 1, false);
+      }
     });
     if (pending) {
       const i = n.table.length;
@@ -559,7 +569,7 @@
     const n = run.n;
     if (busy) return A.T.hintWait;
     if (n.status !== 'draw') return '';
-    if (n.omen >= run.p.omenMax - 1) return A.T.hintDanger.replace('{n}', n.omen);
+    if (A.danger(run)) return A.T.hintDanger.replace('{n}', n.omen);
     const need = n.demand - A.effLight(n);
     if (need > 0) return A.T.hintNeed.replace('{n}', need);
     return A.T.hintReady;
@@ -567,12 +577,17 @@
 
   // 마지막으로 뒤집은 카드 설명(역방향이면 흉조)
   A.captionText = function (run, ev) {
-    if (!ev || ev.id === undefined) return A.T.capIdle.replace('{n}', run.p.omenMax);
+    if (!ev || ev.id === undefined) return A.T.capIdle;
     const c = A.card(ev.id);
     const head = (ev.id === A.XXII ? 'XXII' : ev.id) + ' ' + c.name + ' · ';
-    if (ev.id !== A.XXII && ev.rev) return head + A.T.reversed + ': ' + A.T.omen + ' +1';
+    // 켜진(겹친) 흉조 그림 이름
+    const om = ev.omen === null || ev.omen === undefined ? '' :
+      A.T.omen + ' ' + A.OMENS[ev.omen].name + (ev.end === 'bust' && run.n.dup === ev.omen ? '(' + A.T.second + ')' : '');
+    if (ev.id !== A.XXII && ev.rev) return head + A.T.reversed + ': ' + om;
     if (ev.kind === 'wheelUp') return head + A.T.light + ' +4';
-    if (ev.kind === 'wheelDown') return head + A.T.omen + ' +1';
+    if (ev.kind === 'wheelDown') return head + om;
+    if (ev.kind === 'devil') return head + A.T.light + ' +' + c.v + ', ' + om;
+    if (ev.kind === 'hermit' && ev.cleared !== undefined) return head + A.T.light + ' +' + c.v + ', ' + A.T.omen + ' ' + A.OMENS[ev.cleared].name + ' ' + A.T.cleared;
     if (ev.kind === 'towerMiss') return head + '무너질 빛이 없었음';
     return head + c.fx;
   };
@@ -583,7 +598,7 @@
     let t;
     if (run.tutorial) t = '';
     else t = A.hintText(run, !!S.anim);
-    if (t) A.drawText(ctx, t, H.x, H.y, run.n.omen >= run.p.omenMax - 1 ? P.red : P.ash, 'body', 'center');
+    if (t) A.drawText(ctx, t, H.x, H.y, A.danger(run) ? P.red : P.ash, 'body', 'center');
   }
 
   function caption(ctx, S) {
@@ -625,15 +640,15 @@
   function rulesNote(ctx, S) {
     const R = L.rulesNote;
     if (!R || S.run.tutorial) return;
-    [A.T.rule1, A.T.rule2.replace('{n}', S.run.p.omenMax), A.T.rule3].forEach(function (t, k) {
+    [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t, k) {
       A.drawText(ctx, t, R.x, R.y + k * 12, P.dusk, 'body', 'center');
     });
   }
 
-  // 위험할 때 화면 가장자리가 점묘로 어두워짐(흉조 한도 직전)
+  // 위험할 때 화면 가장자리가 점묘로 어두워짐(켜진 흉조가 그림 종류 - 1 이상)
   function vignette(ctx, S, now) {
     const n = S.run.n;
-    if (n.omen < S.run.p.omenMax - 1 && n.status !== 'bust') return;
+    if (!A.danger(S.run) && n.status !== 'bust') return;
     const ph = FX.reduce ? 0 : Math.floor(now / 240) % 2;
     const t = 6;
     FX.dither(ctx, 0, 15, A.W, t, P.void, 50, ph);

@@ -20,10 +20,10 @@ function test(name, fn) {
 const eq = function (a, b, m) { assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b, m); };
 const P = A.clampParams(A.DEFAULTS);
 
-// 정해 둔 카드 순서로 밤 하나를 시작(덱 앞부분 교체). cards: [id, rev?, alt?]
+// 정해 둔 카드 순서로 밤 하나를 시작(덱 앞부분 교체). cards: [id, rev?, alt?, 흉조 그림(기본 0)]
 function rigged(cards, p) {
   const run = A.newRun('rig', p || P);
-  run.n.deck = cards.map(function (c) { return { id: c[0], rev: !!c[1], alt: !!c[2] }; });
+  run.n.deck = cards.map(function (c) { return { id: c[0], rev: !!c[1], alt: !!c[2], kind: c[3] || 0 }; });
   return run;
 }
 function draws(run, k) { const out = []; for (let i = 0; i < k; i++) out.push(A.drawCard(run)); return out; }
@@ -47,14 +47,26 @@ test('덱 구성: 0~21 한 장씩, 마지막 밤만 XXII 추가', function () {
   }
 });
 
-test('역방향 비율이 설정값 근처(22% ± 2%)', function () {
+test('역방향 비율이 설정값 근처(18% ± 2%)', function () {
   let rev = 0;
   let all = 0;
   for (let s = 0; s < 400; s++) {
     A.makeDeck('r' + s, 0, P).forEach(function (c) { all += 1; if (c.rev) rev += 1; });
   }
   const pct = rev * 100 / all;
-  assert.ok(pct > 20 && pct < 24, pct.toFixed(1));
+  assert.ok(pct > P.revPct - 2 && pct < P.revPct + 2, pct.toFixed(1));
+});
+
+test('흉조 그림: 카드마다 0~kinds-1 중 하나, 종류별로 고르게', function () {
+  const cnt = [0, 0, 0];
+  let all = 0;
+  for (let s = 0; s < 400; s++) {
+    A.makeDeck('k' + s, 0, P).forEach(function (c) { all += 1; cnt[c.kind] += 1; });
+  }
+  assert.strictEqual(cnt.reduce(function (a, b) { return a + b; }, 0), all);
+  cnt.forEach(function (k, i) { assert.ok(Math.abs(k / all - 1 / 3) < 0.03, '그림 ' + i + ' ' + (k / all).toFixed(3)); });
+  assert.strictEqual(A.OMENS.length, A.LIMITS.kinds[1]);
+  A.makeDeck('k2', 0, A.clampParams({ kinds: 2 })).forEach(function (c) { assert.ok(c.kind === 0 || c.kind === 1); });
 });
 
 test('손님 순서: 앞 6밤은 서로 다른 손님, 마지막 밤은 두건 쓴 손님', function () {
@@ -70,14 +82,25 @@ test('손님 순서: 앞 6밤은 서로 다른 손님, 마지막 밤은 두건 �
 });
 
 // ---------- 카드 효과 ----------
-test('정방향 빛, 역방향 흉조, 흉조 한도에서 실패·촛불 감소', function () {
-  const run = rigged([[1], [7, 1], [3, 1], [4, 1]]);
+test('정방향 빛, 역방향 흉조 그림, 같은 그림이 두 번째로 나오면 실패·촛불 감소', function () {
+  const run = rigged([[1], [7, 1, 0, 0], [3, 1, 0, 1], [4, 1, 0, 0]]);
   const e = draws(run, 2);
   assert.strictEqual(run.n.light, 2);
   assert.strictEqual(e[0].dl, 2);
+  assert.strictEqual(e[0].omen, null);
   assert.strictEqual(run.n.omen, 1);
   assert.strictEqual(e[1].dom, 1);
-  draws(run, 2);
+  assert.strictEqual(e[1].omen, 0);
+  assert.strictEqual(run.n.table[1].ok, 0);
+  const e2 = draws(run, 1); // 다른 그림: 켜지기만 함
+  assert.strictEqual(e2[0].omen, 1);
+  assert.strictEqual(run.n.status, 'draw');
+  eq(run.n.omens, [0, 1]);
+  assert.ok(A.danger(run));
+  const e3 = draws(run, 1); // 까마귀(0) 두 번째
+  assert.strictEqual(e3[0].omen, 0);
+  assert.strictEqual(e3[0].end, 'bust');
+  assert.strictEqual(run.n.dup, 0);
   assert.strictEqual(run.n.status, 'bust');
   assert.strictEqual(run.n.reason, 'omen');
   assert.strictEqual(run.candles, P.candles - 1);
@@ -120,15 +143,23 @@ test('여사제: 다음 카드 방향을 미리 알려 줌', function () {
   assert.strictEqual(b.n.peek, 'up');
 });
 
-test('은둔자 흉조 -1, 수레바퀴 운(빛 +4 / 흉조 +1)', function () {
-  const run = rigged([[5, 1], [9], [10, 0, 1], [10, 0, 0]]);
+test('은둔자: 마지막 흉조를 끔(그 그림은 다시 켜질 수 있음), 수레바퀴 운(빛 +4 / 흉조)', function () {
+  const run = rigged([[5, 1, 0, 2], [11, 1, 0, 1], [9], [10, 0, 1], [10, 0, 0, 1]]);
   draws(run, 2);
-  assert.strictEqual(run.n.omen, 0);
+  eq(run.n.omens, [2, 1]);
+  const h = draws(run, 1);
+  assert.strictEqual(h[0].cleared, 1);
+  eq(run.n.omens, [2]);
+  assert.strictEqual(run.n.omen, 1);
+  assert.strictEqual(run.n.table[1].ok, null);
+  assert.strictEqual(run.n.table[0].ok, 2);
   const e = draws(run, 2);
   assert.strictEqual(e[0].kind, 'wheelUp');
   assert.strictEqual(e[0].dl, 4);
   assert.strictEqual(e[1].kind, 'wheelDown');
-  assert.strictEqual(run.n.omen, 1);
+  assert.strictEqual(e[1].omen, 1);
+  assert.strictEqual(run.n.status, 'draw');
+  eq(run.n.omens, [2, 1]);
 });
 
 test('죽음: 탁자 위 빛·흉조·배수 모두 지움', function () {
@@ -136,17 +167,21 @@ test('죽음: 탁자 위 빛·흉조·배수 모두 지움', function () {
   const e = draws(run, 4);
   assert.strictEqual(run.n.light, 0);
   assert.strictEqual(run.n.omen, 0);
+  eq(run.n.omens, []);
+  assert.strictEqual(run.n.table[2].ok, null);
   assert.strictEqual(run.n.mult, 1);
   eq(e[3].gone, [0, 1, 2]);
   assert.strictEqual(run.n.met, false); // 다시 채우면 '채움' 알림이 다시 나옴
   assert.ok(!A.canStop(run));
 });
 
-test('악마 빛 +5·흉조 +1, 탑은 가장 큰 빛 카드를 무너뜨림', function () {
-  const run = rigged([[1], [15], [16], [16]]);
-  draws(run, 2);
+test('악마 빛 +5·흉조 그림 하나, 탑은 가장 큰 빛 카드를 무너뜨림', function () {
+  const run = rigged([[1], [15, 0, 0, 2], [16], [16]]);
+  const d = draws(run, 2);
   assert.strictEqual(run.n.light, 7);
   assert.strictEqual(run.n.omen, 1);
+  assert.strictEqual(d[1].omen, 2);
+  assert.strictEqual(run.n.table[1].ok, 2);
   const e = draws(run, 1);
   assert.strictEqual(e[0].kind, 'towerHit');
   eq(e[0].gone, [1]);
@@ -159,7 +194,7 @@ test('악마 빛 +5·흉조 +1, 탑은 가장 큰 빛 카드를 무너뜨림', f
   assert.strictEqual(draws(t, 1)[0].kind, 'towerMiss');
 });
 
-test('달: 뒷면으로 놓였다가 멈출 때 공개(운 좋으면 빛 +4, 나쁘면 흉조 +1)', function () {
+test('달: 뒷면으로 놓였다가 멈출 때 공개(운 좋으면 빛 +4, 나쁘면 그 카드의 흉조 그림)', function () {
   const good = rigged([[18, 0, 1], [3], [1]]);
   draws(good, 3);
   assert.ok(good.n.table[0].hidden);
@@ -167,12 +202,21 @@ test('달: 뒷면으로 놓였다가 멈출 때 공개(운 좋으면 빛 +4, 나
   eq(r.reveals, [{ i: 0, good: true }]);
   assert.strictEqual(good.n.light, 9);
   assert.strictEqual(good.n.score, 4 + 2 * 5);
-  // 운이 나빠 흉조 한도에 닿으면 실패
-  const bad = rigged([[18, 0, 0], [7, 1], [6, 1], [3], [1]]);
+  // 운이 나빠 이미 켜진 그림과 겹치면 실패
+  const bad = rigged([[18, 0, 0, 0], [7, 1, 0, 0], [6, 1, 0, 1], [3], [1]]);
   draws(bad, 5);
   const r2 = A.stopNight(bad);
   assert.strictEqual(r2.end, 'bust');
+  assert.strictEqual(r2.omen, 0);
+  eq(r2.reveals, [{ i: 0, good: false, omen: 0 }]);
   assert.strictEqual(bad.n.reason, 'omen');
+  // 겹치지 않으면 그림만 켜지고 성공
+  const ok = rigged([[18, 0, 0, 2], [7, 1, 0, 0], [3], [1]]);
+  draws(ok, 4);
+  const r3 = A.stopNight(ok);
+  assert.strictEqual(r3.end, 'win');
+  assert.strictEqual(r3.omen, 2);
+  eq(ok.n.omens, [0, 2]);
 });
 
 test('심판: 이번 밤 빛 두 배, 세계: 즉시 성공', function () {
@@ -236,7 +280,7 @@ test('판 진행: 일곱 밤 뒤 종료, 남은 촛불 점수, 요구 빛 증가
   assert.strictEqual(A.demandOf(P, 6), 10);
 });
 
-test('배우기 판: 정해 둔 카드 순서, 4장째에 빛을 채우고 6장째에 흉조 한도', function () {
+test('배우기 판: 정해 둔 카드 순서, 4장째에 빛을 채우고 6장째에 까마귀가 겹침', function () {
   const run = A.tutorialRun();
   assert.ok(run.tutorial);
   assert.strictEqual(JSON.stringify(run.n.deck.slice(0, 6).map(function (c) { return [c.id, c.rev]; })), JSON.stringify(A.TUTOR_DECK.map(function (c) { return [c.id, c.rev]; })));
@@ -248,8 +292,10 @@ test('배우기 판: 정해 둔 카드 순서, 4장째에 빛을 채우고 6장�
   assert.ok(e[2].kind === 'peek');
   draws(run, 1);
   assert.strictEqual(run.n.omen, 2);
+  eq(run.n.omens, [0, 1]);
   draws(run, 1);
   assert.strictEqual(run.n.status, 'bust');
+  assert.strictEqual(run.n.dup, 0);
   assert.ok(!A.nextNight(run));
   assert.strictEqual(run.bonus, 0);
 });
@@ -318,6 +364,27 @@ test('배우기가 아닌 판은 모든 동작 허용', function () {
   assert.strictEqual(A.tutorStep(S), null);
 });
 
+// 위험 단계: 켜진 흉조가 늘수록 다음 장 실패 확률이 커짐(흉조 0개는 안전, 1개부터 위험 존재)
+test('위험 단계: 다음 장 실패 확률이 흉조 0 < 1 < 2 < 3', function () {
+  const c = [[0, 0], [0, 0], [0, 0], [0, 0]];
+  for (let i = 0; i < 600; i++) {
+    const run = A.newRun('risk:' + i, P);
+    for (let k = 0; k < 300 && run.status === 'play'; k++) {
+      const n = run.n;
+      if (n.status !== 'draw') { A.nextNight(run); continue; }
+      const o = Math.min(3, n.omen);
+      const night = run.night;
+      c[o][0] += 1;
+      A.drawCard(run);
+      if (run.results.length > night && run.results[night].s === 'bust' && run.results[night].reason === 'omen') c[o][1] += 1;
+    }
+  }
+  const r = c.map(function (q) { return q[1] / q[0]; });
+  assert.ok(r[0] === 0, '흉조 0 ' + r[0]);
+  assert.ok(r[1] > 0.04 && r[1] < r[2] && r[2] < r[3], r.map(function (x) { return (x * 100).toFixed(1) + '%'; }).join(' / '));
+  console.log('        다음 장 실패 확률: ' + r.map(function (x, i) { return '흉조 ' + i + '개 ' + (x * 100).toFixed(0) + '%'; }).join(', '));
+});
+
 // 전략별 평균 점수(밸런스 확인): 바로 멈추기 < 조금 더 뒤집기. 끝까지 버티는 판이 대부분
 function play(seed, extra, omenStop) {
   const run = A.newRun('sim:' + seed, P);
@@ -366,7 +433,8 @@ test('공유문: 카드 이름·번호 없이 밤별 기호·점수·칭호', fu
 test('칭호 경계', function () {
   assert.strictEqual(A.rankOf(0), '견습 점술가');
   assert.strictEqual(A.rankOf(60), '골목 점술가');
-  assert.strictEqual(A.rankOf(140), 'XXII를 본 자');
+  assert.strictEqual(A.rankOf(159), '예언자');
+  assert.strictEqual(A.rankOf(160), 'XXII를 본 자');
 });
 
 test('한국 시간 날짜 경계', function () {
@@ -377,11 +445,13 @@ test('한국 시간 날짜 경계', function () {
 });
 
 test('조정값 범위 제한', function () {
-  const c = A.clampParams({ nights: 99, candles: -1, revPct: 'x', demand0: 2.4 });
+  const c = A.clampParams({ nights: 99, candles: -1, revPct: 'x', demand0: 2.4, kinds: 9, omenMax: 5 });
   assert.strictEqual(c.nights, 10);
   assert.strictEqual(c.candles, 1);
-  assert.strictEqual(c.revPct, 22);
+  assert.strictEqual(c.revPct, A.DEFAULTS.revPct);
   assert.strictEqual(c.demand0, 2);
+  assert.strictEqual(c.kinds, A.LIMITS.kinds[1]);
+  assert.ok(!('omenMax' in c)); // v0.5 저장값(흉조 한도)은 버림
   eq(A.clampParams(null), JSON.parse(JSON.stringify(A.DEFAULTS)));
 });
 
@@ -396,12 +466,16 @@ function textBox(t, x, y, align, f) { const w = tw(t, f); return { x: align === 
 function allCaptions(p) {
   const run = A.newRun('cap', p);
   const out = [A.captionText(run, null)];
+  run.n.dup = 2; // 가장 긴 그림 이름 + '(두 번째)'
   A.CARDS.forEach(function (c) {
-    out.push(A.captionText(run, { id: c.id, rev: false, kind: c.k }));
-    out.push(A.captionText(run, { id: c.id, rev: true, kind: 'rev' }));
+    out.push(A.captionText(run, { id: c.id, rev: false, kind: c.k, omen: null }));
+    out.push(A.captionText(run, { id: c.id, rev: true, kind: 'rev', omen: 2, end: 'bust' }));
   });
-  ['wheelUp', 'wheelDown'].forEach(function (k) { out.push(A.captionText(run, { id: 10, rev: false, kind: k })); });
-  out.push(A.captionText(run, { id: 16, rev: false, kind: 'towerMiss' }));
+  out.push(A.captionText(run, { id: 10, rev: false, kind: 'wheelUp', omen: null }));
+  out.push(A.captionText(run, { id: 10, rev: false, kind: 'wheelDown', omen: 2, end: 'bust' }));
+  out.push(A.captionText(run, { id: 15, rev: false, kind: 'devil', omen: 2, end: 'bust' }));
+  out.push(A.captionText(run, { id: 9, rev: false, kind: 'hermit', omen: null, cleared: 2 }));
+  out.push(A.captionText(run, { id: 16, rev: false, kind: 'towerMiss', omen: null }));
   return out;
 }
 
@@ -479,7 +553,7 @@ function allCaptions(p) {
     assert.ok(L.gSay.y + L.gSay.lines * 12 <= L.guest.y + L.guest.h, '손님 말 줄 수');
     assert.ok(L.gSay.x + L.gSay.w <= L.guest.x + L.guest.w, '손님 말 폭');
     // 카드 설명(조정값 극단 포함)
-    [P, A.clampParams({ omenMax: 5 })].forEach(function (p) {
+    [P, A.clampParams({ kinds: 2 })].forEach(function (p) {
       allCaptions(p).forEach(function (t) { assert.ok(A.wrap(t, L.caption.w - 8, 'body').length <= L.caption.lines, t); });
     });
     // 배우기 안내: 단계마다 실제 값으로 채운 글이 상자 줄 수 안, 상자는 버튼·카드 더미·카드 줄·손님 칸과 겹치지 않음
@@ -513,11 +587,12 @@ function allCaptions(p) {
     // 빛 막대: 마지막 밤 요구치(기본 10)가 글자 뒤에 다 들어감
     const label = A.T.light + ' 20/10';
     assert.ok(tw(label) + 4 + 10 * 5 + tw('×2') + 2 <= L.meter.w, '빛 막대');
-    // 흉조 칸: 기본 한도 3은 폭 8px 이상, 조정 최대 5도 칸 안
-    [[P.omenMax, 8], [A.LIMITS.omenMax[1], 4]].forEach(function (q) {
-      const bw = Math.min(12, Math.floor((L.omen.w - 22) / q[0]) - 2);
-      assert.ok(bw >= q[1] && 22 + q[0] * (bw + 2) <= L.omen.w + 2, '흉조 ' + q[0] + '칸');
-    });
+    // 흉조 칸: 그림 종류 최대치까지 12×12 칸이 흉조 영역 안
+    for (let i = 0; i < A.LIMITS.kinds[1]; i++) {
+      const r = A.omenRect(i);
+      assert.ok(r.x >= L.omen.x + tw(A.T.omen) + 1 && r.x + r.w <= L.omen.x + L.omen.w && r.w === 12, '흉조 칸 ' + i);
+      inside(r, A.W, A.H, '흉조 칸 ' + i);
+    }
     assert.ok(tw(A.T.omen) <= 21, '흉조 글자');
     // 카드 뒷면 '?'·역방향 띠·카드 이름
     assert.ok(tw(A.T.reversed) <= 30, '역방향 띠');

@@ -9,7 +9,7 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.5-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.5">
+<img src="https://img.shields.io/badge/version-v0.6-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.6">
 <img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20220%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 220 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
@@ -39,9 +39,9 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 Seven guests come to your table, one per night. Each wants a little **light** from the cards.
 
-You flip the Major Arcana one at a time. Upright cards give light. Reversed cards give **omens** — and with every omen the guest leans a little closer.
+You flip the Major Arcana one at a time. Upright cards give light. Reversed cards light an **omen** — a crow, a cracked mirror or a black cat — and with every omen the guest leans a little closer.
 
-Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. Three omens and the guest takes your seat; a candle goes out. Lose all three candles and the night is over for good.
+Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. If the same omen shows up twice, the guest takes your seat and a candle goes out. The more omens are lit, the likelier the next one is a repeat — so every flip is a real choice. Lose all three candles and the night is over for good.
 
 On the seventh night a hooded guest asks for the **twenty-third card**. It is shuffled into the deck.
 
@@ -53,7 +53,7 @@ On the seventh night a hooded guest asks for the **twenty-third card**. It is sh
 <tr>
 <td width="50%" valign="top">
 
-**1. Flip a card** ("한 장 뒤집기"). Upright cards add light. Reversed cards add an omen.
+**1. Flip a card** ("한 장 뒤집기"). Upright cards add light. Reversed cards light one of three omens: crow, cracked mirror or black cat. Each card carries its own omen; you only find out which when it turns.
 
 **2. Fill the guest's wish.** The light bar shows how much they want — 4 on the first night, one more each night after.
 
@@ -63,7 +63,7 @@ On the seventh night a hooded guest asks for the **twenty-third card**. It is sh
 |---|---|
 | Stop at exactly the wish | the wish |
 | Every extra point of light | **+2** |
-| Three omens on the table | **0**, and one candle goes out |
+| The same omen a second time | **0**, and one candle goes out |
 
 **4. Survive seven nights.** Each candle still burning at the end is worth **+10**.
 
@@ -71,16 +71,16 @@ Ten cards bend the rules — the Fool forces the next card upright, the High Pri
 
 **First time?** A guided one-guest lesson ("배우기") runs before your first real night. Sixteen short steps, one idea each: the screen dims, the part being explained stays lit inside a blinking frame, and a coach box types out what it does. Every number is read from the live table ("stop now for 8 — wish 4 + extra 2×2"). Only the move being taught works; tap anywhere else and the frame flashes red. Tap to finish the text, tap again to move on, or hit "건너뛰기" to skip.
 
-<img src="docs/media/shot_tutorial.png" alt="Lesson step 6: the screen is dimmed except the reversed card and the omen counter, each in a gold frame; the coach box below explains that a reversed card leaves an omen instead of light" width="100%">
+<img src="docs/media/shot_tutorial.png" alt="Lesson step 6: the screen is dimmed except the reversed card and the omen slots, each in a gold frame; the reversed card carries a crow mark, the crow slot is lit, and the coach box explains that a reversed card lights an omen instead of giving light" width="100%">
 
 </td>
 <td width="50%" valign="top">
 
-<img src="docs/media/shot_play.png" alt="Five cards on the table, Judgement doubling the light to 10 of 4, the stop button lit" width="100%">
+<img src="docs/media/shot_play.png" alt="Five cards on the table, a reversed Magician marked with a cracked mirror, Judgement doubling the light to 10 of 4, the stop button lit" width="100%">
 
-<img src="docs/media/shot_danger.png" alt="Two omens: the guest's face fills the portrait, red eyes, darkened edges and a red warning line" width="100%">
+<img src="docs/media/shot_danger.png" alt="Two omens lit, crow and black cat: the guest's face fills the portrait, red eyes, darkened edges and a red warning line saying the same omen again ends the night" width="100%">
 
-<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 115, one failed night marked with a cross" width="100%">
+<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 76, two failed nights marked with a cross" width="100%">
 
 </td>
 </tr>
@@ -97,18 +97,18 @@ Ten cards bend the rules — the Fool forces the next card upright, the High Pri
 | 1, 4, 5, 6, 8, 11, 14 | Magician, Emperor, Hierophant, Lovers, Strength, Justice, Temperance | Light +2 |
 | 3, 7, 17, 19 | Empress, Chariot, Star, Sun | Light +3 |
 | 2 | The High Priestess | Light +1, reveals whether the next card is upright |
-| 9 | The Hermit | Light +1, removes one omen |
-| 10 | Wheel of Fortune | Coin flip: light +4 or omen +1 |
+| 9 | The Hermit | Light +1, puts out the most recent omen |
+| 10 | Wheel of Fortune | Coin flip: light +4 or one omen |
 | 12 | The Hanged Man | Light +1 |
 | 13 | Death | Clears all light and omens on the table |
-| 15 | The Devil | Light +5, but omen +1 |
+| 15 | The Devil | Light +5, but one omen |
 | 16 | The Tower | Your highest light card collapses |
-| 18 | The Moon | Lands face down; on stop it turns into light +4 or omen +1 |
+| 18 | The Moon | Lands face down; on stop it turns into light +4 or one omen |
 | 20 | Judgement | Light counts double this night |
 | 21 | The World | Light +3, the guest is satisfied at once |
 | XXII | The Twenty-Third Card | Last night only. Upright: light ×2 and the night ends. Reversed: every candle goes out |
 
-Any card drawn reversed is simply one omen.
+Any card drawn reversed is simply one omen. Every card's omen (crow, mirror or cat) is fixed by the night's seed, so everyone playing the same daily deck meets the same omens.
 
 </details>
 
@@ -180,8 +180,8 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **Zero network requests.** Fonts, sprites and music are baked into one `index.html`.
 - **23 hand-made emblems.** Every card has a 16×16 emblem in the 22-color palette, drawn as text grids in `assets/art/sprites.pix`.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake and typewriter effect, and shortens the pre-flip pause.
-- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen limit, reversal rate, the wish curve and the candle bonus, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
-- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 71 points, pushing four past the wish about 93, and about 85% of runs survive all seven nights.
+- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve and the candle bonus, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
+- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 72 points, pushing four past the wish about 92, and about 86% of runs survive all seven nights. Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
 
 </details>
 
@@ -214,7 +214,7 @@ flowchart LR
     L1["<b>Level 1</b><br/>+ heartbeat kick<br/>+ chromatic vibraphone line"]
     L2["<b>Level 2</b><br/>+ busier ride · second heartbeat<br/>+ semitone stabs · A/B♭ drone<br/>+ ghost music box"]
     L0 -- "first omen, or the seventh night" --> L1
-    L1 -- "one omen from the limit" --> L2
+    L1 -- "two omens lit" --> L2
 ```
 
 Sound effects follow the cards: a paper swish on each flip, a heartbeat during the pause, rising bell notes scaled to the light gained, a detuned stab for every omen, a low gong for Death, falling stone for the Tower, and a warm chord when you bank the night.
@@ -331,6 +331,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] Sound pass 1 — adaptive jazz-horror soundtrack, tactile buttons, sound toggle
 - [x] v0.4 rework — push-your-luck rules, guided lesson with spotlight, tension effects, all 23 emblems
 - [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
+- [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new lesson steps, rebalanced ranks
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

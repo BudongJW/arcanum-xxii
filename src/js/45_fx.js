@@ -52,6 +52,26 @@
     ctx.drawImage(ART.img, r[0] + sx, r[1] + sy, w, h, x, y, w * (k || 1), h * (k || 1));
   };
 
+  // 그림 윤곽만 한 색으로(꺼진 흉조 칸). 글꼴 색 입히기와 같은 방식, 반투명 없음
+  const sils = {};
+  FX.silhouette = function (ctx, name, x, y, color) {
+    const r = ART.s[name];
+    if (!r || !ART.img) return;
+    const key = name + color;
+    if (!sils[key]) {
+      const c = document.createElement('canvas');
+      c.width = r[2];
+      c.height = r[3];
+      const d = c.getContext('2d');
+      d.drawImage(ART.img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+      d.globalCompositeOperation = 'source-in';
+      d.fillStyle = color;
+      d.fillRect(0, 0, r[2], r[3]);
+      sils[key] = c;
+    }
+    ctx.drawImage(sils[key], x, y);
+  };
+
   // 키아트 속 손님 눈 위치(빌드 때 찾은 좌표). 흉조가 쌓이면 붉게 칠함
   FX.keyEyePoints = function () { return (ART.keyEyes || []).map(function (p) { return [p[0], p[1]]; }); };
 

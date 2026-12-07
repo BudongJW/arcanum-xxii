@@ -14,16 +14,16 @@
     { id: 6, name: '연인', short: '연인', k: 'L', v: 2, fx: '빛 +2' },
     { id: 7, name: '전차', short: '전차', k: 'L', v: 3, fx: '빛 +3' },
     { id: 8, name: '힘', short: '힘', k: 'L', v: 2, fx: '빛 +2' },
-    { id: 9, name: '은둔자', short: '은둔자', k: 'hermit', v: 1, fx: '빛 +1, 흉조 하나를 지움' },
-    { id: 10, name: '운명의 수레바퀴', short: '수레바퀴', k: 'wheel', v: 0, fx: '반반 확률로 빛 +4 또는 흉조 +1' },
+    { id: 9, name: '은둔자', short: '은둔자', k: 'hermit', v: 1, fx: '빛 +1, 마지막 흉조 하나를 지움' },
+    { id: 10, name: '운명의 수레바퀴', short: '수레바퀴', k: 'wheel', v: 0, fx: '반반 확률로 빛 +4 또는 흉조 하나' },
     { id: 11, name: '정의', short: '정의', k: 'L', v: 2, fx: '빛 +2' },
     { id: 12, name: '매달린 사람', short: '매달림', k: 'L', v: 1, fx: '빛 +1' },
     { id: 13, name: '죽음', short: '죽음', k: 'death', v: 0, fx: '탁자 위 빛과 흉조를 모두 지움' },
     { id: 14, name: '절제', short: '절제', k: 'L', v: 2, fx: '빛 +2' },
-    { id: 15, name: '악마', short: '악마', k: 'devil', v: 5, fx: '빛 +5, 대신 흉조 +1' },
+    { id: 15, name: '악마', short: '악마', k: 'devil', v: 5, fx: '빛 +5, 대신 흉조 하나' },
     { id: 16, name: '탑', short: '탑', k: 'tower', v: 0, fx: '가장 큰 빛 카드 하나가 무너짐' },
     { id: 17, name: '별', short: '별', k: 'L', v: 3, fx: '빛 +3' },
-    { id: 18, name: '달', short: '달', k: 'moon', v: 0, fx: '뒷면으로 놓임. 멈출 때 빛 +4 또는 흉조 +1' },
+    { id: 18, name: '달', short: '달', k: 'moon', v: 0, fx: '뒷면으로 놓임. 멈출 때 빛 +4 또는 흉조 하나' },
     { id: 19, name: '태양', short: '태양', k: 'L', v: 3, fx: '빛 +3' },
     { id: 20, name: '심판', short: '심판', k: 'judge', v: 0, fx: '이번 밤 빛을 두 배로 셈' },
     { id: 21, name: '세계', short: '세계', k: 'world', v: 3, fx: '빛 +3, 손님이 바로 만족함' },
@@ -31,6 +31,13 @@
   ];
 
   A.card = function (id) { return A.CARDS[id] || null; };
+
+  // 흉조 그림(카드마다 하나씩 정해짐). 같은 그림이 두 번 켜지면 그 밤 실패. 유혈·공포 수위 낮은 미신 소재
+  A.OMENS = [
+    { name: '까마귀', icon: 'omen_crow' },
+    { name: '깨진 거울', icon: 'omen_mirror' },
+    { name: '검은 고양이', icon: 'omen_cat' }
+  ];
 
   // 1~6번째 밤 손님(판마다 순서 섞음), 마지막 밤은 두건 쓴 손님 고정
   A.GUESTS = [
@@ -69,6 +76,8 @@
     stage: '운명 뽑기',
     candle: '촛불',
     omen: '흉조',
+    second: '두 번째',
+    cleared: '지움',
     light: '빛',
     night: '밤',
     score: '점수',
@@ -84,11 +93,11 @@
     hidden: '?',
     hintNeed: '빛 {n} 더 필요 · 카드를 뒤집으세요',
     hintReady: '멈추면 점수 확정 · 더 뒤집으면 넘친 빛 2배',
-    hintDanger: '흉조 {n}개 · 한 번만 더 역방향이면 끝',
+    hintDanger: '흉조 {n}개 · 같은 그림이 또 나오면 끝',
     hintWait: '카드를 뒤집는 중',
-    capIdle: '역방향이 {n}장 나오면 손님이 자리를 빼앗습니다',
+    capIdle: '같은 흉조가 두 번 나오면 손님이 자리를 빼앗습니다',
     rule1: '정방향은 빛, 역방향은 흉조',
-    rule2: '흉조 {n}개면 촛불 하나가 꺼짐',
+    rule2: '같은 흉조 두 번이면 촛불이 꺼짐',
     rule3: '빛을 채우면 멈추거나 더 뒤집기',
     winNight: '손님이 돌아갔습니다',
     bustNight: '손님이 자리를 빼앗았습니다',
@@ -111,13 +120,13 @@
     tutorNext: '누르면 계속 ▼'
   };
 
-  // 점수별 칭호(일곱 밤 합계)
+  // 점수별 칭호(일곱 밤 합계). 모의 실행 '흉조 1개면 멈춤' 기준 약 하위 20% / 50% / 75% / 상위 7% 경계
   A.RANKS = [
     [0, '견습 점술가'],
     [60, '골목 점술가'],
-    [85, '밤의 점술가'],
-    [110, '예언자'],
-    [140, 'XXII를 본 자']
+    [90, '밤의 점술가'],
+    [120, '예언자'],
+    [160, 'XXII를 본 자']
   ];
   A.rankOf = function (score) {
     let r = A.RANKS[0][1];
@@ -125,10 +134,10 @@
     return r;
   };
 
-  // 배우기: 정해 둔 카드 순서(연인 → 전차 역방향 → 여사제 → 태양 → 악마 → 탑 역방향)
+  // 배우기: 정해 둔 카드 순서(연인 → 전차 역방향(까마귀) → 여사제 → 태양 → 악마(깨진 거울) → 탑 역방향(까마귀, 겹쳐서 실패))
   A.TUTOR_DECK = [
-    { id: 6, rev: false }, { id: 7, rev: true }, { id: 2, rev: false }, { id: 19, rev: false },
-    { id: 15, rev: false }, { id: 16, rev: true }
+    { id: 6, rev: false, kind: 2 }, { id: 7, rev: true, kind: 0 }, { id: 2, rev: false, kind: 2 }, { id: 19, rev: false, kind: 1 },
+    { id: 15, rev: false, kind: 1 }, { id: 16, rev: true, kind: 0 }
   ];
 
   // 배우기 단계. at: 밝게 비출 곳, wait: 넘어가는 조건(tap 화면 누르기 / draw 뒤집기 / stop 멈추기 / banner 알림 버튼)
@@ -139,15 +148,15 @@
     { at: ['draw', 'deck'], wait: 'draw', t: "'한 장 뒤집기' 버튼이나 카드 더미를 눌러 첫 카드를 뒤집어 보세요." },
     { at: ['card', 'meter'], wait: 'tap', t: '똑바로 놓인 카드(정방향)는 빛을 줍니다.\n연인은 빛 +2, 막대 2칸이 찼습니다.' },
     { at: ['draw'], wait: 'draw', t: '한 장 더 뒤집어 보세요.' },
-    { at: ['card', 'omen'], wait: 'tap', t: '거꾸로 놓인 카드(역방향)는 빛 대신 흉조 1개를 남깁니다.' },
-    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 3개가 모이면 손님이 자리를 빼앗고 촛불 하나가 꺼집니다.\n촛불이 모두 꺼지면 판이 끝납니다.' },
-    { at: ['draw'], wait: 'draw', t: '흉조는 아직 1개, 괜찮습니다.\n한 장 더 뒤집으세요.' },
+    { at: ['card', 'omen'], wait: 'tap', t: '거꾸로 놓인 카드(역방향)는 빛 대신 흉조 하나를 켭니다.\n이번 흉조는 까마귀입니다.' },
+    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 그림은 까마귀, 깨진 거울, 검은 고양이 세 가지.\n같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불이 꺼집니다.\n촛불이 모두 꺼지면 판이 끝납니다.' },
+    { at: ['draw'], wait: 'draw', t: '지금 켜진 흉조는 까마귀 하나.\n다음 흉조가 까마귀일 때만 위험합니다. 한 장 더 뒤집으세요.' },
     { at: ['peek'], wait: 'tap', t: "여사제(빛 +1)는 다음 카드 방향을 미리 보여 줍니다.\n카드 더미 아래 '정방향' 표시를 보세요." },
     { at: ['draw'], wait: 'draw', t: '다음 카드는 정방향입니다.\n안심하고 뒤집으세요.' },
     { at: ['meter'], wait: 'tap', t: '빛 {light}/{demand}.\n손님이 원하는 빛을 채웠습니다.' },
     { at: ['stop'], wait: 'tap', stopOk: true, t: "이제 '멈추기'를 누를 수 있습니다.\n지금 멈추면 {score}점입니다.\n원하는 빛 {demand} + 넘친 빛 {extra}×2 = {score}" },
-    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점이 붙지만 흉조 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
-    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 +1.\n흉조 {omen}개, 한 번만 더 역방향이 나오면 이 밤은 0점입니다.' },
+    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점이 붙습니다.\n켜진 흉조가 많을수록 다음 흉조가 겹칠 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
+    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 하나(깨진 거울).\n켜진 흉조 {omen}개, 까마귀나 깨진 거울이 또 나오면 이 밤은 0점입니다.' },
     { at: ['stop'], wait: 'stop', t: "위험할 때는 멈추는 편이 낫습니다.\n'멈추기'를 눌러 {score}점을 확정하세요." },
     { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n진짜 판은 손님 7명, 촛불 3개로 버팁니다.\n밤마다 원하는 빛이 1씩 늘고, 마지막 밤에는 스물세 번째 패가 섞입니다.' }
   ];
