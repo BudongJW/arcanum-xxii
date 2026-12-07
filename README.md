@@ -9,13 +9,13 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.7-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.7">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20220%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 220 KB">
+<img src="https://img.shields.io/badge/version-v0.8-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.8">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20243%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 243 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-35%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="35 tests passing">
+<img src="https://img.shields.io/badge/tests-49%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="49 tests passing">
 
 <br><br>
 
@@ -123,10 +123,13 @@ The interface is in Korean; every action also has a key.
 | Flip a card | "한 장 뒤집기" button or the deck | <kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>D</kbd> |
 | Stop and bank the night | "멈추기" button | <kbd>S</kbd> |
 | Next guest / see result | Button in the night banner | <kbd>Space</kbd> / <kbd>Enter</kbd> |
-| Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> |
+| Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (<kbd>Enter</kbd>: Today's Guest) |
+| Pause | Menu icon at the left end of the top bar | <kbd>Esc</kbd> / <kbd>P</kbd> (to title: <kbd>Q</kbd>) |
 | Records | "기록", top right of the title screen | <kbd>R</kbd> (back: <kbd>Esc</kbd>) |
 | Copy result · Again · Title | Result window buttons | <kbd>C</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> |
-| Sound on / off | Speaker icon, top right | <kbd>M</kbd> |
+| Sound on / off | Speaker icon, top right, or the pause window | <kbd>M</kbd> |
+
+The pause window repeats the three rules, says whether leaving is safe (Today's Guest resumes where you left it; a practice run ends), and offers Resume, Sound and Title. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
 
 ---
 
@@ -182,6 +185,9 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 
 - **Zero network requests.** Fonts, sprites and music are baked into one `index.html`.
 - **23 hand-made emblems.** Every card has a 16×16 emblem in the 22-color palette, drawn as text grids in `assets/art/sprites.pix`.
+- **Thumb-sized taps.** Big buttons take taps 2–3 logical pixels beyond their drawing, and the icons sit in larger cells. On a phone held upright the main buttons take a 48 px-tall tap; held sideways every target is at least 24 px (WCAG 2.2 minimum). Copy and GitHub fire when the finger lifts, which is when touch browsers grant clipboard and pop-up access.
+- **No accidental double taps.** Taps are ignored for 0.22 s after a screen or night changes, and pressing "멈추기" too early shakes the button and flashes the reason ("빛 N 더 필요").
+- **Small-frame hint.** Inside the contest site's 16:9 frame a phone shows the game at 1×; the title screen then suggests the site's full-screen mode. The game adds no full-screen button of its own.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake and typewriter effect, and shortens the pre-flip pause.
 - **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve and the candle bonus, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
 - **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 76 points, pushing four past the wish about 97, and about 86% of runs survive all seven nights. Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
@@ -262,7 +268,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~235 KB"]]
+    OUT[["dist/index.html<br/>one file · ~243 KB"]]
     ART --> BUILD
     FNT --> BUILD
     JS --> BUILD
@@ -280,8 +286,8 @@ flowchart LR
 | `40_audio.js` | Audio context, master chain, sound on/off, sound effects |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
 | `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles |
-| `50_view.js` | Layouts and drawing for every screen (records included), night-end tally, lesson spotlight and coach box |
-| `60_main.js` | Screens, input, lesson step gating, flip and stop timing, reactions, tally ticks, storage, sharing, tuning panel |
+| `50_view.js` | Layouts and drawing for every screen (records and pause included), tap padding, night-end tally, lesson spotlight and coach box |
+| `60_main.js` | Screens, input (pause, tap lock, release-time actions), lesson step gating, flip and stop timing, reactions, tally ticks, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -339,6 +345,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
 - [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new lesson steps, rebalanced ranks
 - [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
+- [x] v0.8 easier to handle — a pause window with the rules, sound and a way back to the title; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

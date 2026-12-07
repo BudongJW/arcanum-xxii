@@ -33,14 +33,20 @@
     params: A.clampParams(store.get('params', A.DEFAULTS)),
     debug: store.get('debug', { showNext: false }),
     dailyDone: false, afterTutorial: null, startedAt: 0, omenFlash: null, candleOutT: undefined, nightEndT: 0, press: null,
-    stats: null
+    stats: null,
+    pause: null, pauseWant: false, deny: 0, lockUntil: 0, fine: false, small: false
   };
+  // 화면이 바뀐 직후 누름 무시(연타로 다음 화면 버튼이 눌리는 것 방지). 키보드는 해당 없음
+  const LOCK_MS = 220;
 
   // 화면 전환: 전환 시각 기록 + CSS 효과(막 열기, 결과에 따른 바깥 테두리 색)
   function go(screen) {
     S.screen = screen;
     S.screenAt = performance.now();
+    S.lockUntil = S.screenAt + LOCK_MS;
     S.hot = null;
+    S.pause = null;
+    S.pauseWant = false;
     A.FX.clearParticles();
     const done = screen === 'result' && S.run;
     const good = !!done && A.outcome(S.run) === 'survived';
@@ -82,6 +88,9 @@
     S.scoreShown = undefined;
     S.say = null;
     S.tut = null;
+    S.pause = null;
+    S.pauseWant = false;
+    S.deny = 0;
   }
 
   function begin(mode, seed) {
@@ -301,6 +310,7 @@
     S.banner = null;
     S.scoreShown = undefined;
     if (A.nextNight(run)) {
+      S.lockUntil = performance.now() + LOCK_MS;
       S.lastEv = null;
       S.omenFlash = null;
       S.candleOutT = undefined;
@@ -316,6 +326,7 @@
   // ---------- 공유 ----------
   // 직접 복사 상자(클립보드·팝업이 막힌 환경)
   function showBox(text) {
+    document.getElementById('shareMsg').textContent = S.fine ? A.T.boxKeys : A.T.boxTouch;
     document.getElementById('shareText').value = text;
     document.getElementById('share').classList.add('on');
     document.getElementById('shareText').select();
@@ -332,18 +343,22 @@
     // 순서: 공유 시트(터치 기기) → 클립보드 → 직접 복사 상자. 사용자가 공유 창을 닫은 경우는 그대로 끝냄
     // 게임 사이트 iframe처럼 공유 시트 권한(web-share)이 없으면 바로 클립보드로
     const touch = globalThis.matchMedia && matchMedia('(pointer: coarse)').matches;
+    // 정책 목록에 없는 기능 이름을 물으면 콘솔 경고가 남으므로 목록부터 확인(목록에 없으면 공유 시트 안 씀)
     const policy = document.permissionsPolicy || document.featurePolicy;
-    const shareAllowed = !(policy && policy.allowsFeature && !policy.allowsFeature('web-share'));
+    const known = !!policy && (!policy.features || policy.features().indexOf('web-share') >= 0);
+    const shareAllowed = !policy || (known && !!policy.allowsFeature && policy.allowsFeature('web-share'));
     if (touch && navigator.share && shareAllowed) {
       navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
     } else {
       copy();
     }
   }
-  document.getElementById('shareClose').addEventListener('click', function () {
+  function closeBox() {
     document.getElementById('share').classList.remove('on');
     canvas.focus();
-  });
+  }
+  document.getElementById('shareClose').addEventListener('click', closeBox);
+  document.getElementById('share').addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBox(); });
 
   // ---------- 입력 ----------
   function toLogical(e) {
@@ -377,6 +392,15 @@
     puff(key, now);
     pressTimer = setTimeout(function () { pressTimer = null; fn(); }, PRESS_DELAY);
   }
+  function pressOnly(key) {
+    const now = performance.now();
+    S.press = { key: key, t: now };
+    sfx('press');
+    puff(key, now);
+  }
+  // 사용자 동작이 꼭 필요한 기능(클립보드·새 창): 터치는 손을 뗄 때 동작 권한이 생기므로 click에서 실행
+  let clickAct = null;
+  function armClick(r, fn) { clickAct = { r: r, fn: fn, t: performance.now() }; }
   function pressNow(key, fn) {
     const now = performance.now();
     S.press = { key: key, t: now };
@@ -427,19 +451,34 @@
   }
   function tryStop() {
     if (S.anim || S.banner) return;
-    if (!A.canStop(S.run)) { sfx('deny'); return; }
+    if (!A.canStop(S.run)) { S.deny = performance.now(); sfx('deny'); return; }
     pressNow('stop', doStop);
   }
 
-  function toggleSound() {
+  function toggleSound(quiet) {
     A.Audio.setOn(!A.Audio.on);
     store.set('sound', A.Audio.on);
+    if (!quiet) sfx('press');
+  }
+
+  // ---------- 일시 정지 ----------
+  // 카드가 움직이는 중이면 끝난 뒤 염(연출 시각이 실제 시간 기준이라 중간에 멈추지 않음)
+  function openPause() {
+    if (S.screen !== 'play' || S.pause) return;
+    if (S.anim) { S.pauseWant = true; return; }
+    S.pause = { t: performance.now() };
+    S.hot = null;
     sfx('press');
   }
+  function closePause() { S.pause = null; S.pauseWant = false; }
+  const PAUSE = [
+    function () { closePause(); },
+    function () { toggleSound(true); },
+    function () { closePause(); toTitle(); }
+  ];
 
   // GitHub 저장소 열기. 팝업이 막힌 환경(일부 iframe)은 주소를 복사 상자로 보여 줌
   function openRepo() {
-    sfx('press');
     let w = null;
     try { w = globalThis.open(A.REPO_URL, '_blank'); } catch (e) { w = null; }
     if (w) { try { w.opener = null; } catch (e) { /* 다른 출처 */ } } else showBox(A.REPO_URL);
@@ -462,58 +501,80 @@
 
   function onTap(p) {
     A.Audio.unlock();
+    if (performance.now() < S.lockUntil) return;
+    // 일시 정지 창이 열려 있으면 창 버튼만 받음
+    if (S.screen === 'play' && S.pause) {
+      const b = A.pauseRects().findIndex(function (r) { return A.inBtn(p, r); });
+      if (b >= 0) press('pause' + b, PAUSE[b]);
+      return;
+    }
     if ((S.screen === 'title' || S.screen === 'play') && A.inRect(p, A.soundRect(S.screen))) { toggleSound(); return; }
     if (S.screen === 'title') {
-      const m = A.menuRects().findIndex(function (r) { return A.inRect(p, r); });
+      const m = A.menuRects().findIndex(function (r) { return A.inBtn(p, r); });
       if (m >= 0) press('menu' + m, MENU[m]);
-      else if (A.inRect(p, A.githubRect())) openRepo();
+      else if (A.inRect(p, A.githubRect())) { sfx('press'); armClick(A.githubRect(), openRepo); }
       else if (A.inRect(p, A.statsLinkRect())) openStats();
       else if (A.inRect(p, A.versionRect())) tapVersion();
     } else if (S.screen === 'play') {
+      if (A.inRect(p, A.pauseBtnRect(S.label))) { openPause(); return; }
       if (S.tut) {
         if (A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) { press('skip', skipTutorial); return; }
-        if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) tutInput('draw'); return; }
-        if (A.inRect(p, A.LAYOUT.btnDraw) || A.inRect(p, A.deckRect())) tutInput('draw');
-        else if (A.inRect(p, A.LAYOUT.btnStop)) tutInput('stop');
+        if (S.banner) { if (A.inBtn(p, A.bannerBtnRect())) tutInput('draw'); return; }
+        if (A.inBtn(p, A.LAYOUT.btnDraw) || A.inRect(p, A.deckRect())) tutInput('draw');
+        else if (A.inBtn(p, A.LAYOUT.btnStop)) tutInput('stop');
         else tutInput('tap');
         return;
       }
-      if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) tryDraw(); return; }
-      if (A.inRect(p, A.LAYOUT.btnDraw) || A.inRect(p, A.deckRect())) tryDraw();
-      else if (A.inRect(p, A.LAYOUT.btnStop)) tryStop();
+      if (S.banner) { if (A.inBtn(p, A.bannerBtnRect())) tryDraw(); return; }
+      if (A.inBtn(p, A.LAYOUT.btnDraw) || A.inRect(p, A.deckRect())) tryDraw();
+      else if (A.inBtn(p, A.LAYOUT.btnStop)) tryStop();
     } else if (S.screen === 'result') {
-      const b = A.resultRects().findIndex(function (r) { return A.inRect(p, r); });
-      if (b >= 0) press('res' + b, RESULT[b]);
+      const b = A.resultRects().findIndex(function (r) { return A.inBtn(p, r); });
+      if (b === 0) { pressOnly('res0'); armClick(A.grow(A.resultRects()[0]), share); }
+      else if (b > 0) press('res' + b, RESULT[b]);
     } else if (S.screen === 'stats') {
-      if (A.inRect(p, A.statsBackRect())) press('back', closeStats);
+      if (A.inBtn(p, A.statsBackRect())) press('back', closeStats);
     }
   }
 
   function onMove(p) {
     S.hot = null;
-    if ((S.screen === 'title' || S.screen === 'play') && A.inRect(p, A.soundRect(S.screen))) S.hot = 'sound';
-    if (S.screen === 'title') {
-      const m = A.menuRects().findIndex(function (r) { return A.inRect(p, r); });
+    if (S.screen === 'play' && S.pause) {
+      const b = A.pauseRects().findIndex(function (r) { return A.inBtn(p, r); });
+      if (b >= 0) S.hot = 'pause' + b;
+    } else if ((S.screen === 'title' || S.screen === 'play') && A.inRect(p, A.soundRect(S.screen))) S.hot = 'sound';
+    else if (S.screen === 'title') {
+      const m = A.menuRects().findIndex(function (r) { return A.inBtn(p, r); });
       if (m >= 0) S.hot = 'menu' + m;
       else if (A.inRect(p, A.githubRect())) S.hot = 'github';
       else if (A.inRect(p, A.statsLinkRect())) S.hot = 'stats';
     } else if (S.screen === 'play') {
-      if (S.tut && A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) S.hot = 'skip';
-      else if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) S.hot = 'banner'; }
-      else if (A.inRect(p, A.LAYOUT.btnDraw)) S.hot = 'draw';
-      else if (A.inRect(p, A.LAYOUT.btnStop)) S.hot = 'stop';
+      if (A.inRect(p, A.pauseBtnRect(S.label))) S.hot = 'pause';
+      else if (S.tut && A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) S.hot = 'skip';
+      else if (S.banner) { if (A.inBtn(p, A.bannerBtnRect())) S.hot = 'banner'; }
+      else if (A.inBtn(p, A.LAYOUT.btnDraw)) S.hot = 'draw';
+      else if (A.inBtn(p, A.LAYOUT.btnStop)) S.hot = 'stop';
       else if (A.inRect(p, A.deckRect())) S.hot = 'deck';
     } else if (S.screen === 'result') {
-      const b = A.resultRects().findIndex(function (r) { return A.inRect(p, r); });
+      const b = A.resultRects().findIndex(function (r) { return A.inBtn(p, r); });
       if (b >= 0) S.hot = 'res' + b;
     } else if (S.screen === 'stats') {
-      if (A.inRect(p, A.statsBackRect())) S.hot = 'back';
+      if (A.inBtn(p, A.statsBackRect())) S.hot = 'back';
     }
     canvas.style.cursor = S.hot ? 'pointer' : 'default';
   }
 
   canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); canvas.focus(); onTap(toLogical(e)); });
   canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') onMove(toLogical(e)); });
+  // 터치는 손을 뗄 때 동작 권한이 생김: 소리 장치 재개(iOS)와 클립보드·새 창 실행을 여기서
+  canvas.addEventListener('pointerup', function () { A.Audio.unlock(); });
+  canvas.addEventListener('touchend', function () { A.Audio.unlock(); }, { passive: true });
+  canvas.addEventListener('click', function (e) {
+    A.Audio.unlock();
+    const c = clickAct;
+    clickAct = null;
+    if (c && performance.now() - c.t < 2000 && A.inRect(toLogical(e), c.r)) c.fn();
+  });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   document.addEventListener('visibilitychange', function () { A.Audio.setHidden(document.hidden); });
 
@@ -528,11 +589,14 @@
     if (S.screen === 'title') {
       const m = ['1', '2', '3'].indexOf(e.key);
       if (m >= 0) press('menu' + m, MENU[m]);
+      else if (e.key === 'Enter') press('menu0', MENU[0]);
       else if (e.key === 'r' || e.key === 'R' || e.key === '4') openStats();
       return;
     }
+    // Esc는 기본 동작을 막지 않음(브라우저 전체 화면 끝내기와 겹침)
     if (S.screen === 'stats') {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'Backspace') { press('back', closeStats); e.preventDefault(); }
+      if (e.key === 'Escape') press('back', closeStats);
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Backspace') { press('back', closeStats); e.preventDefault(); }
       return;
     }
     if (S.screen === 'result') {
@@ -542,6 +606,13 @@
       return;
     }
     if (S.screen !== 'play') return;
+    // 일시 정지: Esc·P·Space·Enter 계속, Q 처음으로
+    if (S.pause) {
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P' || e.key === ' ' || e.key === 'Enter') { press('pause0', PAUSE[0]); if (e.key !== 'Escape') e.preventDefault(); }
+      else if (e.key === 'q' || e.key === 'Q') press('pause2', PAUSE[2]);
+      return;
+    }
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { openPause(); return; }
     if (S.tut) {
       // 배우기: Space·Enter는 '다음' 또는 지금 단계의 동작, D·S는 해당 동작
       if (e.key === ' ' || e.key === 'Enter') { tutInput(A.tutorStep(S).wait === 'stop' ? 'stop' : A.tutorStep(S).wait === 'draw' ? 'draw' : 'tap'); e.preventDefault(); return; }
@@ -550,7 +621,6 @@
     }
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'd' || e.key === 'D') { tryDraw(); e.preventDefault(); return; }
     if (e.key === 's' || e.key === 'S' || e.key === 'Backspace') { tryStop(); e.preventDefault(); return; }
-    if (e.key === 'Escape') toTitle();
   });
 
   // ---------- 화면 방향·크기 ----------
@@ -577,6 +647,11 @@
       A.FX.clearParticles();
     }
     const s = o === 'port' ? sp : sl;
+    // 입력 장치: 마우스면 키 안내, 터치이면서 작게(배율 1.5 미만) 보이면 플랫폼 전체 화면 안내
+    const mq = function (q) { return !!(globalThis.matchMedia && matchMedia(q).matches); };
+    S.fine = mq('(pointer: fine)');
+    S.small = mq('(pointer: coarse)') && s < 1.5;
+    A.SCALE = s;
     canvas.style.width = (A.W * s) + 'px';
     canvas.style.height = (A.H * s) + 'px';
     // 바깥 테두리(CSS, 논리 4px): 남는 여백에 들어갈 때만 표시. 테두리 때문에 배율을 줄이지 않음
@@ -700,6 +775,7 @@
   function frame(now) {
     stepAnim(now);
     stepTally(now);
+    if (S.pauseWant && !S.anim) { S.pauseWant = false; openPause(); }
     if (S.screen === 'play' && S.run) A.Music.setLevel(tension(S.run));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (S.screen === 'title') A.drawTitle(ctx, S, now);

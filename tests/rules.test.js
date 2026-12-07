@@ -835,6 +835,88 @@ function allCaptions(p) {
     assert.ok(back.y >= lastBar.y + 12, '막대·버튼 겹침');
   });
 });
+// ---------- 누름 칸·일시 정지 창(v0.8) ----------
+// 휴대폰 배율: 세로 2배, 가로 약 1.67배(주소창 있는 가로 화면). WCAG 2.2 최소 누름 칸 24 CSS px
+const PHONE_SCALE = { land: 5 / 3, port: 2 };
+['land', 'port'].forEach(function (o) {
+  test('누름 칸(' + o + '): 큰 버튼 여유 포함 22px 이상, 아이콘·링크 15px 이상, 같은 화면끼리 겹치지 않음', function () {
+    A.setOrientation(o);
+    const L = A.LAYOUT;
+    const noOverlap = function (list, m) {
+      list.forEach(function (a, i) { list.forEach(function (b, j) { if (j > i) assert.ok(!overlap(a, b), m + ' ' + i + '·' + j + ' ' + JSON.stringify([a, b])); }); });
+    };
+    const big = A.menuRects().concat(A.resultRects(), A.pauseRects(), [L.btnDraw, L.btnStop, A.bannerBtnRect(), A.statsBackRect()]).map(A.grow);
+    big.forEach(function (r) { assert.ok(r.h >= 22, '큰 버튼 높이 ' + JSON.stringify(r)); assert.ok(r.h * PHONE_SCALE[o] >= 36, '휴대폰 큰 버튼'); });
+    const longLabel = A.dailyLabel('2027-11-30');
+    const small = [A.githubRect(), A.statsLinkRect(), A.soundRect('title'), A.soundRect('play'), A.pauseBtnRect(longLabel)];
+    small.forEach(function (r) {
+      inside(r, A.W, A.H, '작은 누름 칸');
+      assert.ok(r.w >= 15 && r.h >= 15, '작은 누름 칸 15px ' + JSON.stringify(r));
+      assert.ok(Math.min(r.w, r.h) * PHONE_SCALE[o] >= 24, '휴대폰 24 CSS px');
+    });
+    noOverlap(A.menuRects().map(A.grow).concat([A.githubRect(), A.statsLinkRect(), A.soundRect('title')]), '제목');
+    noOverlap([A.grow(L.btnDraw), A.grow(L.btnStop), A.deckRect(), A.soundRect('play'), A.pauseBtnRect(longLabel)], '리딩');
+    noOverlap(A.resultRects().map(A.grow), '결과');
+    noOverlap(A.pauseRects().map(A.grow), '일시 정지');
+    // 아이콘 그림(9×8)이 칸 안 가운데
+    assert.ok(A.soundRect('title').w >= 13 && A.soundRect('play').h >= 12, '소리 그림 들어감');
+  });
+
+  test('일시 정지 창(' + o + '): 글자·버튼이 창 안, 줄끼리 겹치지 않음, 메뉴 버튼이 머리줄 다른 글자와 안 겹침', function () {
+    A.setOrientation(o);
+    const L = A.LAYOUT;
+    const R = L.pause;
+    inside(R, A.W, A.H, '일시 정지 창');
+    const room = R.w - 8;
+    assert.ok(tw(A.T.pauseTitle, 'bold') <= room, '제목');
+    [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t) { assert.ok(tw(t) <= room, t); });
+    assert.ok(R.rules + 3 * 12 <= R.line, '규칙·구분선');
+    const btns = A.pauseRects();
+    [A.T.pauseDaily, A.T.pausePractice, A.T.pauseTutorial].forEach(function (t) {
+      const lines = A.wrap(t, R.w - 14, 'body');
+      assert.ok(lines.length <= 2, '안내 2줄 이하 ' + t);
+      assert.ok(R.y + R.note + lines.length * 12 <= btns[0].y, '안내·버튼 ' + t);
+    });
+    // 키 안내는 버튼 아래(터치 기기에서 빠져도 가운데가 비지 않음)
+    assert.ok(tw(A.T.pauseKeys) <= room, '키 안내');
+    const keys = { x: R.x + 4, y: R.y + R.keys, w: R.w - 8, h: 12 };
+    within(keys, R, '키 안내 줄');
+    btns.forEach(function (b) {
+      within(b, R, '일시 정지 버튼');
+      within(b, A.pausePanel(false), '일시 정지 버튼(터치, 키 줄 없음)');
+      assert.ok(!overlap(b, keys), '키 줄·버튼 겹침');
+    });
+    assert.ok(A.pausePanel(false).h < R.h, '터치 창이 더 짧음');
+    [A.T.resume, A.T.soundOn, A.T.soundOff, A.T.home].forEach(function (t) { assert.ok(tw(t, 'bold') <= btns[0].w - 4, t); });
+    // 머리줄: 메뉴 버튼(아이콘+판 이름)이 밤·촛불 글자 앞에서 끝남
+    const nextX = o === 'land' ? L.nightTxt.x : L.candles.x;
+    [A.dailyLabel('2027-11-30'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel].forEach(function (lab) {
+      const r = A.pauseBtnRect(lab);
+      assert.ok(r.x + r.w <= nextX, '메뉴 버튼·머리줄 겹침 ' + lab);
+    });
+    // 작은 화면 안내(가로 제목 아랫줄 왼쪽, 버전 자리)와 남은 시간(오른쪽)이 겹치지 않음
+    if (L.smallHint) {
+      const F = L.foot;
+      const hb = textBox(A.T.bigger, F.vx, F.vy, 'left');
+      const cb = textBox(A.T.nextGuest + ' 00:00:00', F.dx, F.dy, F.dAlign);
+      inside(hb, A.W, A.H, '작은 화면 안내');
+      inside(cb, A.W, A.H, '남은 시간(오른쪽)');
+      assert.ok(!overlap(hb, cb), '작은 화면 안내·남은 시간 겹침');
+      A.menuRects().forEach(function (m) { assert.ok(!overlap(hb, m) && !overlap(cb, m), '아랫줄·메뉴 겹침'); });
+    }
+  });
+});
+A.setOrientation('land');
+
+test('멈추기 불가 표시: 0.24초 동안 좌우 1px 흔들림, 그 뒤 멈춤', function () {
+  const S = { deny: 1000 };
+  assert.ok([1, -1].indexOf(A.denyShake(S, 1010)) >= 0 && [1, -1].indexOf(A.denyShake(S, 1050)) >= 0);
+  assert.notStrictEqual(A.denyShake(S, 1010), A.denyShake(S, 1050), '번갈아 흔들림');
+  assert.strictEqual(A.denyShake(S, 1240), 0);
+  assert.strictEqual(A.denyShake({ deny: 0 }, 50), 0);
+  assert.ok(A.DENY_MS > 240, '안내 줄 깜박임이 흔들림보다 김');
+});
+
 A.setOrientation('land');
 
 test('음악: 악보 음 이름 해석·음역, 곡 4개', function () {

@@ -9,11 +9,11 @@
   A.LAYOUTS = {
     land: {
       W: 320, H: 180,
-      label: { x: 4, y: 1 },
+      label: { x: 15, y: 1 },
       nightTxt: { x: 96, y: 1 },
       candles: { x: 132, y: 1, maxX: 240 },
       score: { x: 298, y: 1 },
-      soundPlay: { x: 303, y: 1, w: 14, h: 12 },
+      soundPlay: { x: 301, y: 0, w: 19, h: 15 },
       guest: { x: 2, y: 16, w: 100, h: 98 },
       portrait: { x: 4, y: 18, w: 96, h: 52, sx: 112, sy: 56, zx: 136, zy: 68 },
       gName: { x: 6, y: 71 },
@@ -38,21 +38,24 @@
       menu: { xs: [12, 134, 228], ys: [149, 149, 149], ws: [116, 88, 80], h: 16 },
       foot: { vx: 10, vy: 165, dx: 310, dy: 165, dAlign: 'right' },
       version: { x: 4, y: 165, w: 60, h: 14 },
-      github: { x: 3, y: 1, w: 50, h: 14 },
-      statsLink: { x: 264, y: 1, w: 36, h: 14 },
-      soundTitle: { x: 303, y: 2, w: 14, h: 12 },
+      github: { x: 0, y: 0, w: 56, h: 16 },
+      statsLink: { x: 256, y: 0, w: 45, h: 16 },
+      soundTitle: { x: 301, y: 0, w: 19, h: 16 },
+      smallHint: true,
       result: { x: 40, y: 6, w: 240, h: 170, title: 6, rank: 21, score: 35, track: 52, stats: 86, more: 98, cw: 30, ch: 28, gap: 2 },
       resBtn: { xs: [46, 124, 202], ys: [154, 154, 154], w: 72, h: 16 },
       // 기록 화면(결과 창과 같은 판). 숫자 4칸, 칭호 막대 5줄
-      statsScr: { title: 6, num: 24, lab: 38, cols: 4, rowGap: 0, line: 56, dist: 61, rowH: 12, nameX: 92, barX: 96, barW: 110, empty: 126, back: { x: 124, y: 154, w: 72, h: 16 } }
+      statsScr: { title: 6, num: 24, lab: 38, cols: 4, rowGap: 0, line: 56, dist: 61, rowH: 12, nameX: 92, barX: 96, barW: 110, empty: 126, back: { x: 124, y: 154, w: 72, h: 16 } },
+      // 일시 정지 창: 규칙 3줄, 안내, 버튼 3개 가로, (마우스 환경) 버튼 아래 키 안내
+      pause: { x: 44, y: 26, w: 232, h: 124, title: 6, rules: 24, line: 64, note: 68, keys: 106, btn: { xs: [50, 126, 202], ys: [112, 112, 112], w: 68, h: 16 } }
     },
     port: {
       W: 180, H: 320,
-      label: { x: 4, y: 1 },
+      label: { x: 15, y: 1 },
       nightTxt: { x: 4, y: 90 },
       candles: { x: 112, y: 1, maxX: 161 },
       score: { x: 176, y: 90 },
-      soundPlay: { x: 164, y: 1, w: 14, h: 12 },
+      soundPlay: { x: 161, y: 0, w: 19, h: 15 },
       guest: { x: 2, y: 16, w: 176, h: 72 },
       portrait: { x: 4, y: 18, w: 74, h: 52, sx: 123, sy: 56, zx: 141, zy: 68 },
       gName: { x: 81, y: 19 },
@@ -77,12 +80,14 @@
       menu: { xs: [30, 30, 30], ys: [176, 200, 224], ws: [120, 120, 120], h: 18 },
       foot: { vx: 12, vy: 282, dx: 12, dy: 296, dAlign: 'left' },
       version: { x: 6, y: 278, w: 110, h: 18 },
-      github: { x: 122, y: 280, w: 54, h: 16 },
-      statsLink: { x: 126, y: 1, w: 36, h: 14 },
-      soundTitle: { x: 164, y: 1, w: 14, h: 12 },
+      github: { x: 118, y: 276, w: 60, h: 22 },
+      statsLink: { x: 116, y: 0, w: 45, h: 16 },
+      soundTitle: { x: 161, y: 0, w: 19, h: 15 },
+      smallHint: null,
       result: { x: 6, y: 20, w: 168, h: 280, title: 8, rank: 24, score: 40, track: 60, stats: 98, more: 112, cw: 22, ch: 28, gap: 2 },
       resBtn: { xs: [30, 30, 30], ys: [196, 220, 244], w: 120, h: 18 },
-      statsScr: { title: 8, num: 28, lab: 42, cols: 2, rowGap: 34, line: 94, dist: 101, rowH: 14, nameX: 80, barX: 84, barW: 54, empty: 176, back: { x: 30, y: 244, w: 120, h: 18 } }
+      statsScr: { title: 8, num: 28, lab: 42, cols: 2, rowGap: 34, line: 94, dist: 101, rowH: 14, nameX: 80, barX: 84, barW: 54, empty: 176, back: { x: 30, y: 244, w: 120, h: 18 } },
+      pause: { x: 8, y: 66, w: 164, h: 186, title: 8, rules: 26, line: 66, note: 70, keys: 168, btn: { xs: [30, 30, 30], ys: [164, 188, 212], w: 120, h: 18 } }
     }
   };
 
@@ -109,6 +114,17 @@
   A.soundRect = function (screen) { return Object.assign({}, screen === 'play' ? L.soundPlay : L.soundTitle); };
   A.deckRect = function () { return Object.assign({}, L.deck); };
   A.bannerBtnRect = function () { return Object.assign({}, L.banner.btn); };
+  A.pauseRects = function () {
+    const B = L.pause.btn;
+    return B.xs.map(function (x, i) { return { x: x, y: B.ys[i], w: B.w, h: B.h }; });
+  };
+  // 머리줄 메뉴 버튼: 줄 세 개 아이콘 + 판 이름까지 누름 칸
+  A.pauseBtnRect = function (label) { return { x: 0, y: 0, w: L.label.x + A.textWidth(label || '', 'body') + 3, h: 15 }; };
+
+  // 누름 칸 여유: 큰 버튼은 그림보다 좌우 2px·위아래 3px 넓게 받음(작은 화면 손가락 대응). 아이콘·링크는 배치표 칸 자체를 넓게 잡음
+  A.HIT_PAD = { x: 2, y: 3 };
+  A.grow = function (r) { return { x: r.x - A.HIT_PAD.x, y: r.y - A.HIT_PAD.y, w: r.w + 2 * A.HIT_PAD.x, h: r.h + 2 * A.HIT_PAD.y }; };
+  A.inBtn = function (p, r) { return A.inRect(p, A.grow(r)); };
 
   // 누름 연출용: 버튼 이름 → 칸
   A.buttonRect = function (key) {
@@ -118,6 +134,7 @@
     if (key === 'stop') return Object.assign({}, L.btnStop);
     if (key === 'banner') return A.bannerBtnRect();
     if (key === 'back') return A.statsBackRect();
+    if (/^pause\d$/.test(key)) return A.pauseRects()[Number(key[5])];
     return null;
   };
 
@@ -366,7 +383,10 @@
     const run = S.run;
     fill(ctx, 0, 0, A.W, 14, P.ink);
     fill(ctx, 0, 14, A.W, 1, P.rust);
-    A.drawText(ctx, S.label, L.label.x, L.label.y, P.ash, 'body');
+    // 메뉴 버튼(줄 세 개, 9×7) + 판 이름. 누르면 일시 정지 창
+    const mc = S.hot === 'pause' || S.pause ? P.gold : P.ash;
+    [4, 7, 10].forEach(function (y) { fill(ctx, 3, y, 9, 1, mc); });
+    A.drawText(ctx, S.label, L.label.x, L.label.y, S.hot === 'pause' ? P.gold : P.ash, 'body');
     const C = L.candles;
     A.drawText(ctx, A.T.candle, C.x, C.y, P.ash, 'body');
     // 촛불이 많으면 간격을 좁혀 maxX 안에 맞춤(촛불 그림 폭 3px)
@@ -573,8 +593,17 @@
     const canStop = idle && A.canStop(run) && A.tutorAllows(S, 'stop');
     button(ctx, L.btnDraw, A.T.draw, { on: canDraw || isDown(S, 'draw', now), hot: S.hot === 'draw', down: isDown(S, 'draw', now) });
     const pulse = canStop && !FX.reduce && Math.floor(now / 450) % 2 === 0;
-    button(ctx, L.btnStop, A.T.stop, { on: canStop || isDown(S, 'stop', now), hot: S.hot === 'stop', down: isDown(S, 'stop', now), pulse: pulse });
+    // 못 누르는 때 누르면 0.24초 좌우 1px 흔들림(이유는 아래 안내 줄이 깜박이며 알려 줌)
+    const dx = A.denyShake(S, now);
+    const R = dx ? Object.assign({}, L.btnStop, { x: L.btnStop.x + dx }) : L.btnStop;
+    button(ctx, R, A.T.stop, { on: canStop || isDown(S, 'stop', now), hot: S.hot === 'stop', down: isDown(S, 'stop', now), pulse: pulse });
   }
+
+  A.DENY_MS = 720;
+  A.denyShake = function (S, now) {
+    if (!S.deny || FX.reduce || now - S.deny >= 240) return 0;
+    return Math.floor((now - S.deny) / 40) % 2 ? 1 : -1;
+  };
 
   // 지금 할 일 한 줄
   A.hintText = function (run, busy) {
@@ -604,13 +633,16 @@
     return head + c.fx;
   };
 
-  function hint(ctx, S) {
+  function hint(ctx, S, now) {
     const run = S.run;
     const H = L.hint;
     let t;
     if (run.tutorial) t = '';
     else t = A.hintText(run, !!S.anim);
-    if (t) A.drawText(ctx, t, H.x, H.y, A.danger(run) ? P.red : P.ash, 'body', 'center');
+    // 멈추기를 못 누를 때 누르면 이유(빛 N 더 필요)를 0.72초 깜박여 보여 줌
+    const deny = S.deny && now - S.deny < A.DENY_MS;
+    const col = deny ? (Math.floor((now - S.deny) / 120) % 2 ? P.gold : P.cream) : A.danger(run) ? P.red : P.ash;
+    if (t) A.drawText(ctx, t, H.x, H.y, col, 'body', 'center');
   }
 
   function caption(ctx, S) {
@@ -861,13 +893,44 @@
     deck(ctx, S, now);
     rowCards(ctx, S, now);
     buttons(ctx, S, now);
-    hint(ctx, S);
+    hint(ctx, S, now);
     caption(ctx, S);
     track(ctx, S);
     rulesNote(ctx, S);
     vignette(ctx, S, now);
     if (!opt || !opt.noBanner) banner(ctx, S, now);
     if (!opt || !opt.noBanner) coach(ctx, S, now);
+    if (!opt && S.pause) A.drawPause(ctx, S, now);
+  };
+
+  // ---------- 일시 정지 창 ----------
+  // 규칙 3줄 + 나가도 되는지 안내 + (마우스 환경) 키 안내 + [계속하기][소리][처음으로]
+  A.pauseNote = function (S) {
+    if (S.run && S.run.tutorial) return A.T.pauseTutorial;
+    return S.mode === 'daily' ? A.T.pauseDaily : A.T.pausePractice;
+  };
+  A.pauseLabels = function () { return [A.T.resume, A.Audio.on ? A.T.soundOff : A.T.soundOn, A.T.home]; };
+  // 터치 기기는 키 안내 줄이 없으므로 창을 버튼 아래 8px에서 끝냄
+  A.pausePanel = function (fine) {
+    const R = L.pause;
+    const last = A.pauseRects().slice(-1)[0];
+    return Object.assign({}, R, { h: fine ? R.h : last.y + last.h + 8 - R.y });
+  };
+  A.drawPause = function (ctx, S, now) {
+    const R = A.pausePanel(S.fine);
+    dim(ctx);
+    FX.panel(ctx, R, P.ink, P.gold, P.cream);
+    fill(ctx, R.x + 3, R.y + 3, R.w - 6, 1, P.rust);
+    const cx = R.x + R.w / 2;
+    A.drawText(ctx, A.T.pauseTitle, cx, R.y + R.title, P.gold, 'bold', 'center');
+    [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t, k) { A.drawText(ctx, t, cx, R.y + R.rules + k * 12, P.bone, 'body', 'center'); });
+    fill(ctx, R.x + 8, R.y + R.line, R.w - 16, 1, P.line);
+    A.wrap(A.pauseNote(S), R.w - 14, 'body').slice(0, 2).forEach(function (line, k) {
+      A.drawText(ctx, line, cx, R.y + R.note + k * 12, P.ash, 'body', 'center');
+    });
+    if (S.fine) A.drawText(ctx, A.T.pauseKeys, cx, R.y + R.keys, P.dusk, 'body', 'center');
+    const labels = A.pauseLabels();
+    A.pauseRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'pause' + i, down: isDown(S, 'pause' + i, now) }); });
   };
 
   // 결과 창 뒤 배경 어둡게: 반투명 대신 바둑판 점묘(팔레트 밖 색이 생기지 않음)
@@ -994,10 +1057,16 @@
     link(ctx, L.github, A.T.github, S.hot === 'github', A.ORIENT === 'port' ? 'right' : 'left', 'out');
     link(ctx, L.statsLink, A.T.stats, S.hot === 'stats', 'right', 'bars');
     speaker(ctx, L.soundTitle, A.Audio.on, S.hot === 'sound');
-    if (doneToday) {
-      A.drawText(ctx, A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), A.W / 2, T.countY, P.ash, 'body', 'center');
-    }
+    // 플랫폼 16:9 틀 안 터치 기기(배율 1.5 미만): 버전 자리에 플랫폼 전체 화면 안내, 남은 시간은 오른쪽으로
+    // 게임 안 전체 화면 버튼은 두지 않음(플랫폼이 제공, 포털 관례)
     const F = L.foot;
-    A.drawText(ctx, A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, P.dusk, 'body');
+    const small = S.small && L.smallHint;
+    const count = A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay());
+    if (doneToday) {
+      if (small) A.drawText(ctx, count, F.dx, F.dy, P.ash, 'body', F.dAlign);
+      else A.drawText(ctx, count, A.W / 2, T.countY, P.ash, 'body', 'center');
+    }
+    if (small) A.drawText(ctx, A.T.bigger, F.vx, F.vy, P.cream, 'body');
+    else A.drawText(ctx, A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, P.dusk, 'body');
   };
 })(globalThis.A22);
