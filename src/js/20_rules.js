@@ -1,6 +1,6 @@
 // 규칙 엔진: 운명 뽑기(한 장 더 / 멈추기)
 // 한 판 = 밤 n번. 밤마다 손님이 원하는 빛을 채우면 멈출 수 있고, 더 뒤집으면 넘친 빛이 2배 점수
-// 역방향은 흉조 하나(그림 kinds종 중 하나). 같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불 하나가 꺼짐
+// 역방향은 흉조 하나(그림 kinds종 중 하나). 같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불 하나가 꺼짐(점수는 원하는 빛의 절반)
 // 덱 순서·방향·운 결과는 씨앗으로 미리 정해짐(같은 날 오늘의 손님은 모두 같은 덱). 화면·저장소에 의존하지 않음
 (function (A) {
   'use strict';
@@ -93,12 +93,17 @@
     run.results.push({ s: 'win', score: n.score, big: A.effLight(n) >= n.demand + 4, cards: n.pos, pushed: n.pushed });
   }
 
+  // 실패한 밤 점수: 원하는 빛의 절반(내림). XXII 역방향은 0점(모든 촛불이 꺼지는 특별 실패)
+  A.bustScore = function (n, reason) { return reason === 'xxii' ? 0 : Math.floor(n.demand / 2); };
+
   function bust(run, reason) {
     const n = run.n;
     n.status = 'bust';
     n.reason = reason;
+    n.score = A.bustScore(n, reason);
+    run.score += n.score;
     run.candles = reason === 'xxii' ? 0 : run.candles - 1;
-    run.results.push({ s: 'bust', reason: reason, score: 0, cards: n.pos, pushed: n.pushed });
+    run.results.push({ s: 'bust', reason: reason, score: n.score, cards: n.pos, pushed: n.pushed });
   }
 
   // 흉조 그림 하나 추가. 이미 켜진 그림이면 실패하고 true

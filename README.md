@@ -9,7 +9,7 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.6-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.6">
+<img src="https://img.shields.io/badge/version-v0.7-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.7">
 <img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20220%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 220 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
@@ -41,7 +41,7 @@ Seven guests come to your table, one per night. Each wants a little **light** fr
 
 You flip the Major Arcana one at a time. Upright cards give light. Reversed cards light an **omen** — a crow, a cracked mirror or a black cat — and with every omen the guest leans a little closer.
 
-Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. If the same omen shows up twice, the guest takes your seat and a candle goes out. The more omens are lit, the likelier the next one is a repeat — so every flip is a real choice. Lose all three candles and the night is over for good.
+Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. If the same omen shows up twice, the guest takes your seat and a candle goes out — you keep only half of what they wished for. The more omens are lit, the likelier the next one is a repeat — so every flip is a real choice. Lose all three candles and the night is over for good.
 
 On the seventh night a hooded guest asks for the **twenty-third card**. It is shuffled into the deck.
 
@@ -63,9 +63,11 @@ On the seventh night a hooded guest asks for the **twenty-third card**. It is sh
 |---|---|
 | Stop at exactly the wish | the wish |
 | Every extra point of light | **+2** |
-| The same omen a second time | **0**, and one candle goes out |
+| The same omen a second time | **half** the wish (rounded down), and one candle goes out |
 
-**4. Survive seven nights.** Each candle still burning at the end is worth **+10**.
+When the night ends, the banner adds it up one piece at a time — `wish 4 + extra 3×2 = 10` — with a tick for each piece, and only then does the score at the top move.
+
+**4. Survive seven nights.** Each candle still burning at the end is worth **+10**. Your total earns a title, from 견습 점술가 (apprentice) to XXII를 본 자 (one who saw XXII) at 160.
 
 Ten cards bend the rules — the Fool forces the next card upright, the High Priestess peeks at it, Death wipes the table, the Tower knocks down your best card, the Moon hides its result until you stop, Judgement doubles the night's light, the World ends the night at once. The caption under the table explains every card the moment it lands.
 
@@ -80,7 +82,7 @@ Ten cards bend the rules — the Fool forces the next card upright, the High Pri
 
 <img src="docs/media/shot_danger.png" alt="Two omens lit, crow and black cat: the guest's face fills the portrait, red eyes, darkened edges and a red warning line saying the same omen again ends the night" width="100%">
 
-<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 76, two failed nights marked with a cross" width="100%">
+<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 82, two failed nights in red still worth 3 each" width="100%">
 
 </td>
 </tr>
@@ -122,6 +124,7 @@ The interface is in Korean; every action also has a key.
 | Stop and bank the night | "멈추기" button | <kbd>S</kbd> |
 | Next guest / see result | Button in the night banner | <kbd>Space</kbd> / <kbd>Enter</kbd> |
 | Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> |
+| Records | "기록", top right of the title screen | <kbd>R</kbd> (back: <kbd>Esc</kbd>) |
 | Copy result · Again · Title | Result window buttons | <kbd>C</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> |
 | Sound on / off | Speaker icon, top right | <kbd>M</kbd> |
 
@@ -134,7 +137,7 @@ The interface is in Korean; every action also has a key.
 <td width="33%" valign="top">
 
 #### Today's Guest
-One deck per day on Korean time — the same card order, reversals and coin flips for every player, so scores compare fairly. Results share as `●` `◆` `×` marks per night with no card names. Leave mid-run and pick up where you stopped.
+One deck per day on Korean time — the same card order, reversals and coin flips for every player, so scores compare fairly. Each day is numbered (`오늘의 손님 #8`), and results share as `●` `◆` `×` marks per night with no card names. Leave mid-run and pick up where you stopped. The records screen keeps your streak, best streak, survival rate and how often you reached each title.
 
 </td>
 <td width="33%" valign="top">
@@ -181,16 +184,18 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **23 hand-made emblems.** Every card has a 16×16 emblem in the 22-color palette, drawn as text grids in `assets/art/sprites.pix`.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake and typewriter effect, and shortens the pre-flip pause.
 - **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve and the candle bonus, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
-- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 72 points, pushing four past the wish about 92, and about 86% of runs survive all seven nights. Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
+- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 76 points, pushing four past the wish about 97, and about 86% of runs survive all seven nights. Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
 
 </details>
 
 <div align="center">
-<img src="docs/media/shot_title.png" alt="Title screen with GitHub link and sound toggle" width="62%">
+<img src="docs/media/shot_title.png" alt="Title screen with GitHub link, records link and sound toggle" width="62%">
 &nbsp;
 <img src="docs/media/shot_port_title.png" alt="Portrait title screen" width="17%">
 &nbsp;
 <img src="docs/media/shot_port_play.png" alt="Portrait reading screen" width="17%">
+<br><br>
+<img src="docs/media/shot_stats.png" alt="Records screen: 12 guests received, 75% survived, a 5-day streak, best 7 days, and a bar per title with today's title in gold" width="62%">
 </div>
 
 ---
@@ -257,7 +262,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~220 KB"]]
+    OUT[["dist/index.html<br/>one file · ~235 KB"]]
     ART --> BUILD
     FNT --> BUILD
     JS --> BUILD
@@ -267,15 +272,16 @@ flowchart LR
 
 | Module | Role |
 |---|---|
-| `00_core.js` | Palette, seeded RNG, Korean-time dates |
+| `00_core.js` | Palette, seeded RNG, Korean-time dates, daily guest number |
 | `10_data.js` | 22 Major Arcana + XXII, guests and their lines, UI strings, ranks, the lesson's fixed deck and 16 steps |
-| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring, candles, share text |
+| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night), candles, share text |
+| `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
 | `30_font.js` | Bitmap font rendering and line wrapping |
 | `40_audio.js` | Audio context, master chain, sound on/off, sound effects |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
 | `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles |
-| `50_view.js` | Layouts and drawing for every screen, lesson spotlight and coach box |
-| `60_main.js` | Screens, input, lesson step gating, flip and stop timing, reactions, storage, sharing, tuning panel |
+| `50_view.js` | Layouts and drawing for every screen (records included), night-end tally, lesson spotlight and coach box |
+| `60_main.js` | Screens, input, lesson step gating, flip and stop timing, reactions, tally ticks, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -332,6 +338,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] v0.4 rework — push-your-luck rules, guided lesson with spotlight, tension effects, all 23 emblems
 - [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
 - [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new lesson steps, rebalanced ranks
+- [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

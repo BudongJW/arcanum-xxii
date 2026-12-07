@@ -32,7 +32,8 @@
     anim: null, banner: null, say: null, lastEv: null, hot: null, toast: null, screenAt: 0,
     params: A.clampParams(store.get('params', A.DEFAULTS)),
     debug: store.get('debug', { showNext: false }),
-    dailyDone: false, afterTutorial: null, startedAt: 0, omenFlash: null, candleOutT: undefined, nightEndT: 0, press: null
+    dailyDone: false, afterTutorial: null, startedAt: 0, omenFlash: null, candleOutT: undefined, nightEndT: 0, press: null,
+    stats: null
   };
 
   // 화면 전환: 전환 시각 기록 + CSS 효과(막 열기, 결과에 따른 바깥 테두리 색)
@@ -59,6 +60,15 @@
 
   function today() { return A.kstDate(); }
   function refreshDaily() { S.dailyDone = !!store.get('daily.' + today(), null); }
+
+  // 오늘의 손님 기록 요약. 없으면(v0.6 이전 저장) 판 기록에서 한 번 만듦
+  function loadStats() {
+    const st = store.get('stats', null);
+    if (st && st.v === A.STATS_V && Array.isArray(st.ranks)) return st;
+    const built = A.statsFromLog(store.get('log', []));
+    store.set('stats', built);
+    return built;
+  }
   function sfx(name, arg) { A.Audio.sfx(name, arg); }
   function say(text, hot) { S.say = { text: text, t: performance.now(), hot: !!hot }; }
 
@@ -111,6 +121,7 @@
   function restoreDaily(rec, date) {
     S.label = A.dailyLabel(date);
     S.run = rec.run;
+    S.stats = loadStats();
     go('result');
   }
 
@@ -124,7 +135,13 @@
     const log = store.get('log', []);
     log.push(rec);
     store.set('log', log.slice(-300));
-    if (S.mode === 'daily') { store.set('daily.' + rec.date, { run: run }); store.del('wip.' + rec.date); refreshDaily(); }
+    if (S.mode === 'daily') {
+      store.set('daily.' + rec.date, { run: run });
+      store.del('wip.' + rec.date);
+      S.stats = A.addDaily(loadStats(), rec.date, rec.score, rec.outcome);
+      store.set('stats', S.stats);
+      refreshDaily();
+    }
     go('result');
     renderDebug();
   }
@@ -212,9 +229,24 @@
       restartCss(stage, 'hit');
       S.candleOutT = now;
     }
-    S.banner = { t: now + BANNER_DELAY };
+    S.banner = { t: now + BANNER_DELAY, played: 0 };
+    if (n.score > 0) S.scoreShown = run.score - n.score;
     if (S.tut) { S.tut.i = A.TUTOR_STEPS.length - 1; S.tut.t = S.banner.t + 200; }
     saveWip();
+  }
+
+  // 밤 끝 알림의 계산식 조각이 나타날 때마다 소리. 마지막 조각('= 점수')에서 머리줄 점수 반영
+  function stepTally(now) {
+    const b = S.banner;
+    if (!b || S.screen !== 'play' || !S.run || S.run.n.status === 'draw') return;
+    const parts = A.bannerLines(S.run).parts;
+    b.played = b.played || 0;
+    while (b.played < parts.length && now >= A.tallyTime(b, b.played)) {
+      const i = b.played;
+      const last = i === parts.length - 1;
+      b.played += 1;
+      if (last) { S.scoreShown = undefined; sfx('tally', 9); } else if (!reduceMotion) sfx('tally', i);
+    }
   }
 
   function stepAnim(now) {
@@ -267,6 +299,7 @@
       return;
     }
     S.banner = null;
+    S.scoreShown = undefined;
     if (A.nextNight(run)) {
       S.lastEv = null;
       S.omenFlash = null;
@@ -413,6 +446,8 @@
   }
 
   function toTitle() { saveWip(); refreshDaily(); go('title'); }
+  function openStats() { sfx('press'); S.stats = loadStats(); go('stats'); }
+  function closeStats() { refreshDaily(); go('title'); }
 
   const MENU = [
     function () { startFlow('daily'); },
@@ -432,6 +467,7 @@
       const m = A.menuRects().findIndex(function (r) { return A.inRect(p, r); });
       if (m >= 0) press('menu' + m, MENU[m]);
       else if (A.inRect(p, A.githubRect())) openRepo();
+      else if (A.inRect(p, A.statsLinkRect())) openStats();
       else if (A.inRect(p, A.versionRect())) tapVersion();
     } else if (S.screen === 'play') {
       if (S.tut) {
@@ -448,6 +484,8 @@
     } else if (S.screen === 'result') {
       const b = A.resultRects().findIndex(function (r) { return A.inRect(p, r); });
       if (b >= 0) press('res' + b, RESULT[b]);
+    } else if (S.screen === 'stats') {
+      if (A.inRect(p, A.statsBackRect())) press('back', closeStats);
     }
   }
 
@@ -458,6 +496,7 @@
       const m = A.menuRects().findIndex(function (r) { return A.inRect(p, r); });
       if (m >= 0) S.hot = 'menu' + m;
       else if (A.inRect(p, A.githubRect())) S.hot = 'github';
+      else if (A.inRect(p, A.statsLinkRect())) S.hot = 'stats';
     } else if (S.screen === 'play') {
       if (S.tut && A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) S.hot = 'skip';
       else if (S.banner) { if (A.inRect(p, A.bannerBtnRect())) S.hot = 'banner'; }
@@ -467,6 +506,8 @@
     } else if (S.screen === 'result') {
       const b = A.resultRects().findIndex(function (r) { return A.inRect(p, r); });
       if (b >= 0) S.hot = 'res' + b;
+    } else if (S.screen === 'stats') {
+      if (A.inRect(p, A.statsBackRect())) S.hot = 'back';
     }
     canvas.style.cursor = S.hot ? 'pointer' : 'default';
   }
@@ -487,6 +528,11 @@
     if (S.screen === 'title') {
       const m = ['1', '2', '3'].indexOf(e.key);
       if (m >= 0) press('menu' + m, MENU[m]);
+      else if (e.key === 'r' || e.key === 'R' || e.key === '4') openStats();
+      return;
+    }
+    if (S.screen === 'stats') {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'Backspace') { press('back', closeStats); e.preventDefault(); }
       return;
     }
     if (S.screen === 'result') {
@@ -597,7 +643,8 @@
       '평균 점수 ' + avg(log, function (r) { return r.score; }),
       '판당 실패한 밤 ' + avg(log, function (r) { return r.results.filter(function (x) { return x.s === 'bust'; }).length; }),
       '판당 뒤집은 카드 ' + avg(log, function (r) { return r.draws; }),
-      '평균 시간(초) ' + avg(log, function (r) { return r.ms / 1000; })
+      '평균 시간(초) ' + avg(log, function (r) { return r.ms / 1000; }),
+      '오늘의 손님 ' + loadStats().played + '판 / ' + A.streakLine(loadStats(), today())
     ].join('\n');
   }
 
@@ -637,7 +684,7 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { S.toast = { text: '기록을 복사했습니다', until: performance.now() + 1500 }; }, function () { showBox(text); });
       else showBox(text);
     }
-    if (a === 'clearLog') store.del('log');
+    if (a === 'clearLog') { store.del('log'); store.del('stats'); S.stats = null; }
     renderDebug();
   });
 
@@ -652,11 +699,13 @@
 
   function frame(now) {
     stepAnim(now);
+    stepTally(now);
     if (S.screen === 'play' && S.run) A.Music.setLevel(tension(S.run));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (S.screen === 'title') A.drawTitle(ctx, S, now);
     else if (S.screen === 'play') A.drawPlay(ctx, S, now);
     else if (S.screen === 'result') A.drawResult(ctx, S, now);
+    else if (S.screen === 'stats') A.drawStats(ctx, S, now);
     A.FX.drawParticles(ctx, now);
     A.drawToast(ctx, S, now);
     requestAnimationFrame(frame);

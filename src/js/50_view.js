@@ -39,9 +39,12 @@
       foot: { vx: 10, vy: 165, dx: 310, dy: 165, dAlign: 'right' },
       version: { x: 4, y: 165, w: 60, h: 14 },
       github: { x: 3, y: 1, w: 50, h: 14 },
+      statsLink: { x: 264, y: 1, w: 36, h: 14 },
       soundTitle: { x: 303, y: 2, w: 14, h: 12 },
-      result: { x: 40, y: 6, w: 240, h: 170, title: 6, rank: 21, score: 35, track: 52, stats: 86, bonus: 98, xxii: 110, count: 124, cw: 30, ch: 28, gap: 2 },
-      resBtn: { xs: [46, 124, 202], ys: [154, 154, 154], w: 72, h: 16 }
+      result: { x: 40, y: 6, w: 240, h: 170, title: 6, rank: 21, score: 35, track: 52, stats: 86, more: 98, cw: 30, ch: 28, gap: 2 },
+      resBtn: { xs: [46, 124, 202], ys: [154, 154, 154], w: 72, h: 16 },
+      // 기록 화면(결과 창과 같은 판). 숫자 4칸, 칭호 막대 5줄
+      statsScr: { title: 6, num: 24, lab: 38, cols: 4, rowGap: 0, line: 56, dist: 61, rowH: 12, nameX: 92, barX: 96, barW: 110, empty: 126, back: { x: 124, y: 154, w: 72, h: 16 } }
     },
     port: {
       W: 180, H: 320,
@@ -69,15 +72,17 @@
       light: { x: 90, y: 146, rx: 100, ry: 110 },
       ring: { x: 108, y: 142, rx: 70, ry: 30 },
       motes: { x: 6, y: 100, w: 168, h: 70 },
-      banner: { x: 4, y: 112, w: 172, h: 68, btn: { x: 45, y: 158, w: 90, h: 18 } },
+      banner: { x: 4, y: 110, w: 172, h: 72, btn: { x: 45, y: 160, w: 90, h: 18 } },
       title: { art: { sx: 70, sy: 0, w: 180, h: 150, x: 0, y: 14 }, panel: null, motes: { x: 40, y: 50, w: 100, h: 70 }, countY: 250 },
       menu: { xs: [30, 30, 30], ys: [176, 200, 224], ws: [120, 120, 120], h: 18 },
       foot: { vx: 12, vy: 282, dx: 12, dy: 296, dAlign: 'left' },
       version: { x: 6, y: 278, w: 110, h: 18 },
       github: { x: 122, y: 280, w: 54, h: 16 },
+      statsLink: { x: 126, y: 1, w: 36, h: 14 },
       soundTitle: { x: 164, y: 1, w: 14, h: 12 },
-      result: { x: 6, y: 20, w: 168, h: 280, title: 8, rank: 24, score: 40, track: 60, stats: 98, bonus: 112, xxii: 126, count: 140, cw: 22, ch: 28, gap: 2 },
-      resBtn: { xs: [30, 30, 30], ys: [196, 220, 244], w: 120, h: 18 }
+      result: { x: 6, y: 20, w: 168, h: 280, title: 8, rank: 24, score: 40, track: 60, stats: 98, more: 112, cw: 22, ch: 28, gap: 2 },
+      resBtn: { xs: [30, 30, 30], ys: [196, 220, 244], w: 120, h: 18 },
+      statsScr: { title: 8, num: 28, lab: 42, cols: 2, rowGap: 34, line: 94, dist: 101, rowH: 14, nameX: 80, barX: 84, barW: 54, empty: 176, back: { x: 30, y: 244, w: 120, h: 18 } }
     }
   };
 
@@ -99,6 +104,8 @@
   };
   A.versionRect = function () { return Object.assign({}, L.version); };
   A.githubRect = function () { return Object.assign({}, L.github); };
+  A.statsLinkRect = function () { return Object.assign({}, L.statsLink); };
+  A.statsBackRect = function () { return Object.assign({}, L.statsScr.back); };
   A.soundRect = function (screen) { return Object.assign({}, screen === 'play' ? L.soundPlay : L.soundTitle); };
   A.deckRect = function () { return Object.assign({}, L.deck); };
   A.bannerBtnRect = function () { return Object.assign({}, L.banner.btn); };
@@ -110,6 +117,7 @@
     if (key === 'draw') return Object.assign({}, L.btnDraw);
     if (key === 'stop') return Object.assign({}, L.btnStop);
     if (key === 'banner') return A.bannerBtnRect();
+    if (key === 'back') return A.statsBackRect();
     return null;
   };
 
@@ -166,8 +174,8 @@
   const PRESS_MS = 160;
   function isDown(S, key, now) { return !!S.press && S.press.key === key && now - S.press.t < PRESS_MS; }
 
-  // 바깥 링크: 글자 + 바깥 화살표 + 밑줄
-  function link(ctx, r, label, hot, align) {
+  // 링크: 글자 + 아이콘 + 밑줄. icon: out(바깥 화살표, 다른 사이트) / bars(막대, 기록 화면)
+  function link(ctx, r, label, hot, align, icon) {
     const w = A.textWidth(label, 'body');
     const x = align === 'right' ? r.x + r.w - 9 - w : r.x + 2;
     const y = r.y + Math.floor((r.h - 14) / 2);
@@ -175,9 +183,13 @@
     A.drawText(ctx, label, x, y, col, 'body');
     const ax = x + w + 2;
     const ay = y + 3;
-    fill(ctx, ax + 1, ay, 4, 1, col);
-    fill(ctx, ax + 4, ay, 1, 4, col);
-    for (let k = 0; k < 3; k++) fill(ctx, ax + 3 - k, ay + 1 + k, 1, 1, col);
+    if (icon === 'bars') {
+      [3, 5, 2].forEach(function (h, k) { fill(ctx, ax + k * 2, ay + 6 - h, 1, h, col); });
+    } else {
+      fill(ctx, ax + 1, ay, 4, 1, col);
+      fill(ctx, ax + 4, ay, 1, 4, col);
+      for (let k = 0; k < 3; k++) fill(ctx, ax + 3 - k, ay + 1 + k, 1, 1, col);
+    }
     fill(ctx, x, y + 12, w, 1, hot ? P.gold : P.dusk);
   }
 
@@ -622,7 +634,7 @@
       const bust = res.s === 'bust';
       box(ctx, r, bust ? P.blood : P.deep, bust ? P.red : res.big ? P.cream : P.gold);
       A.drawText(ctx, (narrow ? '' : A.T.night) + (i + 1), r.x + r.w / 2, r.y + 1, P.ash, 'body', 'center');
-      A.drawText(ctx, bust ? A.SYM.bust : '+' + res.score, r.x + r.w / 2, r.y + 14, bust ? P.red : res.big ? P.cream : P.gold, 'body', 'center');
+      A.drawText(ctx, bust && !res.score ? A.SYM.bust : '+' + res.score, r.x + r.w / 2, r.y + 14, bust ? P.red : res.big ? P.cream : P.gold, 'body', 'center');
       return;
     }
     const last = i === run.p.nights - 1;
@@ -658,12 +670,22 @@
   }
 
   // ---------- 밤 끝 알림 ----------
+  // parts: 점수 계산식 조각(차례로 나타남, 마지막 조각이 '= 점수'). sub: 촛불 안내
+  // 성공: 원하는 빛 4 + 넘친 빛 3×2 = 10 / 실패: 원하는 빛 4의 절반 = 2 / XXII 역방향: 계산식 없음
   A.bannerLines = function (run) {
     const n = run.n;
-    if (n.status === 'win') return { title: A.T.winNight, sub: A.T.score + ' +' + n.score, good: true };
+    if (n.status === 'win') {
+      const extra = Math.max(0, A.effLight(n) - n.demand);
+      return { title: A.T.winNight, parts: [A.T.want + ' ' + n.demand, ' + ' + A.T.over + ' ' + extra + '×2', ' = ' + n.score], sub: '', good: true };
+    }
     const title = n.reason === 'xxii' ? A.T.bustXXII : n.reason === 'empty' ? A.T.bustEmpty : A.T.bustNight;
-    return { title: title, sub: run.tutorial ? '' : run.candles <= 0 ? A.T.allOut : A.T.candleOut, good: false };
+    const parts = n.reason === 'xxii' ? [] : [A.T.want + ' ' + n.demand + A.T.half, ' = ' + n.score];
+    return { title: title, parts: parts, sub: run.tutorial ? '' : run.candles <= 0 ? A.T.allOut : A.T.candleOut, good: false };
   };
+  // 계산식 조각 i가 나타나는 시각(알림이 다 열린 뒤 0.28초 간격). 소리·머리줄 점수도 같은 시각
+  A.BANNER_OPEN = 160;
+  A.TALLY_MS = 280;
+  A.tallyTime = function (banner, i) { return banner.t + (FX.reduce ? 0 : A.BANNER_OPEN + i * A.TALLY_MS); };
   A.bannerButton = function (run) {
     if (run.tutorial) return A.T.startReal;
     return run.candles <= 0 || run.night >= run.p.nights - 1 ? A.T.toResult : A.T.nextNight;
@@ -681,7 +703,15 @@
     if (k < 1) return;
     fill(ctx, r.x + 3, r.y + 3, r.w - 6, 1, t.good ? P.rust : P.blood);
     A.drawText(ctx, t.title, B.x + B.w / 2, B.y + 7, t.good ? P.gold : P.red, 'bold', 'center');
-    if (t.sub) A.drawText(ctx, t.sub, B.x + B.w / 2, B.y + 25, P.bone, 'body', 'center');
+    // 계산식: 전체 폭 기준 가운데에 자리를 잡고 조각마다 차례로 찍음(글자가 밀리지 않음)
+    const full = t.parts.reduce(function (w, s) { return w + A.textWidth(s, 'body'); }, 0);
+    let x = Math.round(B.x + B.w / 2 - full / 2);
+    t.parts.forEach(function (s, i) {
+      const last = i === t.parts.length - 1;
+      if (now >= A.tallyTime(S.banner, i)) A.drawText(ctx, s, x, B.y + (t.sub ? 22 : 28), last ? P.gold : i === 1 && t.good ? P.cream : P.bone, 'body');
+      x += A.textWidth(s, 'body');
+    });
+    if (t.sub) A.drawText(ctx, t.sub, B.x + B.w / 2, B.y + (t.parts.length ? 34 : 22), t.good ? P.bone : P.ash, 'body', 'center');
     button(ctx, B.btn, A.bannerButton(run), { hot: S.hot === 'banner', down: isDown(S, 'banner', now) });
   }
 
@@ -843,6 +873,18 @@
   // 결과 창 뒤 배경 어둡게: 반투명 대신 바둑판 점묘(팔레트 밖 색이 생기지 않음)
   function dim(ctx) { FX.dither(ctx, 0, 0, A.W, A.H, P.void, 50); }
 
+  // 결과 창 아랫줄: [글자, 색]
+  A.resultMore = function (run, S) {
+    const out = [];
+    if (run.bonus) out.push([A.T.bonus + ' +' + run.bonus, P.ash]);
+    if (run.xxii) out.push([A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed), run.xxii === 'up' ? P.cream : P.red]);
+    if (S.mode === 'daily') {
+      if (S.stats) out.push([A.streakLine(S.stats, A.kstDate()), P.cream]);
+      out.push([A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), P.ash]);
+    }
+    return out;
+  };
+
   let resultSeen = -1;
   A.drawResult = function (ctx, S, now) {
     const run = S.run;
@@ -869,15 +911,74 @@
       trackCell(ctx, r, i, run, false);
     });
     A.drawText(ctx, A.T.drawn + ' ' + run.draws + '장 · ' + A.T.candle + ' ' + run.candles + '/' + run.p.candles, A.W / 2, R.y + R.stats, P.bone, 'body', 'center');
-    if (run.bonus) A.drawText(ctx, A.T.bonus + ' +' + run.bonus, A.W / 2, R.y + R.bonus, P.ash, 'body', 'center');
-    if (run.xxii) {
-      A.drawText(ctx, A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed), A.W / 2, R.y + R.xxii, run.xxii === 'up' ? P.cream : P.red, 'body', 'center');
-    }
-    if (S.mode === 'daily') {
-      A.drawText(ctx, A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), A.W / 2, R.y + R.count, P.ash, 'body', 'center');
-    }
+    // 있는 줄만 차례로(남은 촛불·스물세 번째 패·연속 기록·다음 손님까지). 최대 4줄
+    A.resultMore(run, S).forEach(function (q, k) { A.drawText(ctx, q[0], A.W / 2, R.y + R.more + k * 12, q[1], 'body', 'center'); });
     const labels = [A.T.copy, A.T.practice, A.T.home];
     A.resultRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'res' + i, down: isDown(S, 'res' + i, now) }); });
+  };
+
+  // ---------- 기록 화면(오늘의 손님만) ----------
+  A.streakLine = function (st, today) {
+    return A.T.streak + ' ' + A.streakNow(st, today) + A.T.days + ' · ' + A.T.maxStreak + ' ' + st.max + A.T.days;
+  };
+  // 숫자 칸 4개: [값, 이름]
+  A.statsCells = function (st, today) {
+    const rate = st.played ? Math.round(st.survived * 100 / st.played) + '%' : '-';
+    return [[String(st.played), A.T.played], [rate, A.T.survRate], [A.streakNow(st, today) + A.T.days, A.T.streak], [st.max + A.T.days, A.T.maxStreak]];
+  };
+  A.statsCellPos = function (i) {
+    const R = L.result;
+    const C = L.statsScr;
+    const col = i % C.cols;
+    const row = Math.floor(i / C.cols);
+    return { x: R.x + Math.round(R.w * (2 * col + 1) / (2 * C.cols)), y: R.y + C.num + row * C.rowGap };
+  };
+  // 칭호 막대 i: 이름(오른쪽 맞춤 끝 x), 막대 칸
+  A.statsBar = function (i, count, most) {
+    const R = L.result;
+    const C = L.statsScr;
+    const y = R.y + C.dist + i * C.rowH;
+    const w = most > 0 && count > 0 ? Math.max(2, Math.round(C.barW * count / most)) : 0;
+    return { nameX: R.x + C.nameX, x: R.x + C.barX, y: y, w: w, h: 8 };
+  };
+
+  A.drawStats = function (ctx, S, now) {
+    const st = S.stats || A.emptyStats();
+    const today = A.kstDate();
+    fill(ctx, 0, 0, A.W, A.H, P.void);
+    FX.keyArt(ctx, now, L.title.art, L.title.art.x, L.title.art.y);
+    dim(ctx);
+    const R = L.result;
+    const C = L.statsScr;
+    FX.panel(ctx, R, P.ink, P.gold, P.cream);
+    fill(ctx, R.x + 3, R.y + 3, R.w - 6, 1, P.rust);
+    A.drawText(ctx, A.T.statsTitle, A.W / 2, R.y + C.title, P.gold, 'bold', 'center');
+    A.statsCells(st, today).forEach(function (c, i) {
+      const p = A.statsCellPos(i);
+      A.drawText(ctx, c[0], p.x, p.y, P.cream, 'bold', 'center');
+      A.drawText(ctx, c[1], p.x, p.y + C.lab - C.num, P.ash, 'body', 'center');
+    });
+    fill(ctx, R.x + 8, R.y + C.line, R.w - 16, 1, P.line);
+    // 칭호 분포: 오늘 받은 칭호는 금색 막대
+    const most = Math.max.apply(null, st.ranks);
+    const todayRank = st.last === today ? st.lastRank : null;
+    A.RANKS.forEach(function (q, i) {
+      const n = st.ranks[i] || 0;
+      const b = A.statsBar(i, n, most);
+      const hot = i === todayRank;
+      A.drawText(ctx, q[1], b.nameX, b.y - 3, hot ? P.gold : P.bone, 'body', 'right');
+      if (b.w) {
+        fill(ctx, b.x, b.y, b.w, b.h, hot ? P.gold : P.plum);
+        fill(ctx, b.x, b.y, b.w, 1, hot ? P.cream : P.mauve);
+      }
+      A.drawText(ctx, String(n), b.x + b.w + 3, b.y - 3, hot ? P.gold : n ? P.ash : P.dusk, 'body');
+    });
+    if (!st.played) {
+      A.wrap(A.T.statsEmpty, R.w - 12, 'body').forEach(function (line, k) {
+        A.drawText(ctx, line, A.W / 2, R.y + C.empty + k * 12, P.ash, 'body', 'center');
+      });
+    }
+    button(ctx, C.back, A.T.back, { hot: S.hot === 'back', down: isDown(S, 'back', now) });
   };
 
   // ---------- 제목: 키아트(촛불 끝·눈 깜박임, 먼지) + 메뉴 ----------
@@ -890,7 +991,8 @@
     const doneToday = S.dailyDone;
     const labels = [A.T.daily + (doneToday ? ' · ' + A.T.done : ''), A.T.practice, A.T.learn];
     A.menuRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'menu' + i, down: isDown(S, 'menu' + i, now) }); });
-    link(ctx, L.github, A.T.github, S.hot === 'github', A.ORIENT === 'port' ? 'right' : 'left');
+    link(ctx, L.github, A.T.github, S.hot === 'github', A.ORIENT === 'port' ? 'right' : 'left', 'out');
+    link(ctx, L.statsLink, A.T.stats, S.hot === 'stats', 'right', 'bars');
     speaker(ctx, L.soundTitle, A.Audio.on, S.hot === 'sound');
     if (doneToday) {
       A.drawText(ctx, A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), A.W / 2, T.countY, P.ash, 'body', 'center');

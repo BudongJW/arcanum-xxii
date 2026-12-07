@@ -3,7 +3,7 @@
   'use strict';
   const A = G.A22 = G.A22 || {};
 
-  A.VERSION = 'v0.6';
+  A.VERSION = 'v0.7';
   A.W = 320;
   A.H = 180;
   // 등록 후 게임 페이지 주소(game.saaskr.com/games/... 전체 주소)를 넣으면 결과 공유문 끝에 붙음. 빌드 검사가 허용하는 외부 주소
@@ -68,11 +68,13 @@
     return DAY - (t % DAY);
   };
 
-  A.dailyLabel = function (date) {
-    const m = Number(date.slice(5, 7));
-    const d = Number(date.slice(8, 10));
-    return m + '월 ' + d + '일의 손님';
-  };
+  // 날짜 문자열(YYYY-MM-DD) → 일 번호(연속 기록 계산용)
+  A.dayNo = function (date) { return Math.round(Date.parse(date + 'T00:00:00Z') / DAY); };
+
+  // 오늘의 손님 회차: DAILY_EPOCH가 1회. 공유문 첫 줄 "오늘의 손님 #N"(친구끼리 같은 회차인지 비교)
+  A.DAILY_EPOCH = '2026-12-01';
+  A.dailyNo = function (date) { return A.dayNo(date) - A.dayNo(A.DAILY_EPOCH) + 1; };
+  A.dailyLabel = function (date) { return '오늘의 손님 #' + A.dailyNo(date); };
 
   A.clock = function (ms) {
     const s = Math.max(0, Math.floor(ms / 1000));

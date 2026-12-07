@@ -8,7 +8,7 @@ const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 const ctx = vm.createContext({ console: console, Math: Math, Date: Date });
 ctx.globalThis = ctx;
-['gen/font_atlas.js', 'gen/art_atlas.js', 'src/js/00_core.js', 'src/js/10_data.js', 'src/js/20_rules.js', 'src/js/30_font.js', 'src/js/40_audio.js', 'src/js/42_music.js', 'src/js/45_fx.js', 'src/js/50_view.js']
+['gen/font_atlas.js', 'gen/art_atlas.js', 'src/js/00_core.js', 'src/js/10_data.js', 'src/js/20_rules.js', 'src/js/25_stats.js', 'src/js/30_font.js', 'src/js/40_audio.js', 'src/js/42_music.js', 'src/js/45_fx.js', 'src/js/50_view.js']
   .forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }); });
 const A = ctx.A22;
 
@@ -104,8 +104,60 @@ test('정방향 빛, 역방향 흉조 그림, 같은 그림이 두 번째로 나
   assert.strictEqual(run.n.status, 'bust');
   assert.strictEqual(run.n.reason, 'omen');
   assert.strictEqual(run.candles, P.candles - 1);
-  eq(run.results, [{ s: 'bust', reason: 'omen', score: 0, cards: 4, pushed: 0 }]);
+  eq(run.results, [{ s: 'bust', reason: 'omen', score: Math.floor(P.demand0 / 2), cards: 4, pushed: 0 }]);
   assert.throws(function () { A.drawCard(run); });
+});
+
+// 실패한 밤 점수(원하는 빛 절반)·밤 끝 계산식
+test('실패한 밤: 원하는 빛의 절반(내림), XXII 역방향은 0점', function () {
+  const run = rigged([[1, 1, 0, 0], [3, 1, 0, 0]]);
+  draws(run, 2);
+  assert.strictEqual(run.n.status, 'bust');
+  assert.strictEqual(run.n.score, Math.floor(run.n.demand / 2));
+  assert.strictEqual(run.score, run.n.score);
+  assert.strictEqual(A.bustScore({ demand: 5 }, 'omen'), 2);
+  assert.strictEqual(A.bustScore({ demand: 10 }, 'empty'), 5);
+  assert.strictEqual(A.bustScore({ demand: 10 }, 'xxii'), 0);
+  const x = rigged([[22, 1]]);
+  draws(x, 1);
+  assert.strictEqual(x.n.reason, 'xxii');
+  assert.strictEqual(x.n.score, 0);
+  assert.strictEqual(x.score, 0);
+});
+
+test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성공·실패·XXII)', function () {
+  let wins = 0;
+  let busts = 0;
+  for (let i = 0; i < 300; i++) {
+    const run = A.newRun('tally:' + i, P);
+    let guard = 0;
+    while (run.status === 'play' && guard++ < 400) {
+      const n = run.n;
+      if (n.status === 'draw') {
+        if (A.canStop(run) && n.omen >= 1) A.stopNight(run); else A.drawCard(run);
+        continue;
+      }
+      const t = A.bannerLines(run);
+      const text = t.parts.join('');
+      if (n.status === 'win') {
+        wins += 1;
+        const m = /^원하는 빛 (\d+) \+ 넘친 빛 (\d+)×2 = (\d+)$/.exec(text);
+        assert.ok(m, text);
+        assert.strictEqual(Number(m[1]) + 2 * Number(m[2]), Number(m[3]), text);
+        assert.strictEqual(Number(m[3]), n.score, text);
+      } else if (n.reason === 'xxii') {
+        assert.strictEqual(t.parts.length, 0);
+      } else {
+        busts += 1;
+        assert.strictEqual(text, '원하는 빛 ' + n.demand + '의 절반 = ' + n.score);
+      }
+      A.nextNight(run);
+    }
+  }
+  assert.ok(wins > 100 && busts > 20, wins + ' / ' + busts);
+  // 조각 시각은 차례로 늘어남
+  const b = { t: 1000 };
+  assert.ok(A.tallyTime(b, 0) >= b.t && A.tallyTime(b, 1) > A.tallyTime(b, 0) && A.tallyTime(b, 2) > A.tallyTime(b, 1));
 });
 
 test('요구 빛을 채우면 멈출 수 있고, 점수 = 요구 + 넘친 빛 × 2', function () {
@@ -422,9 +474,9 @@ test('밸런스: 바로 멈추기 평균 60~85점, 조금 더 뒤집으면 더 �
 
 test('공유문: 카드 이름·번호 없이 밤별 기호·점수·칭호', function () {
   const run = play(3, 0, 9);
-  const t = A.shareText(run, '12월 7일의 손님');
+  const t = A.shareText(run, A.dailyLabel('2026-12-07'));
   const lines = t.split('\n');
-  assert.strictEqual(lines[0], 'ARCANUM XXII · 12월 7일의 손님');
+  assert.strictEqual(lines[0], 'ARCANUM XXII · 오늘의 손님 #7');
   assert.ok(lines[1].indexOf(A.rankOf(run.score)) === 0);
   assert.strictEqual(Array.from(lines[2]).length, P.nights);
   A.CARDS.forEach(function (c) { if (c.name.length > 1 && c.id !== A.XXII) assert.ok(t.indexOf(c.name) < 0, c.name); });
@@ -432,16 +484,78 @@ test('공유문: 카드 이름·번호 없이 밤별 기호·점수·칭호', fu
 
 test('칭호 경계', function () {
   assert.strictEqual(A.rankOf(0), '견습 점술가');
-  assert.strictEqual(A.rankOf(60), '골목 점술가');
+  assert.strictEqual(A.rankOf(69), '견습 점술가');
+  assert.strictEqual(A.rankOf(70), '골목 점술가');
+  assert.strictEqual(A.rankOf(95), '밤의 점술가');
   assert.strictEqual(A.rankOf(159), '예언자');
   assert.strictEqual(A.rankOf(160), 'XXII를 본 자');
+  assert.strictEqual(A.rankIndex(160), A.RANKS.length - 1);
+  assert.strictEqual(A.rankIndex(-5), 0);
 });
 
 test('한국 시간 날짜 경계', function () {
   assert.strictEqual(A.kstDate(new Date('2026-12-06T15:00:00Z')), '2026-12-07');
   assert.strictEqual(A.kstDate(new Date('2026-12-06T14:59:59Z')), '2026-12-06');
-  assert.strictEqual(A.dailyLabel('2026-12-07'), '12월 7일의 손님');
+  assert.strictEqual(A.dailyLabel('2026-12-07'), '오늘의 손님 #7');
   assert.strictEqual(A.msToNextKstDay(new Date('2026-12-06T14:00:00Z')), 3600000);
+});
+
+// ---------- 오늘의 손님 회차·기록 ----------
+test('오늘의 손님 회차: 12월 1일이 #1, 해가 바뀌어도 이어짐', function () {
+  assert.strictEqual(A.dailyNo('2026-12-01'), 1);
+  assert.strictEqual(A.dailyNo('2026-12-21'), 21);
+  assert.strictEqual(A.dailyNo('2027-01-01'), 32);
+  assert.strictEqual(A.dailyLabel('2026-12-08'), '오늘의 손님 #8');
+});
+
+test('연속 기록: 다음 날이면 +1, 하루 건너뛰면 1부터, 같은 날·지난 날은 무시', function () {
+  let st = A.emptyStats();
+  st = A.addDaily(st, '2026-12-08', 100, 'survived');
+  st = A.addDaily(st, '2026-12-09', 50, 'fell');
+  st = A.addDaily(st, '2026-12-10', 130, 'survived');
+  assert.strictEqual(st.cur, 3);
+  assert.strictEqual(st.max, 3);
+  const same = A.addDaily(st, '2026-12-10', 999, 'survived');
+  eq(same, JSON.parse(JSON.stringify(st)));
+  const older = A.addDaily(st, '2026-12-09', 999, 'survived');
+  eq(older, JSON.parse(JSON.stringify(st)));
+  st = A.addDaily(st, '2026-12-12', 80, 'survived'); // 11일 건너뜀
+  assert.strictEqual(st.cur, 1);
+  assert.strictEqual(st.max, 3);
+  assert.strictEqual(st.played, 4);
+  assert.strictEqual(st.survived, 3);
+  eq(st.ranks, [1, 1, 1, 1, 0]); // 50 견습, 80 골목, 100 밤의, 130 예언자
+  assert.strictEqual(st.lastRank, 1);
+  // 마지막으로 받은 날이 오늘·어제면 이어짐, 그보다 전이면 0
+  assert.strictEqual(A.streakNow(st, '2026-12-12'), 1);
+  assert.strictEqual(A.streakNow(st, '2026-12-13'), 1);
+  assert.strictEqual(A.streakNow(st, '2026-12-14'), 0);
+  assert.strictEqual(A.streakNow(null, '2026-12-14'), 0);
+  // 해 넘김
+  const y = A.addDaily(A.addDaily(A.emptyStats(), '2026-12-31', 0, 'fell'), '2027-01-01', 0, 'fell');
+  assert.strictEqual(y.cur, 2);
+});
+
+test('기록 요약: 판 기록에서 오늘의 손님만 날짜순으로 모음, 입력 원본은 그대로', function () {
+  const log = [
+    { mode: 'practice', date: '2026-12-08', score: 300, outcome: 'survived' },
+    { mode: 'daily', date: '2026-12-09', score: 120, outcome: 'survived' },
+    { mode: 'daily', date: '2026-12-08', score: 90, outcome: 'fell' },
+    { mode: 'tutorial', date: '2026-12-08', score: 16, outcome: 'survived' },
+    null
+  ];
+  const before = JSON.stringify(log);
+  const st = A.statsFromLog(log);
+  assert.strictEqual(JSON.stringify(log), before);
+  assert.strictEqual(st.played, 2);
+  assert.strictEqual(st.cur, 2);
+  assert.strictEqual(st.max, 2);
+  assert.strictEqual(st.survived, 1);
+  assert.strictEqual(st.last, '2026-12-09');
+  eq(st.ranks, [0, 1, 0, 1, 0]);
+  eq(A.statsFromLog(undefined), JSON.parse(JSON.stringify(A.emptyStats())));
+  // 다른 형식(v 없음) 요약은 새로 시작
+  assert.strictEqual(A.addDaily({ played: 5 }, '2026-12-09', 10, 'fell').played, 1);
 });
 
 test('조정값 범위 제한', function () {
@@ -522,7 +636,7 @@ function allCaptions(p) {
   test('배치(' + o + '): 머리줄 글자·촛불·소리 표시 겹침 없음', function () {
     A.setOrientation(o);
     const L = A.LAYOUT;
-    const labels = ['12월 27일의 손님', A.T.practiceLabel + 'abc123', A.T.tutorialLabel];
+    const labels = [A.dailyLabel('2029-12-31'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel];
     const label = { x: L.label.x, y: L.label.y, w: Math.max.apply(null, labels.map(function (t) { return tw(t); })), h: 12 };
     const step = A.candleStep(A.LIMITS.candles[1]);
     const candles = { x: L.candles.x, y: 1, w: 22 + step * (A.LIMITS.candles[1] - 1) + 3, h: 12 };
@@ -582,8 +696,12 @@ function allCaptions(p) {
     [A.T.nextNight, A.T.toResult, A.T.startReal].forEach(function (t) { assert.ok(tw(t, 'bold') <= L.banner.btn.w - 4, t); });
     // 알림 글자
     [A.T.winNight, A.T.bustNight, A.T.bustXXII, A.T.bustEmpty].forEach(function (t) { assert.ok(tw(t, 'bold') <= L.banner.w - 6, t); });
-    [A.T.candleOut, A.T.allOut, A.T.score + ' +99'].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 6, t); });
-    assert.ok(L.banner.y + 25 + 12 <= L.banner.btn.y, '알림 글자·버튼 겹침');
+    [A.T.candleOut, A.T.allOut].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 6, t); });
+    // 계산식(가장 긴 경우): 원하는 빛 10 + 넘친 빛 40×2 = 90 / 원하는 빛 12의 절반 = 6
+    [A.T.want + ' 12 + ' + A.T.over + ' 40×2 = 100', A.T.want + ' 12' + A.T.half + ' = 6'].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 8, t + ' ' + tw(t)); });
+    assert.ok(L.banner.y + 7 + 14 <= L.banner.y + 22, '알림 제목·계산식 겹침');
+    assert.ok(L.banner.y + 34 + 12 + 2 <= L.banner.btn.y, '알림 글자·버튼 겹침');
+    if (o === 'port') assert.ok(L.banner.y + L.banner.h <= L.btnDraw.y, '알림 창·뒤집기 버튼 겹침(세로는 버튼 위에 놓임)');
     // 빛 막대: 마지막 밤 요구치(기본 10)가 글자 뒤에 다 들어감
     const label = A.T.light + ' 20/10';
     assert.ok(tw(label) + 4 + 10 * 5 + tw('×2') + 2 <= L.meter.w, '빛 막대');
@@ -651,19 +769,70 @@ function allCaptions(p) {
     // 결과 창: 글자 줄 순서·폭, 진행표, 버튼
     const Rs = L.result;
     inside(Rs, W, H, '결과 창');
-    const ys = [Rs.title, Rs.rank, Rs.score, Rs.track, Rs.stats, Rs.bonus, Rs.xxii, Rs.count];
+    const ys = [Rs.title, Rs.rank, Rs.score, Rs.track, Rs.stats, Rs.more];
     for (let i = 1; i < ys.length; i++) assert.ok(ys[i] >= ys[i - 1] + 12, '결과 줄 간격 ' + i);
     assert.ok(Rs.stats >= Rs.track + Rs.ch + 2, '결과 진행표·통계 겹침');
     for (let n = 1; n <= A.LIMITS.nights[1]; n++) A.trackRects(n, { cw: Rs.cw, ch: Rs.ch, gap: Rs.gap }, Rs.y + Rs.track, Rs.w - 8).forEach(function (r, i) { within(r, Rs, '결과 진행표 ' + i); });
     ['survived', 'fell', 'swallowed'].forEach(function (k) { assert.ok(tw(A.T[k], 'bold') <= Rs.w - 6, A.T[k]); });
     A.RANKS.forEach(function (q) { assert.ok(tw(q[1]) <= Rs.w - 6, q[1]); });
-    [A.T.drawn + ' 99장 · ' + A.T.candle + ' 6/6', A.T.bonus + ' +60', A.T.xxiiLine + ': ' + A.T.reversed, A.T.nextGuest + ' 00:00:00'].forEach(function (t) { assert.ok(tw(t) <= Rs.w - 6, t); });
+    const longStreak = A.streakLine({ cur: 999, max: 999, last: '2026-12-08' }, '2026-12-08');
+    // 아랫줄이 가장 많은 경우: 남은 촛불·스물세 번째 패·연속·다음 손님까지
+    const full = A.resultMore({ bonus: 60, xxii: 'rev' }, { mode: 'daily', stats: A.emptyStats() });
+    assert.strictEqual(full.length, 4);
+    assert.strictEqual(A.resultMore({ bonus: 0, xxii: null }, { mode: 'practice' }).length, 0);
+    [A.T.drawn + ' 99장 · ' + A.T.candle + ' 6/6', A.T.bonus + ' +60', A.T.xxiiLine + ': ' + A.T.reversed, longStreak, A.T.nextGuest + ' 00:00:00'].forEach(function (t) { assert.ok(tw(t) <= Rs.w - 6, t); });
     A.resultRects().forEach(function (r, i) {
       within(r, Rs, '결과 버튼 ' + i);
       A.resultRects().forEach(function (q, j) { if (j > i) assert.ok(!overlap(r, q), '결과 버튼 겹침'); });
-      assert.ok(r.y >= Rs.y + Rs.count + 12, '결과 버튼이 글자와 겹침');
+      assert.ok(r.y >= Rs.y + Rs.more + 4 * 12, '결과 버튼이 글자와 겹침(아랫줄 최대 4줄)');
     });
     [A.T.copy, A.T.practice, A.T.home].forEach(function (t) { assert.ok(tw(t, 'bold') <= L.resBtn.w - 4, t); });
+    // 기록 링크(제목 화면): 화면 안, 다른 요소·키아트 제목과 겹치지 않음
+    const sl = A.statsLinkRect();
+    inside(sl, W, H, '기록 링크');
+    assert.ok(tw(A.T.stats) + 9 <= sl.w - 2, '기록 글자 폭');
+    menus.concat(rows).concat([A.versionRect(), A.soundRect('title'), gh, titleText]).forEach(function (r) { assert.ok(!overlap(sl, r), '기록 링크 겹침 ' + JSON.stringify(r)); });
+  });
+
+  test('배치(' + o + '): 기록 화면 숫자·칭호 막대·버튼이 창 안', function () {
+    A.setOrientation(o);
+    const L = A.LAYOUT;
+    const R = L.result;
+    const C = L.statsScr;
+    const st = { v: 1, played: 999, survived: 999, cur: 999, max: 999, last: '2026-12-08', lastRank: 4, ranks: [999, 1, 0, 5, 999] };
+    assert.ok(tw(A.T.statsTitle, 'bold') <= R.w - 6, '기록 제목');
+    const cells = A.statsCells(st, '2026-12-08');
+    assert.strictEqual(cells.length, 4);
+    const boxes = cells.map(function (c, i) {
+      const pos = A.statsCellPos(i);
+      const w = Math.max(tw(c[0], 'bold'), tw(c[1]));
+      const b = { x: Math.floor(pos.x - w / 2), y: pos.y, w: w, h: C.lab - C.num + 12 };
+      within(b, R, '숫자 칸 ' + i);
+      assert.ok(w <= Math.floor(R.w / C.cols) - 4, '숫자 칸 폭 ' + c[1]);
+      return b;
+    });
+    boxes.forEach(function (b, i) { boxes.forEach(function (q, j) { if (j > i) assert.ok(!overlap(b, q), '숫자 칸 겹침'); }); });
+    boxes.forEach(function (b) { assert.ok(b.y + b.h <= R.y + C.line, '숫자 칸·구분선 겹침'); });
+    assert.ok(R.y + C.title + 14 <= R.y + C.num, '제목·숫자 겹침');
+    const most = Math.max.apply(null, st.ranks);
+    A.RANKS.forEach(function (q, i) {
+      const b = A.statsBar(i, st.ranks[i], most);
+      assert.ok(b.y - 3 >= R.y + C.line + 1, '막대가 구분선 위로');
+      within({ x: b.nameX - tw(q[1]), y: b.y - 3, w: tw(q[1]), h: 12 }, R, '칭호 이름 ' + q[1]);
+      assert.ok(b.nameX + 2 <= b.x, '칭호 이름·막대 겹침');
+      within({ x: b.x, y: b.y, w: b.w + 3 + tw('999'), h: b.h }, R, '막대 ' + i);
+    });
+    assert.ok(A.statsBar(0, 0, 0).w === 0 && A.statsBar(0, 1, 999).w >= 2, '막대 최소 폭');
+    // 계산식 한 줄(성공) 위치도 제목·버튼 사이
+    assert.ok(L.banner.y + 28 + 12 <= L.banner.btn.y, '성공 알림 계산식·버튼 겹침');
+    const lastBar = A.statsBar(A.RANKS.length - 1, 1, 1);
+    const back = A.statsBackRect();
+    within(back, R, '돌아가기 버튼');
+    assert.ok(tw(A.T.back, 'bold') <= back.w - 4, '돌아가기 글자');
+    assert.ok(lastBar.y + 12 <= R.y + C.empty, '막대·빈 기록 안내 겹침');
+    const emptyLines = A.wrap(A.T.statsEmpty, R.w - 12, 'body');
+    assert.ok(R.y + C.empty + emptyLines.length * 12 <= back.y, '빈 기록 안내·버튼 겹침');
+    assert.ok(back.y >= lastBar.y + 12, '막대·버튼 겹침');
   });
 });
 A.setOrientation('land');

@@ -117,22 +117,38 @@
     practiceLabel: '연습 #',
     tutorialLabel: '배우기',
     tutorSkip: '건너뛰기',
-    tutorNext: '누르면 계속 ▼'
+    tutorNext: '누르면 계속 ▼',
+    // 밤 끝 계산식: 원하는 빛 4 + 넘친 빛 3×2 = 10 / 원하는 빛 4의 절반 = 2
+    want: '원하는 빛',
+    over: '넘친 빛',
+    half: '의 절반',
+    // 기록 화면(오늘의 손님만 셈)
+    stats: '기록',
+    statsTitle: '오늘의 손님 기록',
+    played: '받은 손님',
+    survRate: '끝까지 버팀',
+    streak: '연속',
+    maxStreak: '최고 연속',
+    days: '일',
+    rankDist: '칭호',
+    statsEmpty: '오늘의 손님을 받으면 기록이 쌓입니다',
+    back: '돌아가기'
   };
 
   // 점수별 칭호(일곱 밤 합계). 모의 실행 '흉조 1개면 멈춤' 기준 약 하위 20% / 50% / 75% / 상위 7% 경계
   A.RANKS = [
     [0, '견습 점술가'],
-    [60, '골목 점술가'],
-    [90, '밤의 점술가'],
+    [70, '골목 점술가'],
+    [95, '밤의 점술가'],
     [120, '예언자'],
     [160, 'XXII를 본 자']
   ];
-  A.rankOf = function (score) {
-    let r = A.RANKS[0][1];
-    A.RANKS.forEach(function (q) { if (score >= q[0]) r = q[1]; });
+  A.rankIndex = function (score) {
+    let r = 0;
+    A.RANKS.forEach(function (q, i) { if (score >= q[0]) r = i; });
     return r;
   };
+  A.rankOf = function (score) { return A.RANKS[A.rankIndex(score)][1]; };
 
   // 배우기: 정해 둔 카드 순서(연인 → 전차 역방향(까마귀) → 여사제 → 태양 → 악마(깨진 거울) → 탑 역방향(까마귀, 겹쳐서 실패))
   A.TUTOR_DECK = [
@@ -156,7 +172,7 @@
     { at: ['meter'], wait: 'tap', t: '빛 {light}/{demand}.\n손님이 원하는 빛을 채웠습니다.' },
     { at: ['stop'], wait: 'tap', stopOk: true, t: "이제 '멈추기'를 누를 수 있습니다.\n지금 멈추면 {score}점입니다.\n원하는 빛 {demand} + 넘친 빛 {extra}×2 = {score}" },
     { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점이 붙습니다.\n켜진 흉조가 많을수록 다음 흉조가 겹칠 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
-    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 하나(깨진 거울).\n켜진 흉조 {omen}개, 까마귀나 깨진 거울이 또 나오면 이 밤은 0점입니다.' },
+    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 하나(깨진 거울).\n켜진 흉조 {omen}개, 까마귀나 깨진 거울이 또 나오면 촛불이 꺼지고 원하는 빛의 절반만 얻습니다.' },
     { at: ['stop'], wait: 'stop', t: "위험할 때는 멈추는 편이 낫습니다.\n'멈추기'를 눌러 {score}점을 확정하세요." },
     { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n진짜 판은 손님 7명, 촛불 3개로 버팁니다.\n밤마다 원하는 빛이 1씩 늘고, 마지막 밤에는 스물세 번째 패가 섞입니다.' }
   ];
