@@ -887,7 +887,7 @@ const PHONE_SCALE = { land: 5 / 3, port: 2 };
       assert.ok(!overlap(b, keys), '키 줄·버튼 겹침');
     });
     assert.ok(A.pausePanel(false).h < R.h, '터치 창이 더 짧음');
-    [A.T.resume, A.T.soundOn, A.T.soundOff, A.T.home].forEach(function (t) { assert.ok(tw(t, 'bold') <= btns[0].w - 4, t); });
+    [A.T.resume, A.T.soundOn, A.T.soundOff, A.T.quit].forEach(function (t) { assert.ok(tw(t, 'bold') <= btns[0].w - 4, t); });
     // 머리줄: 메뉴 버튼(아이콘+판 이름)이 밤·촛불 글자 앞에서 끝남
     const nextX = o === 'land' ? L.nightTxt.x : L.candles.x;
     [A.dailyLabel('2027-11-30'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel].forEach(function (lab) {

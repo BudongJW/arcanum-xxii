@@ -904,12 +904,12 @@
   };
 
   // ---------- 일시 정지 창 ----------
-  // 규칙 3줄 + 나가도 되는지 안내 + (마우스 환경) 키 안내 + [계속하기][소리][처음으로]
+  // 규칙 3줄 + 나가도 되는지 안내 + (마우스 환경) 키 안내 + [계속하기][소리][나가기]
   A.pauseNote = function (S) {
     if (S.run && S.run.tutorial) return A.T.pauseTutorial;
     return S.mode === 'daily' ? A.T.pauseDaily : A.T.pausePractice;
   };
-  A.pauseLabels = function () { return [A.T.resume, A.Audio.on ? A.T.soundOff : A.T.soundOn, A.T.home]; };
+  A.pauseLabels = function () { return [A.T.resume, A.Audio.on ? A.T.soundOff : A.T.soundOn, A.T.quit]; };
   // 터치 기기는 키 안내 줄이 없으므로 창을 버튼 아래 8px에서 끝냄
   A.pausePanel = function (fine) {
     const R = L.pause;

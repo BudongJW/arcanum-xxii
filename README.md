@@ -124,12 +124,12 @@ The interface is in Korean; every action also has a key.
 | Stop and bank the night | "멈추기" button | <kbd>S</kbd> |
 | Next guest / see result | Button in the night banner | <kbd>Space</kbd> / <kbd>Enter</kbd> |
 | Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (<kbd>Enter</kbd>: Today's Guest) |
-| Pause | Menu icon at the left end of the top bar | <kbd>Esc</kbd> / <kbd>P</kbd> (to title: <kbd>Q</kbd>) |
+| Pause | Menu icon at the left end of the top bar | <kbd>Esc</kbd> / <kbd>P</kbd> (quit: <kbd>Q</kbd>) |
 | Records | "기록", top right of the title screen | <kbd>R</kbd> (back: <kbd>Esc</kbd>) |
 | Copy result · Again · Title | Result window buttons | <kbd>C</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> |
 | Sound on / off | Speaker icon, top right, or the pause window | <kbd>M</kbd> |
 
-The pause window repeats the three rules, says whether leaving is safe (Today's Guest resumes where you left it; a practice run ends), and offers Resume, Sound and Title. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
+The pause window repeats the three rules, says whether leaving is safe (Today's Guest progress is saved; a practice run is not), and offers Resume, Sound and Quit. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
 
 ---
 
@@ -345,7 +345,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
 - [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new lesson steps, rebalanced ranks
 - [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
-- [x] v0.8 easier to handle — a pause window with the rules, sound and a way back to the title; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
+- [x] v0.8 easier to handle — a pause window with the rules, sound and a quit button; plainer on-screen Korean; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

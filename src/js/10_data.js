@@ -85,7 +85,7 @@
     stop: '멈추기',
     nextNight: '다음 손님',
     toResult: '결과 보기',
-    startReal: '진짜 손님 받기',
+    startReal: '게임 시작',
     toTitle: '처음으로',
     reversed: '역방향',
     upright: '정방향',
@@ -117,7 +117,7 @@
     practiceLabel: '연습 #',
     tutorialLabel: '배우기',
     tutorSkip: '건너뛰기',
-    tutorNext: '누르면 계속 ▼',
+    tutorNext: '눌러서 계속 ▼',
     // 밤 끝 계산식: 원하는 빛 4 + 넘친 빛 3×2 = 10 / 원하는 빛 4의 절반 = 2
     want: '원하는 빛',
     over: '넘친 빛',
@@ -126,7 +126,7 @@
     stats: '기록',
     statsTitle: '오늘의 손님 기록',
     played: '받은 손님',
-    survRate: '끝까지 버팀',
+    survRate: '완주율',
     streak: '연속',
     maxStreak: '최고 연속',
     days: '일',
@@ -138,15 +138,16 @@
     resume: '계속하기',
     soundOn: '소리 켜기',
     soundOff: '소리 끄기',
-    pauseDaily: '나가도 오늘의 손님은 이어서 할 수 있습니다',
-    pausePractice: '처음으로 가면 이번 연습 판은 끝납니다',
-    pauseTutorial: '배우기는 처음 화면에서 다시 볼 수 있습니다',
+    quit: '나가기',
+    pauseDaily: '나가도 진행 상황은 저장됩니다',
+    pausePractice: '나가면 이번 연습은 저장되지 않습니다',
+    pauseTutorial: '배우기는 처음 화면에서 다시 할 수 있습니다',
     pauseKeys: 'Space 뒤집기 · S 멈추기 · Esc 계속',
     // 작은 화면(플랫폼 16:9 틀 안 터치 기기) 안내
-    bigger: '전체 화면에서 더 크게 보입니다',
+    bigger: '전체 화면으로 크게 보세요',
     // 직접 복사 상자 안내
     boxTouch: '아래 글을 길게 눌러 복사하세요',
-    boxKeys: '선택된 글을 복사(Ctrl+C)하세요'
+    boxKeys: 'Ctrl+C를 눌러 복사하세요'
   };
 
   // 점수별 칭호(일곱 밤 합계). 모의 실행 '흉조 1개면 멈춤' 기준 약 하위 20% / 50% / 75% / 상위 7% 경계
@@ -179,15 +180,15 @@
     { at: ['card', 'meter'], wait: 'tap', t: '똑바로 놓인 카드(정방향)는 빛을 줍니다.\n연인은 빛 +2, 막대 2칸이 찼습니다.' },
     { at: ['draw'], wait: 'draw', t: '한 장 더 뒤집어 보세요.' },
     { at: ['card', 'omen'], wait: 'tap', t: '거꾸로 놓인 카드(역방향)는 빛 대신 흉조 하나를 켭니다.\n이번 흉조는 까마귀입니다.' },
-    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 그림은 까마귀, 깨진 거울, 검은 고양이 세 가지.\n같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불이 꺼집니다.\n촛불이 모두 꺼지면 판이 끝납니다.' },
+    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 그림은 까마귀, 깨진 거울, 검은 고양이 세 가지.\n같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불이 꺼집니다.\n촛불이 모두 꺼지면 게임이 끝납니다.' },
     { at: ['draw'], wait: 'draw', t: '지금 켜진 흉조는 까마귀 하나.\n다음 흉조가 까마귀일 때만 위험합니다. 한 장 더 뒤집으세요.' },
     { at: ['peek'], wait: 'tap', t: "여사제(빛 +1)는 다음 카드 방향을 미리 보여 줍니다.\n카드 더미 아래 '정방향' 표시를 보세요." },
     { at: ['draw'], wait: 'draw', t: '다음 카드는 정방향입니다.\n안심하고 뒤집으세요.' },
     { at: ['meter'], wait: 'tap', t: '빛 {light}/{demand}.\n손님이 원하는 빛을 채웠습니다.' },
     { at: ['stop'], wait: 'tap', stopOk: true, t: "이제 '멈추기'를 누를 수 있습니다.\n지금 멈추면 {score}점입니다.\n원하는 빛 {demand} + 넘친 빛 {extra}×2 = {score}" },
-    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점이 붙습니다.\n켜진 흉조가 많을수록 다음 흉조가 겹칠 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
+    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점을 더 얻습니다.\n켜진 흉조가 많을수록 다음 흉조가 겹칠 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
     { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 하나(깨진 거울).\n켜진 흉조 {omen}개, 까마귀나 깨진 거울이 또 나오면 촛불이 꺼지고 원하는 빛의 절반만 얻습니다.' },
     { at: ['stop'], wait: 'stop', t: "위험할 때는 멈추는 편이 낫습니다.\n'멈추기'를 눌러 {score}점을 확정하세요." },
-    { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n진짜 판은 손님 7명, 촛불 3개로 버팁니다.\n밤마다 원하는 빛이 1씩 늘고, 마지막 밤에는 스물세 번째 패가 섞입니다.' }
+    { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n실제 게임에서는 촛불 3개로 손님 7명을 받습니다.\n밤마다 원하는 빛이 1씩 늘고, 마지막 밤에는 스물세 번째 패가 섞입니다.' }
   ];
 })(globalThis.A22);

@@ -606,7 +606,7 @@
       return;
     }
     if (S.screen !== 'play') return;
-    // 일시 정지: Esc·P·Space·Enter 계속, Q 처음으로
+    // 일시 정지: Esc·P·Space·Enter 계속, Q 나가기
     if (S.pause) {
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P' || e.key === ' ' || e.key === 'Enter') { press('pause0', PAUSE[0]); if (e.key !== 'Escape') e.preventDefault(); }
       else if (e.key === 'q' || e.key === 'Q') press('pause2', PAUSE[2]);
@@ -714,12 +714,12 @@
     const avg = function (arr, f) { return arr.length ? (arr.reduce(function (s, r) { return s + f(r); }, 0) / arr.length).toFixed(1) : '-'; };
     const surv = log.filter(function (r) { return r.outcome === 'survived'; }).length;
     return [
-      '판 수 ' + log.length + ' / 끝까지 버팀 ' + surv + ' (' + (log.length ? Math.round(surv * 100 / log.length) : 0) + '%)',
+      '게임 수 ' + log.length + ' / 완주 ' + surv + ' (' + (log.length ? Math.round(surv * 100 / log.length) : 0) + '%)',
       '평균 점수 ' + avg(log, function (r) { return r.score; }),
-      '판당 실패한 밤 ' + avg(log, function (r) { return r.results.filter(function (x) { return x.s === 'bust'; }).length; }),
-      '판당 뒤집은 카드 ' + avg(log, function (r) { return r.draws; }),
+      '게임당 실패한 밤 ' + avg(log, function (r) { return r.results.filter(function (x) { return x.s === 'bust'; }).length; }),
+      '게임당 뒤집은 카드 ' + avg(log, function (r) { return r.draws; }),
       '평균 시간(초) ' + avg(log, function (r) { return r.ms / 1000; }),
-      '오늘의 손님 ' + loadStats().played + '판 / ' + A.streakLine(loadStats(), today())
+      '오늘의 손님 ' + loadStats().played + '회 / ' + A.streakLine(loadStats(), today())
     ].join('\n');
   }
 
