@@ -296,8 +296,11 @@
       else fallback();
     };
     // 순서: 공유 시트(터치 기기) → 클립보드 → 직접 복사 상자. 사용자가 공유 창을 닫은 경우는 그대로 끝냄
+    // 게임 사이트 iframe처럼 공유 시트 권한(web-share)이 없으면 바로 클립보드로
     const touch = globalThis.matchMedia && matchMedia('(pointer: coarse)').matches;
-    if (touch && navigator.share) {
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    const shareAllowed = !(policy && policy.allowsFeature && !policy.allowsFeature('web-share'));
+    if (touch && navigator.share && shareAllowed) {
       navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
     } else {
       copy();
@@ -666,6 +669,7 @@
     if (q.get('seed')) { store.set('seenTutorial', true); begin('practice', q.get('seed').slice(0, 12)); } else go('title');
     if (location.hash === '#debug') toggleDebug();
     requestAnimationFrame(frame);
-    canvas.focus();
+    // 다른 사이트 iframe 안에서는 첫 누름 때 포커스(사용자 동작 없는 포커스는 브라우저가 막음)
+    if (globalThis.top === globalThis) canvas.focus();
   });
 })(globalThis.A22);

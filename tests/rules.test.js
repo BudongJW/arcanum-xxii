@@ -554,11 +554,9 @@ function allCaptions(p) {
     const F = L.foot;
     const verW = tw(A.VERSION + ' · ' + A.T.stage);
     const cntW = tw(A.T.nextGuest + ' 00:00:00');
-    const dbgW = tw(A.T.debugHint);
     const rows = [
       { x: F.vx, y: F.vy, w: verW, h: 12 },
-      { x: Math.floor(W / 2 - cntW / 2), y: L.title.countY, w: cntW, h: 12 },
-      { x: F.dAlign === 'right' ? F.dx - dbgW : F.dx, y: F.dy, w: dbgW, h: 12 }
+      { x: Math.floor(W / 2 - cntW / 2), y: L.title.countY, w: cntW, h: 12 }
     ];
     rows.forEach(function (r, i) {
       inside(r, W, H, '아랫줄 ' + i);

@@ -3,12 +3,12 @@
   'use strict';
   const A = G.A22 = G.A22 || {};
 
-  A.VERSION = 'v0.4 시제품';
+  A.VERSION = 'v0.5';
   A.W = 320;
   A.H = 180;
-  // 등록 후 게임 페이지 주소를 넣으면 결과 공유문 끝에 붙음
+  // 등록 후 게임 페이지 주소(game.saaskr.com/games/... 전체 주소)를 넣으면 결과 공유문 끝에 붙음. 빌드 검사가 허용하는 외부 주소
   A.GAME_URL = '';
-  // 제목 화면 GitHub 링크. 빌드 검사가 허용하는 유일한 외부 주소
+  // 제목 화면 GitHub 링크. 빌드 검사가 허용하는 외부 주소
   A.REPO_URL = 'https://github.com/BudongJW/arcanum-xxii';
 
   // arcanum22 팔레트 22색. 이 밖의 색은 빌드 검사에서 막힘

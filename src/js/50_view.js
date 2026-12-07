@@ -494,7 +494,7 @@
       A.drawText(ctx, up ? A.T.upright : A.T.reversed, r.x + r.w / 2, r.y, up ? P.ink : P.bone, 'body', 'center');
       A.drawText(ctx, A.T.next, D.x + D.w / 2, L.peek.y, up ? P.gold : P.red, 'body', 'center');
     }
-    if (S.debug.showNext && n.deck[n.pos]) {
+    if (S.debug.showNext && S.mode === 'practice' && n.deck[n.pos]) {
       const c = n.deck[n.pos];
       A.drawText(ctx, c.id + (c.rev ? 'R' : ''), D.x + D.w / 2, L.peek.y, P.mist, 'body', 'center');
     }
@@ -882,6 +882,5 @@
     }
     const F = L.foot;
     A.drawText(ctx, A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, P.dusk, 'body');
-    A.drawText(ctx, A.T.debugHint, F.dx, F.dy, P.dusk, 'body', F.dAlign);
   };
 })(globalThis.A22);

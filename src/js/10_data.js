@@ -67,7 +67,6 @@
     done: '완료',
     nextGuest: '다음 손님까지',
     stage: '운명 뽑기',
-    debugHint: '조정 패널: ` 키',
     candle: '촛불',
     omen: '흉조',
     light: '빛',

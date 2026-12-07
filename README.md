@@ -9,7 +9,7 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.4%20prototype-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.4 prototype">
+<img src="https://img.shields.io/badge/version-v0.5-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.5">
 <img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20220%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 220 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
@@ -180,7 +180,7 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **Zero network requests.** Fonts, sprites and music are baked into one `index.html`.
 - **23 hand-made emblems.** Every card has a 16×16 emblem in the 22-color palette, drawn as text grids in `assets/art/sprites.pix`.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake and typewriter effect, and shortens the pre-flip pause.
-- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen limit, reversal rate, the wish curve and the candle bonus, peek at the next card, and export the play log as JSON.
+- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen limit, reversal rate, the wish curve and the candle bonus, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
 - **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 71 points, pushing four past the wish about 93, and about 85% of runs survive all seven nights.
 
 </details>
@@ -330,6 +330,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] Art pass 1 — key art title, card emblems, candle light pool, ritual circle, reaction particles
 - [x] Sound pass 1 — adaptive jazz-horror soundtrack, tactile buttons, sound toggle
 - [x] v0.4 rework — push-your-luck rules, guided lesson with spotlight, tension effects, all 23 emblems
+- [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

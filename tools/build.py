@@ -224,9 +224,9 @@ def write_art(named):
 
 
 def allowed_urls():
-    """외부 주소 예외: 00_core.js의 A.REPO_URL(제목 화면 GitHub 링크) 하나만"""
-    m = re.search(r"A\.REPO_URL\s*=\s*'([^']+)'", (SRC_JS / "00_core.js").read_text(encoding="utf-8"))
-    return [m.group(1)] if m else []
+    """외부 주소 예외: 00_core.js의 A.REPO_URL(제목 화면 GitHub 링크), A.GAME_URL(공유문 끝 게임 페이지 주소)"""
+    text = (SRC_JS / "00_core.js").read_text(encoding="utf-8")
+    return [m.group(1) for m in re.finditer(r"A\.(?:REPO_URL|GAME_URL)\s*=\s*'([^']+)'", text)]
 
 
 def lint(name, text, allowed):
@@ -275,8 +275,9 @@ def main():
 
     license_text = FONT_LICENSE.read_text(encoding="utf-8").replace("--", "- -")
     notice = (
-        "<!--\nARCANUM XXII · 스물세 번째 패 (시제품)\n"
-        "그림: 키아트·아이콘은 제작자 컨셉 원본(22색), 탑·별·수레바퀴 문양은 assets/art/sprites.pix\n"
+        "<!--\nARCANUM XXII · 스물세 번째 패\n"
+        "그림: 키아트·아이콘은 제작자 컨셉 원본(22색), 카드 문양 14종은 assets/art/sprites.pix(텍스트 격자)\n"
+        "소리: Web Audio로 직접 합성(외부 음원 없음)\n"
         "글꼴: Galmuri11 Condensed, Galmuri11 Bold (Lee Minseo), SIL Open Font License 1.1\n"
         "게임에는 사용 글자만 비트맵으로 변환해 포함함. 아래는 원본 라이선스 전문.\n\n"
         + license_text + "\n-->"
