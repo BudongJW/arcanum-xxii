@@ -1,0 +1,275 @@
+// 그림·연출 도구: 아틀라스 그림, 3×5 숫자, 점묘 무늬, 촛불 빛 웅덩이, 의식 원, 입자, 키아트 깜박임
+// 원칙: 반투명·그라데이션·글로우 대신 22색 안에서 단계(점묘·프레임 교체)로만 표현
+(function (A) {
+  'use strict';
+  const P = A.PAL;
+  const FX = A.FX = {};
+  const ART = A.ART || { s: {}, keyFlames: [], keyEyes: [] };
+  FX.reduce = false; // 동작 줄이기 설정(60_main.js에서 지정)
+
+  A.loadArt = function () {
+    return new Promise(function (res, rej) {
+      const img = new Image();
+      img.onload = function () { ART.img = img; res(); };
+      img.onerror = rej;
+      img.src = ART.src;
+    });
+  };
+
+  // 카드 번호 → 문양(16×16), 문양 뒤 후광 색
+  FX.EMBLEM = {
+    0: 'icon_moth', 1: 'icon_bone_wand', 2: 'icon_key', 9: 'icon_candle', 10: 'icon_wheel', 12: 'icon_talisman',
+    13: 'icon_skull', 15: 'icon_eye_hand', 16: 'icon_tower', 17: 'icon_star', 18: 'icon_crescent', 20: 'icon_eye'
+  };
+  // 문양보다 밝지 않은 어두운 색만 사용(문양이 주인공)
+  FX.GLOW = {
+    0: P.moss, 1: P.plum, 2: P.slate, 9: P.rust, 10: P.stone, 12: P.wine,
+    13: P.blood, 15: P.wine, 16: P.night, 17: P.slate, 18: P.night, 20: P.plum
+  };
+
+  // ---------- 그림 ----------
+  // flip: 180도 회전(역방향), dw: 가로 폭 압축(뒤집기 중간 프레임)
+  FX.sprite = function (ctx, name, x, y, flip, dw) {
+    const r = ART.s[name];
+    if (!r || !ART.img) return;
+    if (flip) {
+      ctx.save();
+      ctx.translate(x + r[2], y + r[3]);
+      ctx.scale(-1, -1);
+      ctx.drawImage(ART.img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+      ctx.restore();
+      return;
+    }
+    ctx.drawImage(ART.img, r[0], r[1], r[2], r[3], x, y, dw || r[2], r[3]);
+  };
+
+  FX.spritePart = function (ctx, name, sx, sy, w, h, x, y) {
+    const r = ART.s[name];
+    if (!r || !ART.img) return;
+    ctx.drawImage(ART.img, r[0] + sx, r[1] + sy, w, h, x, y, w, h);
+  };
+
+  // ---------- 3×5 숫자(카드 번호) ----------
+  const DIG = {
+    0: ['.#.', '#.#', '#.#', '#.#', '.#.'],
+    1: ['.#.', '##.', '.#.', '.#.', '###'],
+    2: ['##.', '..#', '.#.', '#..', '###'],
+    3: ['##.', '..#', '.#.', '..#', '##.'],
+    4: ['#.#', '#.#', '###', '..#', '..#'],
+    5: ['###', '#..', '##.', '..#', '##.'],
+    6: ['.##', '#..', '##.', '#.#', '.#.'],
+    7: ['###', '..#', '.#.', '.#.', '.#.'],
+    8: ['.#.', '#.#', '.#.', '#.#', '.#.'],
+    9: ['.#.', '#.#', '.##', '..#', '##.']
+  };
+  FX.numWidth = function (n) { return String(n).length * 4 - 1; };
+  FX.num = function (ctx, n, cx, y, color) {
+    const s = String(n);
+    let x = Math.round(cx - FX.numWidth(s) / 2);
+    ctx.fillStyle = color;
+    for (const ch of s) {
+      const g = DIG[ch];
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r][c] === '#') ctx.fillRect(x + c, y + r, 1, 1);
+      x += 4;
+    }
+  };
+
+  // ---------- 점묘 무늬(캔버스 원점 기준 정렬, 이음매 없음) ----------
+  const pats = {};
+  // kind 50: 바둑판, 25: 2×2 중 1점
+  FX.dither = function (ctx, x, y, w, h, color, kind, phase) {
+    const key = color + (kind || 50) + (phase ? 1 : 0);
+    if (!pats[key]) {
+      const c = document.createElement('canvas');
+      c.width = 2;
+      c.height = 2;
+      const d = c.getContext('2d');
+      d.fillStyle = color;
+      if ((kind || 50) === 50) { d.fillRect(phase ? 1 : 0, 0, 1, 1); d.fillRect(phase ? 0 : 1, 1, 1, 1); } else d.fillRect(phase ? 1 : 0, phase ? 1 : 0, 1, 1);
+      pats[key] = ctx.createPattern(c, 'repeat');
+    }
+    ctx.fillStyle = pats[key];
+    ctx.fillRect(x, y, w, h);
+  };
+
+  // ---------- 촛불 빛 웅덩이 ----------
+  // 원형 그라데이션 대신 4단 색(void·ink·deep·line) + 경계 2px 바둑판. k = 반경 단계(깜박임)
+  function rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  const RAMP = [P.void, P.ink, P.deep, P.line].map(rgb);
+  const layers = {};
+  FX.lightLayer = function (W, H, Lt, k) {
+    const key = W + 'x' + H + ':' + k;
+    if (layers[key]) return layers[key];
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const d = c.getContext('2d');
+    const img = d.createImageData(W, H);
+    const s = 1 + k * 0.04;
+    const rx = Lt.rx * s;
+    const ry = Lt.ry * s;
+    const T = [1.45, 1.0, 0.62];
+    const edge = 0.1;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = (x + 0.5 - Lt.x) / rx;
+        const dy = (y + 0.5 - Lt.y) / ry;
+        const e = Math.sqrt(dx * dx + dy * dy);
+        let lv = 0;
+        for (let b = 0; b < 3; b++) {
+          if (e < T[b]) lv = b + 1;
+          else { if (e < T[b] + edge && ((x + y) & 1) === 0) lv = b + 1; break; }
+        }
+        const i = (y * W + x) * 4;
+        const q = RAMP[lv];
+        img.data[i] = q[0]; img.data[i + 1] = q[1]; img.data[i + 2] = q[2]; img.data[i + 3] = 255;
+      }
+    }
+    d.putImageData(img, 0, 0);
+    layers[key] = c;
+    return c;
+  };
+
+  // ---------- 의식 원(점선 타원) ----------
+  const rings = {};
+  function ringPoints(R) {
+    const key = R.x + ',' + R.y + ',' + R.rx + ',' + R.ry;
+    if (rings[key]) return rings[key];
+    const pts = [];
+    const n = Math.ceil(Math.PI * 2 * Math.max(R.rx, R.ry) * 3);
+    let lx = null;
+    let ly = null;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2;
+      const x = Math.round(R.x + Math.cos(a) * R.rx);
+      const y = Math.round(R.y + Math.sin(a) * R.ry);
+      if (x !== lx || y !== ly) { pts.push([x, y]); lx = x; ly = y; }
+    }
+    rings[key] = pts;
+    return pts;
+  }
+  FX.ring = function (ctx, R, color, offset) {
+    const pts = ringPoints(R);
+    const n = pts.length;
+    ctx.fillStyle = color;
+    for (let i = 0; i < n; i++) if (((i + offset) % 7 + 7) % 7 < 4) ctx.fillRect(pts[i][0], pts[i][1], 1, 1);
+    // 네 방위 표식
+    [[R.x, R.y - R.ry - 2], [R.x, R.y + R.ry + 2], [R.x - R.rx - 2, R.y], [R.x + R.rx + 2, R.y]].forEach(function (p) {
+      ctx.fillRect(p[0], p[1], 1, 1);
+    });
+  };
+
+  // ---------- 판·점선 ----------
+  // 시안 기준 판: 녹(rust) 1px 테두리 + 금 모서리 1점
+  FX.panel = function (ctx, r, bg, border, corner) {
+    ctx.fillStyle = border;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = bg;
+    ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    if (corner) {
+      ctx.fillStyle = corner;
+      ctx.fillRect(r.x, r.y, 1, 1);
+      ctx.fillRect(r.x + r.w - 1, r.y, 1, 1);
+      ctx.fillRect(r.x, r.y + r.h - 1, 1, 1);
+      ctx.fillRect(r.x + r.w - 1, r.y + r.h - 1, 1, 1);
+    }
+  };
+
+  // 점선 사각형. phase를 바꾸면 테두리를 따라 흐름
+  FX.dashRect = function (ctx, r, color, phase) {
+    ctx.fillStyle = color;
+    const on = function (k) { return ((k + phase) % 4 + 4) % 4 < 2; };
+    for (let x = 0; x < r.w; x++) {
+      if (on(x)) ctx.fillRect(r.x + x, r.y, 1, 1);
+      if (on(x + r.w + r.h)) ctx.fillRect(r.x + r.w - 1 - x, r.y + r.h - 1, 1, 1);
+    }
+    for (let y = 0; y < r.h; y++) {
+      if (on(y + r.w)) ctx.fillRect(r.x + r.w - 1, r.y + y, 1, 1);
+      if (on(y + 2 * r.w + r.h)) ctx.fillRect(r.x, r.y + r.h - 1 - y, 1, 1);
+    }
+  };
+
+  // ---------- 시간 단계 ----------
+  // id마다 다른 리듬의 0~3 단계값. 같은 시각이면 같은 값(프레임마다 흔들리지 않음)
+  FX.flick = function (id, now, period) {
+    const off = A.hashSeed(String(id)) % 997;
+    const step = Math.floor((now + off) / period);
+    return A.hashSeed(id + ':' + step) % 4;
+  };
+
+  // ---------- 입자 ----------
+  const parts = [];
+  // o: { now, dir(라디안), spread, speed(px/초), gravity, life(ms), w, h(퍼짐 범위), fade(후반 색) }
+  FX.burst = function (x, y, color, n, o) {
+    if (FX.reduce) return;
+    for (let i = 0; i < n; i++) {
+      const a = o.dir === undefined ? Math.random() * Math.PI * 2 : o.dir + (Math.random() - 0.5) * (o.spread || 1.2);
+      const sp = (o.speed || 30) * (0.5 + Math.random() * 0.7);
+      parts.push({
+        x: x + (Math.random() - 0.5) * (o.w || 0), y: y + (Math.random() - 0.5) * (o.h || 0),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.gravity || 0,
+        t0: o.now + (o.delay || 0) * Math.random(), life: (o.life || 500) * (0.7 + Math.random() * 0.6), c: color, c2: o.fade || null
+      });
+    }
+  };
+  FX.drawParticles = function (ctx, now) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      const age = now - p.t0;
+      if (age > p.life) { parts.splice(i, 1); continue; }
+      if (age < 0) continue;
+      const t = age / 1000;
+      ctx.fillStyle = p.c2 && age > p.life * 0.6 ? p.c2 : p.c;
+      ctx.fillRect(Math.round(p.x + p.vx * t), Math.round(p.y + p.vy * t + p.g * t * t / 2), 1, 1);
+    }
+  };
+  FX.clearParticles = function () { parts.length = 0; };
+
+  // 떠다니는 먼지: 위로 천천히, 가끔 꺼짐
+  const moteSeeds = [];
+  for (let i = 0; i < 24; i++) moteSeeds.push(A.hashSeed('mote' + i));
+  FX.motes = function (ctx, now, area, n, colors) {
+    if (FX.reduce) return;
+    for (let i = 0; i < n; i++) {
+      const h = moteSeeds[i];
+      const speed = 2 + (h % 4);
+      const x = area.x + (h >>> 8) % area.w + (Math.floor(now / 900 + i) % 3 === 0 ? 1 : 0);
+      const y = area.y + area.h - 1 - Math.floor(now / 1000 * speed + (h >>> 4) % area.h) % area.h;
+      if (Math.floor((now + (h % 1500)) / 700) % 6 === 0) continue;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  };
+
+  // ---------- 키아트 ----------
+  // 빌드 때 찾은 촛불 끝·눈 위치에 1~2점만 바꿔 깜박임(그림 원본은 그대로)
+  const eyes = [];
+  (ART.keyEyes || []).forEach(function (p) {
+    let e = eyes.find(function (q) { return q.x === p[0]; });
+    if (!e) { e = { x: p[0], y0: p[1], y1: p[1], bg: p[2] }; eyes.push(e); }
+    e.y0 = Math.min(e.y0, p[1]);
+    e.y1 = Math.max(e.y1, p[1]);
+  });
+
+  FX.keyArt = function (ctx, now, crop, dx, dy) {
+    FX.spritePart(ctx, 'keyart', crop.sx, crop.sy, crop.w, crop.h, dx, dy);
+    const inCrop = function (x, y) { return x >= crop.sx && x < crop.sx + crop.w && y >= crop.sy && y < crop.sy + crop.h; };
+    (ART.keyFlames || []).forEach(function (f, i) {
+      if (!inCrop(f[0], f[1] - 1)) return;
+      const x = f[0] - crop.sx + dx;
+      const y = f[1] - crop.sy + dy;
+      const st = FX.reduce ? 0 : FX.flick('key' + i, now, 120 + i * 17);
+      if (st === 1) { ctx.fillStyle = f[2]; ctx.fillRect(x, y, 1, 1); }
+      else if (st === 2) { ctx.fillStyle = P.flame; ctx.fillRect(x, y - 1, 1, 1); }
+      else if (st === 3) { ctx.fillStyle = P.flame; ctx.fillRect(x + (i % 2 ? 1 : -1), y - 1, 1, 1); }
+    });
+    const blink = (now % 4700) < 130 || ((now + 2100) % 11300) < 110;
+    if (blink) {
+      eyes.forEach(function (e) {
+        if (!inCrop(e.x, e.y0)) return;
+        ctx.fillStyle = e.bg;
+        ctx.fillRect(e.x - 1 - crop.sx + dx, e.y0 - crop.sy + dy, 3, e.y1 - e.y0 + 1);
+      });
+    }
+  };
+})(globalThis.A22);

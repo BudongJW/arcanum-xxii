@@ -1,0 +1,11 @@
+# 로컬 도구 설정
+.claude/
+
+# 빌드 중간 산출물(python tools/build.py가 다시 만듦)
+gen/
+
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db
