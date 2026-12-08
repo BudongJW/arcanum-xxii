@@ -291,17 +291,37 @@
   const SMOKE = [[0, -1], [0, -2], [1, -3], [1, -4], [0, -5], [-1, -6], [-1, -7], [0, -8], [1, -9], [1, -10]];
   const DIM = { gold: 'flame', flame: 'rust', rust: 'plum', plum: 'line' };
   const BRIGHT = { flame: 'gold', gold: 'cream', rust: 'flame', plum: 'plum' };
-  // 지금 자세: b 숨쉬기(0 또는 -1), gx·gy 눈 돌리기, blink 눈 감음
-  FX.keyPose = function (now) {
+  // 눈길: 마우스·누른 자리를 2.5초 동안 따라봄(제4의 벽). gazeAt: 화면 좌표 {x, y, t}, gazeHold: 계속 따라봄(제목 화면 기다림)
+  FX.gazeAt = null;
+  FX.gazeHold = false;
+  FX.GAZE_MS = 2500;
+  // 눈 가운데의 화면 좌표(키아트를 crop에서 잘라 dx·dy에 그릴 때)
+  FX.eyeCenter = function (crop, dx, dy) {
+    const e = KFX ? KFX.eyes : [];
+    if (!e.length) return null;
+    const ax = e.reduce(function (s, p) { return s + p[0]; }, 0) / e.length;
+    const ay = e.reduce(function (s, p) { return s + p[1]; }, 0) / e.length;
+    return { x: ax - crop.sx + dx, y: ay - crop.sy + dy };
+  };
+  FX.gazeDir = function (now, c) {
+    const g = FX.gazeAt;
+    if (!g || !c || (!FX.gazeHold && now - g.t >= FX.GAZE_MS)) return null;
+    const dx = g.x - c.x;
+    const dy = g.y - c.y;
+    return [dx > 6 ? 1 : dx < -6 ? -1 : 0, dy > 6 ? 1 : dy < -6 ? -1 : 0];
+  };
+  // 지금 자세: b 숨쉬기(0 또는 -1), gx·gy 눈 돌리기, blink 눈 감음. c: 눈 가운데 화면 좌표(있으면 눈길을 따름)
+  FX.keyPose = function (now, c) {
     if (!KFX || FX.reduce) return { b: 0, gx: 0, gy: 0, blink: (now % 4700) < 130 };
     const t = now % FX.BREATH_MS;
     const g = now % FX.GLANCE_MS;
     const dir = [[0, 1], [-1, 0], [1, 0]][Math.floor(now / FX.GLANCE_MS) % 3];
     const look = g >= 6000 && g < 7400;
+    const gaze = FX.gazeDir(now, c);
     return {
       b: t >= 1300 && t < 2200 ? -1 : 0,
-      gx: look ? dir[0] : 0,
-      gy: look ? dir[1] : 0,
+      gx: gaze ? gaze[0] : look ? dir[0] : 0,
+      gy: gaze ? gaze[1] : look ? dir[1] : 0,
       // 평소 4.7초·11.3초마다, 눈을 돌리기 시작할 때 한 번
       blink: (now % 4700) < 130 || ((now + 2100) % 11300) < 110 || (g >= 6000 && g < 6110)
     };
@@ -334,7 +354,7 @@
       }
       return;
     }
-    const pose = FX.keyPose(now);
+    const pose = FX.keyPose(now, FX.eyeCenter(crop, dx, dy));
     const b = pose.b;
     // 숨쉬기: 두건·머리 층을 1px 위에 덧그림(두건이 아래로 넓어지는 모양이라 가장자리가 드러나지 않음)
     if (b) {

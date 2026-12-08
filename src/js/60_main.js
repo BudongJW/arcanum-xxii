@@ -40,7 +40,9 @@
     event: null, scare: null, dark: null, idleT: 0, knockT: undefined,
     fortune: null, prevScore: null,
     // 점술가 수련: 수련치·익힌 기술(저장 'prog'), 수련 화면에서 고른 기술, 기술 발동 안내, 이번 판 수련치
-    prog: A.normProg(store.get('prog', null)), trainSel: null, trainMsg: null, skillNote: null, xpGain: null
+    prog: A.normProg(store.get('prog', null)), trainSel: null, trainMsg: null, skillNote: null, xpGain: null,
+    // 제4의 벽: 대기열·장난 기록(판마다), 소리 끄기 장난, 글자 장난, 들여다봄, 밀린 카드, 마지막 입력, 제목 화면 한마디
+    meta: null, fakeMute: null, glitchT: undefined, peerT: undefined, nudgeT: undefined, inputT: 0, titleLine: null, titleLineDone: false
   };
   // 화면이 바뀐 직후 누름 무시(연타로 다음 화면 버튼이 눌리는 것 방지). 키보드는 해당 없음
   const LOCK_MS = 220;
@@ -53,6 +55,8 @@
     S.hot = null;
     S.pause = null;
     S.pauseWant = false;
+    S.titleLine = null;
+    A.FX.gazeHold = false;
     A.FX.clearParticles();
     // 오늘의 카드 화면은 결과 음악을 먼저 틀고(결과 창에서 이어짐) 바깥 테두리 색은 결과 창에서
     const done = (screen === 'result' || screen === 'fortune') && S.run;
@@ -107,6 +111,11 @@
     S.prevScore = null;
     S.skillNote = null;
     S.xpGain = null;
+    S.meta = null;
+    S.fakeMute = null;
+    S.glitchT = undefined;
+    S.peerT = undefined;
+    S.nudgeT = undefined;
   }
   // 새 판: 지금 익힌 기술로 시작. 기술이 있으면 공유문에 직업·레벨
   function newRun(seedStr) {
@@ -150,6 +159,82 @@
     say(A.guestOf(S.run).ask);
     sfx('guest');
     introEvent();
+    startMeta();
+  }
+
+  // ---------- 제4의 벽(화면 밖의 당신에게) ----------
+  // 줄 대기열: 손님이 막 다른 말을 했거나 창·연출이 떠 있으면 기다렸다가 차례로 말함. 같은 장난은 판마다 한 번. 튜토리얼 제외
+  function metaSay(key, lines, delay) {
+    const m = S.meta;
+    if (!m || !lines || !lines.length || m.used[key] || !S.run || S.run.tutorial) return false;
+    m.used[key] = true;
+    const now = performance.now();
+    lines.forEach(function (text, i) { m.q.push({ text: text, at: now + (delay || 0) + i * A.META_MS.gap, t0: now }); });
+    return true;
+  }
+  function canTalk(now) {
+    const run = S.run;
+    return S.screen === 'play' && !!run && !run.tutorial && run.status === 'play' && run.n.status === 'draw' &&
+      !S.event && !S.banner && !S.anim && !S.pause && !fearOn(now) && (!S.say || now - S.say.t > A.META_MS.quiet);
+  }
+  // 판 시작: 그만두고 나갔던 판 > 오늘 처음이면 지난 기록 > 늦은 밤이거나 세 번에 한 번 꼴로 지금 시각
+  function startMeta() {
+    const run = S.run;
+    S.meta = { q: [], used: {}, plan: run && !run.tutorial ? A.metaPlan(run.seedStr, run.p.nights) : null, leaveT: 0, hiddenAt: 0 };
+    if (!run || run.tutorial) return;
+    const quit = !!store.get('quit', false);
+    store.del('quit');
+    let lines = null;
+    if (quit) lines = A.memoryLines(null, true);
+    else if (store.get('memDay', null) !== today()) {
+      lines = A.memoryLines(store.get('log', []), false);
+      if (lines) store.set('memDay', today());
+    }
+    const d = new Date();
+    if (!lines && (A.isLate(d) || Math.random() < 1 / 3)) lines = A.clockLines(d);
+    metaSay('start', lines, 2600);
+  }
+  // 판 중간에 그만두면 기억해 둠(다음 판 첫마디). 한 장도 안 뒤집었으면 제외
+  function markQuit() {
+    const run = S.run;
+    if (S.screen === 'play' && run && !run.tutorial && run.status === 'play' && run.draws > 0) store.set('quit', true);
+  }
+  function stepMeta(now) {
+    const m = S.meta;
+    const run = S.run;
+    if (!m || !run || run.tutorial || S.screen !== 'play') return;
+    // 마우스가 화면 밖으로 나간 채 1.5초
+    if (m.leaveT && now - m.leaveT > A.META_MS.leave) { m.leaveT = 0; metaSay('leave', A.META.leave, 0); }
+    const talk = canTalk(now);
+    const idle = now - S.idleT;
+    // 소리 끄기 장난: 정해 둔 밤에 2.5초 머뭇거리면 소리 표시가 꺼지고 음악이 멎은 채 속삭임. 소리를 꺼 둔 사람에게는 하지 않음
+    if (talk && m.plan && m.plan.mute === run.night && !m.used.mute && idle > 2500 && !A.danger(run)) {
+      if (A.Audio.on && A.Audio.ctx && !A.Audio.hidden) {
+        S.fakeMute = { t: now };
+        A.Audio.duck(A.META_MS.mute);
+        setTimeout(function () { if (S.screen === 'play') sfx('whisper', 5); }, 500);
+        metaSay('mute', A.META.mute, 900);
+      } else m.used.mute = true;
+    }
+    // 글자 장난: 정해 둔 밤부터 처음 위험해진 채 머뭇거리면 멈추기 버튼이 0.65초 '계속해'. 뒤에 손님이 농담이라고 함
+    if (talk && m.plan && m.plan.glitch >= 0 && run.night >= m.plan.glitch && !m.used.glitch && A.danger(run) && A.canStop(run) && idle > 1200) {
+      S.glitchT = now;
+      metaSay('glitch', A.META.glitch, A.META_MS.glitch + 100);
+    }
+    // 대기열: 오래 못 한 말은 버림
+    while (m.q.length && now - m.q[0].t0 > A.META_MS.drop) m.q.shift();
+    if (m.q.length && now >= m.q[0].at && canTalk(now)) {
+      say(m.q.shift().text, true);
+      if (m.q.length) m.q[0].at = Math.max(m.q[0].at, now + A.META_MS.gap);
+    }
+  }
+  // 제목 화면에서 25초 동안 아무것도 하지 않으면 점술가가 한마디하고 눈길을 거두지 않음(불러온 뒤 한 번)
+  function stepTitleIdle(now) {
+    if (S.screen !== 'title' || S.titleLineDone || now - Math.max(S.screenAt, S.inputT) < A.META_MS.titleIdle) return;
+    S.titleLineDone = true;
+    S.titleLine = { t: now };
+    A.FX.gazeHold = !!A.FX.gazeAt;
+    sfx('whisper', 4);
   }
 
   // ---------- 밤의 사건 ----------
@@ -165,7 +250,7 @@
     const kind = S.event.kind;
     S.event = null;
     S.idleT = performance.now();
-    say(A.SAY[kind], true);
+    say(A.SAY[kind].replace('{k}', S.run.n.foretell || ''), true);
   }
   // 덮침·정전이 화면을 덮고 있는 동안(일시 정지는 끝난 뒤 염)
   function fearOn(now) { return (!!S.scare && now - S.scare.t < A.SCARE_MS) || (!!S.dark && now < S.dark.t1); }
@@ -250,7 +335,7 @@
     // 정전: 판마다 정해진 한 장(밤·몇 번째 뒤집기). 어둠 속에서 머뭇거림이 0.7초 길어짐
     const d = run.dark;
     const dark = !!d && !run.tutorial && run.night === d.night && n.pos === d.draw - 1 && !n.dark;
-    S.anim = { kind: 'draw', t0: now, rt: now + A.SLIDE_MS + susp + (dark ? A.DARK_EXTRA : 0), ev: null, beats: 0, dark: dark };
+    S.anim = { kind: 'draw', t0: now, rt: now + A.SLIDE_MS + susp + (dark ? A.DARK_EXTRA : 0), ev: null, beats: 0, dark: dark, whisper: n.peek ? null : A.whisperOf(run) };
     if (dark) { n.dark = true; S.dark = { t0: now + A.SLIDE_MS, t1: S.anim.rt }; sfx('dark'); } else sfx('draw');
   }
 
@@ -296,7 +381,7 @@
     if (ev.kind === 'peek' || ev.kind === 'fool') sfx('peek');
     if (ev.kind === 'judge' || ev.kind === 'moon') sfx('special');
     if (ev.id === A.XXII) say(ev.rev ? A.SAY.xxiiRev : A.SAY.xxiiUp, true);
-    if (ev.met) { setTimeout(function () { sfx('met'); }, 180); say(A.SAY.met, true); }
+    if (ev.met) { setTimeout(function () { sfx('met'); }, 180); say(n.veil ? A.SAY.metVeil : A.foretold(n) ? A.SAY.tempt : A.SAY.met, true); }
     else if (!ev.end && n.pushed === 1 && ev.dom === 0 && !ev.rev) say(A.SAY.push);
   }
 
@@ -329,11 +414,12 @@
     S.nightEndT = now;
     if (n.status === 'win') {
       sfx('bank');
-      if (!(S.say && S.say.hot && S.lastEv && S.lastEv.id === A.XXII)) say(A.SAY.win);
+      if (!(S.say && S.say.hot && S.lastEv && S.lastEv.id === A.XXII)) say(n.half ? A.SAY.foretold : A.SAY.win, n.half);
       const M = A.LAYOUT.meter;
       A.FX.burst(M.x + 40, M.y + 6, A.PAL.gold, 18, { now: now, dir: -Math.PI / 2, spread: 2.6, speed: 40, gravity: 50, life: 800, w: 60, fade: A.PAL.flame });
     } else {
-      if (n.reason !== 'xxii') say(A.SAY.bust, true);
+      if (n.reason === 'short') say(A.SAY.short.replace('{d}', n.demand), true);
+      else if (n.reason !== 'xxii') say(A.SAY.bust, true);
       // 덮침(흉조 겹침·XXII 역방향): 손님 얼굴이 화면 가득 다가온 뒤 촛불이 꺼짐. 튜토리얼·동작 줄이기 설정은 제외
       const scare = !run.tutorial && !reduceMotion && (n.reason === 'omen' || n.reason === 'xxii');
       if (scare) {
@@ -382,6 +468,13 @@
         S.lastEv = a.ev;
         react(a.ev, now);
         noteSkills(a.ev.skills, a.ev, now);
+        // 속삭임이 틀렸을 때(밤마다 처음 한 번): 손님이 킥킥
+        const ev0 = a.ev;
+        if (a.whisper && ev0.kind !== 'empty' && !ev0.end && !ev0.met && ev0.kind !== 'death' && (ev0.rev ? 'rev' : 'up') !== a.whisper && !run.n.lieSaid) {
+          run.n.lieSaid = true;
+          say(A.SAY.lie, true);
+          setTimeout(function () { if (S.screen === 'play') sfx('giggle'); }, 300);
+        }
         // 정전 끝: 불이 들어오는 순간 찌르는 소리, 별일 없는 카드면 손님이 한마디
         if (a.dark) {
           sfx('jolt');
@@ -439,6 +532,7 @@
       sfx('guest');
       saveWip();
       introEvent();
+      if (run.night === run.p.nights - 1) metaSay('final', A.finalLines(S.prog), 2600);
     } else {
       finish();
     }
@@ -595,7 +689,7 @@
   const PAUSE = [
     function () { closePause(); },
     function () { toggleSound(true); },
-    function () { closePause(); toTitle(); }
+    function () { markQuit(); closePause(); toTitle(); }
   ];
 
   // GitHub 저장소 열기. 팝업이 막힌 환경(일부 iframe)은 주소를 복사 상자로 보여 줌
@@ -744,8 +838,12 @@
     canvas.style.cursor = S.hot ? 'pointer' : 'default';
   }
 
-  canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); canvas.focus(); onTap(toLogical(e)); });
-  canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') onMove(toLogical(e)); });
+  // 눈길(제4의 벽): 점술가·손님 눈이 마우스·누른 자리를 따라봄
+  function look(p) { S.inputT = performance.now(); A.FX.gazeAt = { x: p.x, y: p.y, t: S.inputT }; }
+  canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); canvas.focus(); const p = toLogical(e); look(p); onTap(p); });
+  canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { const p = toLogical(e); look(p); onMove(p); } });
+  canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && S.meta && S.screen === 'play') S.meta.leaveT = performance.now(); });
+  canvas.addEventListener('pointerenter', function () { if (S.meta) S.meta.leaveT = 0; });
   // 터치는 손을 뗄 때 동작 권한이 생김: 소리 장치 재개(iOS)와 클립보드·새 창 실행을 여기서
   canvas.addEventListener('pointerup', function () { A.Audio.unlock(); });
   canvas.addEventListener('touchend', function () { A.Audio.unlock(); }, { passive: true });
@@ -756,7 +854,28 @@
     if (c && performance.now() - c.t < 2000 && A.inRect(toLogical(e), c.r)) c.fn();
   });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  document.addEventListener('visibilitychange', function () { A.Audio.setHidden(document.hidden); });
+  // 탭을 떠났다 돌아오면(제4의 벽): 2.5초 넘게 비웠으면 손님이 들여다보고 한마디, 맨 위 카드가 살짝 밀려 있음(규칙 영향 없음)
+  // 혼자 열었을 때는 떠나 있는 동안 탭 제목이 바뀜(플랫폼 iframe에서는 보이지 않음)
+  const baseTitle = document.title;
+  document.addEventListener('visibilitychange', function () {
+    A.Audio.setHidden(document.hidden);
+    const now = performance.now();
+    const m = S.meta;
+    const playing = S.screen === 'play' && !!S.run && !S.run.tutorial && S.run.status === 'play';
+    if (document.hidden) {
+      if (m) m.hiddenAt = now;
+      if (playing) document.title = A.META.away;
+      return;
+    }
+    document.title = baseTitle;
+    if (m && m.hiddenAt && now - m.hiddenAt >= A.META_MS.away && playing && metaSay('back', A.META.back, 700)) {
+      S.peerT = now + 700;
+      S.nudgeT = now + 700;
+    }
+    if (m) m.hiddenAt = 0;
+  });
+  // 판 도중 창을 닫으면 그만둔 것으로 기억
+  globalThis.addEventListener('pagehide', markQuit);
 
   let versionTaps = 0;
   function tapVersion() { versionTaps += 1; if (versionTaps >= 5) { versionTaps = 0; toggleDebug(); } }
@@ -764,6 +883,7 @@
   globalThis.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|TEXTAREA|BUTTON|SELECT)$/.test(e.target.tagName)) return;
     A.Audio.unlock();
+    S.inputT = performance.now();
     if (e.key === '`') { toggleDebug(); return; }
     if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
     if (S.screen === 'title') {
@@ -859,6 +979,8 @@
     const mq = function (q) { return !!(globalThis.matchMedia && matchMedia(q).matches); };
     S.fine = mq('(pointer: fine)');
     S.small = mq('(pointer: coarse)') && s < 1.5;
+    // 화면이 15% 넘게 커지면(전체 화면 등) 손님이 알아챔(제4의 벽)
+    if (A.SCALE && s > A.SCALE * 1.15 && S.screen === 'play') metaSay('resize', A.META.resize, 500);
     A.SCALE = s;
     canvas.style.width = (A.W * s) + 'px';
     canvas.style.height = (A.H * s) + 'px';
@@ -990,7 +1112,9 @@
     const run = S.run;
     if (S.screen !== 'play' || !run || run.tutorial || S.pause || S.anim || S.banner || S.event || fearOn(now)) return;
     const n = run.n;
-    if (n.status !== 'draw' || n.knock || !A.danger(run) || now - S.idleT < KNOCK_MS) return;
+    // 멈추기 버튼 위에서 망설이면 두 배 빨리 두드림
+    const wait = S.hot === 'stop' ? KNOCK_MS / 2 : KNOCK_MS;
+    if (n.status !== 'draw' || n.knock || !A.danger(run) || now - S.idleT < wait) return;
     n.knock = true;
     S.knockT = now;
     sfx('knock3');
@@ -1001,6 +1125,8 @@
     stepAnim(now);
     stepTally(now);
     stepKnock(now);
+    stepMeta(now);
+    stepTitleIdle(now);
     if (S.scare && now - S.scare.t >= A.SCARE_MS) S.scare = null;
     if (S.dark && now >= S.dark.t1 + 200) S.dark = null;
     if (S.pauseWant && !S.anim && !fearOn(now)) { S.pauseWant = false; openPause(); }

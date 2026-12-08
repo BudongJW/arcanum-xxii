@@ -46,8 +46,11 @@
   };
 
   // 밤의 사건: crow(까마귀 우는 밤: 까마귀 흉조가 켜진 채 시작, 넘친 빛 3배) / flicker(촛불이 흔들리는 밤: 성공 점수 2배, 실패 0점)
+  // whisper(속삭이는 밤: 다음 카드 방향을 속삭임, 세 번에 한 번 거짓) / veil(말이 없는 밤: 원하는 빛을 숨김, 멈추면 공개)
+  // prophecy(예언하는 밤: 손님이 지난밤 습관으로 멈출 장 수를 맞힘, 그 장에서 멈추면 점수 절반)
   // 첫 밤·마지막 밤을 뺀 밤 중에서 씨앗으로 고름(같은 날 오늘의 손님은 모두 같은 밤에 같은 사건)
-  A.EVENT_KINDS = ['crow', 'flicker'];
+  A.EVENT_KINDS = ['crow', 'flicker', 'whisper', 'veil', 'prophecy'];
+  A.WHISPER_EVERY = 3; // 속삭임은 세 장에 한 번 거짓말
   A.CROW_OMEN = 0; // 까마귀(A.OMENS[0])
   A.nightEvents = function (seedStr, p) {
     const out = [];
@@ -103,8 +106,47 @@
       table: [], light: 0, omens: [], omen: 0, dup: null, mult: 1, nextUp: false, peek: null, met: false, pushed: 0,
       status: 'draw', score: 0, reason: null, event: (run.events && run.events[run.night]) || null, warn: null, glimpsed: false
     };
-    if (run.n.event === 'crow' && !has(run, 'shoo')) { run.n.omens = [A.CROW_OMEN]; run.n.omen = 1; }
+    const n = run.n;
+    if (n.event === 'crow' && !has(run, 'shoo')) { n.omens = [A.CROW_OMEN]; n.omen = 1; }
+    // 속삭임: 거짓말 자리를 미리 정함(같은 씨앗이면 같은 거짓말). 세 장마다 꼭 한 번(거짓말이 몰리지 않게)
+    if (n.event === 'whisper') {
+      const rnd = A.rng(A.hashSeed(run.seedStr + ':whisper:' + run.night));
+      n.lies = n.deck.map(function () { return false; });
+      for (let b = 0; b < n.lies.length; b += A.WHISPER_EVERY) {
+        const k = b + Math.floor(rnd() * A.WHISPER_EVERY);
+        if (k < n.lies.length) n.lies[k] = true;
+      }
+    }
+    // 말이 없는 밤: 원하는 빛은 평소 값 -1 ~ +2 중 하나(최소 2). 화면에는 범위만
+    if (n.event === 'veil') {
+      const base = n.demand;
+      const lo = Math.max(2, base - 1);
+      const hi = base + 2;
+      const rnd = A.rng(A.hashSeed(run.seedStr + ':veil:' + run.night));
+      n.veil = { lo: lo, hi: hi };
+      n.demand = lo + Math.floor(rnd() * (hi - lo + 1));
+    }
+    // 예언: 지난밤 멈춘 장 수(성공한 밤 중 가장 최근). 없으면 원하는 빛으로 어림
+    if (n.event === 'prophecy') n.foretell = A.foretell(run);
   };
+
+  A.foretell = function (run) {
+    const wins = (run.results || []).filter(function (r) { return r.s === 'win' && r.cards > 0; });
+    return wins.length ? Math.max(2, wins[wins.length - 1].cards) : Math.max(2, Math.ceil(run.n.demand / 2) + 1);
+  };
+  // 멈추기·채움 기준 빛: 말이 없는 밤은 범위의 가장 작은 값(진짜 값은 멈춘 뒤 공개)
+  A.goal = function (n) { return n.veil ? n.veil.lo : n.demand; };
+  // 속삭임: 다음 카드 방향(정방향 up / 역방향 rev). 세 번에 한 번은 반대로 말함. 속삭이는 밤이 아니면 null
+  A.whisperOf = function (run) {
+    const n = run.n;
+    if (n.event !== 'whisper' || n.status !== 'draw' || !n.lies) return null;
+    const c = n.deck[n.pos];
+    if (!c) return null;
+    const truth = c.rev && !n.nextUp ? 'rev' : 'up';
+    return n.lies[n.pos] ? (truth === 'up' ? 'rev' : 'up') : truth;
+  };
+  // 예언대로 멈추는지(예언하는 밤에 지금 멈추면 점수 절반)
+  A.foretold = function (n) { return n.event === 'prophecy' && n.foretell === n.pos; };
 
   A.guestOf = function (run, i) {
     const g = run.guests[i === undefined ? run.night : i];
@@ -115,12 +157,17 @@
 
   // 지금 셈하는 빛(심판·XXII 배수 포함)
   A.effLight = function (n) { return n.light * n.mult; };
-  A.canStop = function (run) { return run.status === 'play' && run.n.status === 'draw' && A.effLight(run.n) >= run.n.demand; };
+  A.canStop = function (run) { return run.status === 'play' && run.n.status === 'draw' && A.effLight(run.n) >= A.goal(run.n); };
   A.canDraw = function (run) { return run.status === 'play' && run.n.status === 'draw'; };
   // 넘친 빛 배수(까마귀 우는 밤 3배), 밤 점수 배수(촛불이 흔들리는 밤 2배)
   A.overK = function (n) { return n.event === 'crow' ? 3 : 2; };
   A.nightK = function (n) { return n.event === 'flicker' ? 2 : 1; };
-  A.nightScore = function (n) { const L = A.effLight(n); return (n.demand + A.overK(n) * Math.max(0, L - n.demand)) * A.nightK(n); };
+  // 예언대로 멈춘 밤(n.half)은 절반(내림)
+  A.nightScore = function (n) {
+    const L = A.effLight(n);
+    const s = (n.demand + A.overK(n) * Math.max(0, L - n.demand)) * A.nightK(n);
+    return n.half ? Math.floor(s / 2) : s;
+  };
 
   function succeed(run) {
     const n = run.n;
@@ -237,7 +284,7 @@
           n.table.forEach(function (t, i) { if (!t.gone && !t.hidden && t.v > 0 && (best < 0 || t.v > n.table[best].v)) best = i; });
           if (best >= 0) {
             n.table[best].gone = true; n.light -= n.table[best].v; ev.gone.push(best); ev.kind = 'towerHit';
-            if (A.effLight(n) < n.demand) n.met = false; // 다시 채우면 '채움' 알림이 다시 나옴
+            if (A.effLight(n) < A.goal(n)) n.met = false; // 다시 채우면 '채움' 알림이 다시 나옴
           }
           else ev.kind = 'towerMiss';
           break;
@@ -251,7 +298,7 @@
           break;
       }
     }
-    if (n.status === 'draw' && !n.met && A.effLight(n) >= n.demand) {
+    if (n.status === 'draw' && !n.met && A.effLight(n) >= A.goal(n)) {
       n.met = true; ev.met = true;
       // 별빛 엿보기: 한 판에 세 번, 밤에 처음 빛을 채우면 다음 카드 방향이 보임(여사제가 이미 보여 준 경우 제외)
       if (!n.glimpsed && !n.peek && ready(run, 'glimpse', 3)) {
@@ -298,7 +345,10 @@
         if (addOmen(run, t.kind)) return { reveals: reveals, end: 'bust', omen: last, skills: run.fired };
       }
     }
-    if (A.effLight(n) < n.demand) { bust(run, 'moon'); return { reveals: reveals, end: 'bust', omen: last, skills: run.fired }; }
+    // 말이 없는 밤: 멈춘 뒤 원하는 빛 공개. 모자라면 실패(short)
+    if (A.effLight(n) < n.demand) { bust(run, n.veil ? 'short' : 'moon'); return { reveals: reveals, end: 'bust', omen: last, skills: run.fired }; }
+    // 예언하는 밤: 손님이 말한 장 수에서 멈추면 점수 절반
+    if (A.foretold(n)) n.half = true;
     succeed(run);
     return { reveals: reveals, end: 'win', omen: last, skills: run.fired };
   };

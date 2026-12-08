@@ -109,6 +109,55 @@
     s.stop(t0 + dur + 0.02);
   };
 
+  // 속삭임: 잡음을 두 갈래 대역(말소리 울림 자리)으로 걸러 음절처럼 끊어 냄. 왼쪽 귀에서 오른쪽 귀로 옮겨 감
+  // 글자를 읽는 목소리가 아니라 숨소리 결만 냄(알아들을 수 있는 말·비명은 쓰지 않음)
+  Au.whisper = function (syll, vol, delay) {
+    if (!ready()) return;
+    const c = Au.ctx;
+    Au.knock(0.001, 1000, 1, 0.0001); // 잡음 버퍼 준비
+    const t0 = c.currentTime + (delay || 0);
+    const n = syll || 5;
+    const pan = c.createStereoPanner ? c.createStereoPanner() : null;
+    const dur = n * 0.16 + 0.2;
+    if (pan) {
+      pan.pan.setValueAtTime(-0.85, t0);
+      pan.pan.linearRampToValueAtTime(0.85, t0 + dur);
+      pan.connect(Au.sfxBus);
+    }
+    const dest = pan || Au.sfxBus;
+    [[700, 1100], [1900, 2500]].forEach(function (fr, j) {
+      const s = c.createBufferSource();
+      s.buffer = noiseBuf;
+      s.loop = true;
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 6;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      for (let i = 0; i < n; i++) {
+        const a = t0 + i * 0.16 + (i % 2 ? 0.02 : 0);
+        f.frequency.setValueAtTime(fr[(i + j) % 2] * (0.92 + ((i * 37) % 9) / 50), a);
+        g.gain.exponentialRampToValueAtTime((vol || 0.05) * (j ? 0.6 : 1), a + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, a + 0.13);
+      }
+      s.connect(f);
+      f.connect(g);
+      g.connect(dest);
+      s.start(t0, j * 0.17);
+      s.stop(t0 + dur + 0.05);
+    });
+  };
+
+  // 음악만 잠깐 줄였다 되돌림(소리 끄기 장난 연출). ms 뒤 원래 크기
+  Au.duck = function (ms) {
+    if (!Au.ctx || !Au.musicBus) return;
+    const g = Au.musicBus.gain;
+    const t = Au.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.0001, t, 0.04);
+    g.setTargetAtTime(0.5, t + ms / 1000, 0.25);
+  };
+
   // 효과음. arg: 'up'은 얻은 빛(클수록 높고 화려하게), 'thump'는 박동 순번
   Au.sfx = function (name, arg) {
     const t = Au.tone;
@@ -197,9 +246,16 @@
       case 'knock3':
         [0, 0.2, 0.4].forEach(function (d) { k(0.07, 240, 2.5, 0.55, d); t(92, 0.06, 'sine', 0.22, 60, d); });
         break;
-      // 밤의 사건 시작: 까마귀 울음 두 번 / 바람 소리
+      // 귓가 속삭임(속삭이는 밤·제4의 벽 연출)
+      case 'whisper': Au.whisper(arg || 5, 0.06); break;
+      // 손님이 거짓말을 들킴: 낮게 킥킥(짧은 음 세 번)
+      case 'giggle': [0, 0.09, 0.18].forEach(function (d, i) { t(420 - i * 30, 0.06, 'triangle', 0.035, 360 - i * 30, d); }); break;
+      // 밤의 사건 시작: 까마귀 울음 두 번 / 속삭임 / 바람 소리
       case 'event':
-        if (arg === 'crow') {
+        if (arg === 'whisper' || arg === 'veil' || arg === 'prophecy') {
+          Au.whisper(6, 0.05, 0.1);
+          t(98, 1, 'sine', 0.08, 82);
+        } else if (arg === 'crow') {
           [0.15, 0.45].forEach(function (d) { t(760, 0.2, 'sawtooth', 0.05, 470, d); k(0.14, 1700, 1.3, 0.07, d); });
           t(110, 0.9, 'sine', 0.1, 98);
         } else {
