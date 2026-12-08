@@ -1,4 +1,4 @@
-// 진행: 화면 전환, 입력, 연출 시간, 저장, 공유, 배우기, 조정 패널
+// 진행: 화면 전환, 입력, 연출 시간, 저장, 공유, 튜토리얼, 조정 패널
 (function (A) {
   'use strict';
   if (typeof document === 'undefined') return; // 단위 시험 환경
@@ -38,7 +38,9 @@
     stats: null,
     pause: null, pauseWant: false, deny: 0, lockUntil: 0, fine: false, small: false,
     event: null, scare: null, dark: null, idleT: 0, knockT: undefined,
-    fortune: null, prevScore: null
+    fortune: null, prevScore: null,
+    // 점술가 수련: 수련치·익힌 기술(저장 'prog'), 수련 화면에서 고른 기술, 기술 발동 안내, 이번 판 수련치
+    prog: A.normProg(store.get('prog', null)), trainSel: null, trainMsg: null, skillNote: null, xpGain: null
   };
   // 화면이 바뀐 직후 누름 무시(연타로 다음 화면 버튼이 눌리는 것 방지). 키보드는 해당 없음
   const LOCK_MS = 220;
@@ -103,6 +105,14 @@
     S.idleT = performance.now();
     S.fortune = null;
     S.prevScore = null;
+    S.skillNote = null;
+    S.xpGain = null;
+  }
+  // 새 판: 지금 익힌 기술로 시작. 기술이 있으면 공유문에 직업·레벨
+  function newRun(seedStr) {
+    const run = A.newRun(seedStr, S.params, S.prog.skills);
+    if (run.sk.length) run.who = A.badgeText(S.prog);
+    return run;
   }
 
   function begin(mode, seed) {
@@ -120,7 +130,7 @@
       // v0.5 이전 규칙(흉조 개수)으로 저장된 진행 중인 판은 버림
       const saved = store.get('wip.' + date, null);
       const wip = saved && saved.run && saved.run.n && Array.isArray(saved.run.n.omens) ? saved : null;
-      S.run = wip ? wip.run : A.newRun('daily:' + date, S.params);
+      S.run = wip ? wip.run : newRun('daily:' + date);
       S.startedAt = Date.now() - (wip ? wip.ms || 0 : 0);
       if (wip && S.run.n.status !== 'draw') S.banner = { t: performance.now() };
     } else if (mode === 'yesterday') {
@@ -128,12 +138,12 @@
       const prev = A.prevDate(date);
       const mine = store.get('daily.' + prev, null);
       S.label = A.yesterdayLabel(date);
-      S.run = A.newRun('daily:' + prev, S.params);
+      S.run = newRun('daily:' + prev);
       S.prevScore = mine && mine.run && typeof mine.run.score === 'number' ? mine.run.score : null;
     } else {
       S.seed = seed || Math.random().toString(36).slice(2, 8);
       S.label = A.T.practiceLabel + S.seed;
-      S.run = A.newRun('practice:' + S.seed, S.params);
+      S.run = newRun('practice:' + S.seed);
     }
     if (mode !== 'daily') S.startedAt = Date.now();
     go('play');
@@ -204,8 +214,16 @@
     const rec = {
       v: A.VERSION, mode: S.mode, seedStr: run.seedStr, date: today(), p: run.p,
       score: run.score, bonus: run.bonus, candles: run.candles, outcome: A.outcome(run), xxii: run.xxii, draws: run.draws,
-      results: run.results, ms: Date.now() - S.startedAt
+      results: run.results, ms: Date.now() - S.startedAt, sk: run.sk || []
     };
+    // 수련치: 판 점수(튜토리얼 제외)
+    const xp = A.runXp(run);
+    if (xp > 0) {
+      const g = A.gainXp(S.prog, xp);
+      S.prog = g.prog;
+      store.set('prog', S.prog);
+      S.xpGain = { xp: xp, up: g.up, lv: A.levelOf(S.prog.xp).lv };
+    }
     const log = store.get('log', []);
     log.push(rec);
     store.set('log', log.slice(-300));
@@ -282,6 +300,16 @@
     else if (!ev.end && n.pushed === 1 && ev.dom === 0 && !ev.rev) say(A.SAY.push);
   }
 
+  // 기술 발동 안내(할 일 한 줄 자리 2초). 촛농 받침은 밤 끝 알림이 대신 알림
+  function noteSkills(list, ev, now) {
+    const ids = (list || []).filter(function (id) { return id !== 'wax'; });
+    if (!ids.length) return;
+    const text = A.skillNoteText(ids[ids.length - 1], S.run, ev);
+    if (!text) return;
+    S.skillNote = { text: text, t: now };
+    setTimeout(function () { if (S.screen === 'play') sfx('peek'); }, 240);
+  }
+
   // ---------- 멈추기 ----------
   function doStop() {
     if (S.anim || S.banner || !S.run) return;
@@ -306,7 +334,7 @@
       A.FX.burst(M.x + 40, M.y + 6, A.PAL.gold, 18, { now: now, dir: -Math.PI / 2, spread: 2.6, speed: 40, gravity: 50, life: 800, w: 60, fade: A.PAL.flame });
     } else {
       if (n.reason !== 'xxii') say(A.SAY.bust, true);
-      // 덮침(흉조 겹침·XXII 역방향): 손님 얼굴이 화면 가득 다가온 뒤 촛불이 꺼짐. 배우기·동작 줄이기 설정은 제외
+      // 덮침(흉조 겹침·XXII 역방향): 손님 얼굴이 화면 가득 다가온 뒤 촛불이 꺼짐. 튜토리얼·동작 줄이기 설정은 제외
       const scare = !run.tutorial && !reduceMotion && (n.reason === 'omen' || n.reason === 'xxii');
       if (scare) {
         S.scare = { t: now };
@@ -353,6 +381,7 @@
         a.ev = A.drawCard(run);
         S.lastEv = a.ev;
         react(a.ev, now);
+        noteSkills(a.ev.skills, a.ev, now);
         // 정전 끝: 불이 들어오는 순간 찌르는 소리, 별일 없는 카드면 손님이 한마디
         if (a.dark) {
           sfx('jolt');
@@ -378,19 +407,20 @@
       if (now >= a.endT) {
         S.anim = null;
         const r = A.stopNight(run);
+        noteSkills(r.skills, null, now);
         if (r.omen !== null && r.omen !== undefined) S.omenFlash = { i: r.omen, t: now };
         endNight(now);
       }
     }
   }
 
-  // 알림 버튼: 다음 손님 / 결과 / (배우기) 진짜 손님 받기
+  // 알림 버튼: 다음 손님 / 결과 / (튜토리얼) 진짜 손님 받기
   function bannerNext() {
     if (!S.banner || performance.now() < S.banner.t) return;
     const run = S.run;
     if (run.tutorial) {
       store.set('seenTutorial', true);
-      // 버튼 문구가 '게임 시작'이므로 메뉴에서 연 배우기도 실제 게임으로 이어 줌
+      // 버튼 문구가 '게임 시작'이므로 메뉴에서 연 튜토리얼도 실제 게임으로 이어 줌
       const m = S.afterTutorial || (S.dailyDone ? 'practice' : 'daily');
       S.afterTutorial = null;
       begin(m);
@@ -399,6 +429,7 @@
     S.banner = null;
     S.scoreShown = undefined;
     if (A.nextNight(run)) {
+      noteSkills(run.fired, null, performance.now());
       S.lockUntil = performance.now() + LOCK_MS;
       S.lastEv = null;
       S.omenFlash = null;
@@ -456,7 +487,7 @@
     return { x: Math.floor((e.clientX - r.left) * A.W / r.width), y: Math.floor((e.clientY - r.top) * A.H / r.height) };
   }
 
-  // 처음 하는 사람은 배우기부터
+  // 처음 하는 사람은 튜토리얼부터
   function startFlow(mode) {
     if (!store.get('seenTutorial', false)) { S.afterTutorial = mode; begin('tutorial'); return; }
     begin(mode);
@@ -498,7 +529,7 @@
     fn();
   }
 
-  // ---------- 배우기 단계 진행 ----------
+  // ---------- 튜토리얼 단계 진행 ----------
   function tutNext(now) {
     S.tut.i = Math.min(S.tut.i + 1, A.TUTOR_STEPS.length - 1);
     S.tut.t = now;
@@ -523,7 +554,7 @@
     S.afterTutorial = null;
     begin(m);
   }
-  // 배우기 중 입력. kind: tap(빈 곳·Space) / draw / stop
+  // 튜토리얼 중 입력. kind: tap(빈 곳·Space) / draw / stop
   function tutInput(kind) {
     const st = A.tutorStep(S);
     if (S.banner) { if (kind !== 'stop') tryDraw(); return; }
@@ -575,6 +606,36 @@
   }
 
   function toTitle() { saveWip(); refreshDaily(); go('title'); }
+
+  // ---------- 점술가 수련 화면 ----------
+  function openTrain() {
+    sfx('press');
+    const can = A.SKILLS.find(function (s) { return A.canLearnSkill(S.prog, s.id); });
+    if (!A.skill(S.trainSel)) S.trainSel = (can || A.SKILLS[0]).id;
+    else if (can && A.skillState(S.prog, S.trainSel) !== 'can') S.trainSel = can.id;
+    go('train');
+  }
+  function closeTrain() { refreshDaily(); go('title'); }
+  function selectSkill(id) {
+    if (!id || id === S.trainSel) return;
+    S.trainSel = id;
+    sfx('click');
+  }
+  function learnSel() {
+    const id = S.trainSel;
+    if (!A.canLearnSkill(S.prog, id)) { sfx('deny'); return; }
+    S.prog = A.learnSkill(S.prog, id);
+    store.set('prog', S.prog);
+    sfx('bank');
+    const r = A.trainNodes().find(function (q) { return q.id === id; });
+    if (r) A.FX.burst(r.x + r.w / 2, r.y + r.h / 2, A.PAL.gold, 16, { now: performance.now(), dir: -Math.PI / 2, spread: 2.6, speed: 40, gravity: 50, life: 700, w: r.w, fade: A.PAL.flame });
+    S.trainMsg = { id: id, t: performance.now() };
+    renderDebug();
+  }
+  function tryLearn() {
+    if (A.canLearnSkill(S.prog, S.trainSel)) press('tlearn', learnSel);
+    else { sfx('deny'); S.deny = performance.now(); }
+  }
   function openStats() { sfx('press'); S.stats = loadStats(); go('stats'); }
   function closeStats() { refreshDaily(); go('title'); }
 
@@ -611,6 +672,7 @@
       if (m >= 0) press('menu' + m, MENU[m]);
       else if (A.inRect(p, A.githubRect())) { sfx('press'); armClick(A.githubRect(), openRepo); }
       else if (A.inRect(p, A.statsLinkRect())) openStats();
+      else if (A.inRect(p, A.badgeRect())) openTrain();
       else if (A.inRect(p, A.versionRect())) tapVersion();
     } else if (S.screen === 'play') {
       if (A.inRect(p, A.pauseBtnRect(S.label))) { openPause(); return; }
@@ -634,6 +696,12 @@
     } else if (S.screen === 'fortune') {
       if (A.inBtn(p, A.fortuneBtnRect())) press('fbtn', closeFortune);
       else pickFortune(A.fortuneHit(p));
+    } else if (S.screen === 'train') {
+      const B = A.trainBtnRects();
+      const id = A.trainHit(p);
+      if (A.inBtn(p, B[0])) tryLearn();
+      else if (A.inBtn(p, B[1])) press('tback', closeTrain);
+      else if (id) selectSkill(id);
     }
   }
 
@@ -650,6 +718,7 @@
       if (m >= 0) S.hot = 'menu' + m;
       else if (A.inRect(p, A.githubRect())) S.hot = 'github';
       else if (A.inRect(p, A.statsLinkRect())) S.hot = 'stats';
+      else if (A.inRect(p, A.badgeRect())) S.hot = 'badge';
     } else if (S.screen === 'play') {
       if (A.inRect(p, A.pauseBtnRect(S.label))) S.hot = 'pause';
       else if (S.tut && A.tutorStep(S).wait !== 'banner' && A.inRect(p, A.tutorSkipRect())) S.hot = 'skip';
@@ -666,6 +735,11 @@
       const c = A.fortuneHit(p);
       if (A.inBtn(p, A.fortuneBtnRect())) S.hot = 'fbtn';
       else if (c >= 0 && S.fortune && S.fortune.pick === null) S.hot = 'fc' + c;
+    } else if (S.screen === 'train') {
+      const B = A.trainBtnRects();
+      if (A.inBtn(p, B[0])) S.hot = A.canLearnSkill(S.prog, S.trainSel) ? 'tlearn' : null;
+      else if (A.inBtn(p, B[1])) S.hot = 'tback';
+      else if (A.trainHit(p)) S.hot = 'node';
     }
     canvas.style.cursor = S.hot ? 'pointer' : 'default';
   }
@@ -697,6 +771,16 @@
       if (m >= 0) press('menu' + m, MENU[m]);
       else if (e.key === 'Enter') press('menu0', MENU[0]);
       else if (e.key === 'r' || e.key === 'R') openStats();
+      else if (e.key === 't' || e.key === 'T') openTrain();
+      return;
+    }
+    // 수련: 방향키 기술 고르기, Enter·Space 익히기, Esc·Backspace 돌아가기
+    if (S.screen === 'train') {
+      const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (mv) { selectSkill(A.trainMove(S.trainSel, mv[0], mv[1])); e.preventDefault(); }
+      else if (e.key === 'Enter' || e.key === ' ') { tryLearn(); e.preventDefault(); }
+      else if (e.key === 'Escape') press('tback', closeTrain);
+      else if (e.key === 'Backspace') { press('tback', closeTrain); e.preventDefault(); }
       return;
     }
     // 오늘의 카드: 1·2·3 고르기, Space·Enter는 고르기 전이면 가운데 카드·고른 뒤면 결과, Esc 결과
@@ -738,7 +822,7 @@
     }
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { openPause(); return; }
     if (S.tut) {
-      // 배우기: Space·Enter는 '다음' 또는 지금 단계의 동작, D·S는 해당 동작
+      // 튜토리얼: Space·Enter는 '다음' 또는 지금 단계의 동작, D·S는 해당 동작
       if (e.key === ' ' || e.key === 'Enter') { tutInput(A.tutorStep(S).wait === 'stop' ? 'stop' : A.tutorStep(S).wait === 'draw' ? 'draw' : 'tap'); e.preventDefault(); return; }
       if (e.key === 'd' || e.key === 'D') { tutInput('draw'); return; }
       if (e.key === 's' || e.key === 'S' || e.key === 'Backspace') { tutInput('stop'); e.preventDefault(); return; }
@@ -843,7 +927,8 @@
       '게임당 실패한 밤 ' + avg(log, function (r) { return r.results.filter(function (x) { return x.s === 'bust'; }).length; }),
       '게임당 뒤집은 카드 ' + avg(log, function (r) { return r.draws; }),
       '평균 시간(초) ' + avg(log, function (r) { return r.ms / 1000; }),
-      '오늘의 손님 ' + loadStats().played + '회 / ' + A.streakLine(loadStats(), today())
+      '오늘의 손님 ' + loadStats().played + '회 / ' + A.streakLine(loadStats(), today()),
+      '수련 ' + A.badgeText(S.prog) + ' / 수련치 ' + S.prog.xp + ' / 기술 ' + (S.prog.skills.join(', ') || '없음')
     ].join('\n');
   }
 
@@ -859,7 +944,9 @@
       '<button data-a="apply">적용 후 새 연습</button>' +
       '<button data-a="defaults">기본값으로</button>' +
       '<button data-a="resetDaily">오늘의 손님 기록 지우기</button>' +
-      '<button data-a="resetTutorial">배우기 다시 보기</button>' +
+      '<button data-a="resetTutorial">튜토리얼 다시 보기</button>' +
+      '<button data-a="xp200">수련치 +200</button>' +
+      '<button data-a="resetProg">수련 초기화</button>' +
       '<button data-a="export">기록 내보내기(복사)</button>' +
       '<button data-a="clearLog">기록 전부 지우기</button>' +
       '<pre>' + stats() + '</pre>';
@@ -878,6 +965,8 @@
     if (a === 'defaults') { S.params = A.clampParams(A.DEFAULTS); store.set('params', S.params); }
     if (a === 'resetDaily') { store.del('daily.' + today()); store.del('wip.' + today()); refreshDaily(); go('title'); }
     if (a === 'resetTutorial') store.del('seenTutorial');
+    if (a === 'xp200') { S.prog = A.gainXp(S.prog, 200).prog; store.set('prog', S.prog); }
+    if (a === 'resetProg') { S.prog = A.normProg(null); store.del('prog'); }
     if (a === 'export') {
       const text = JSON.stringify(store.get('log', []), null, 1);
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { S.toast = { text: '기록을 복사했습니다', until: performance.now() + 1500 }; }, function () { showBox(text); });
@@ -922,6 +1011,7 @@
     else if (S.screen === 'result') A.drawResult(ctx, S, now);
     else if (S.screen === 'stats') A.drawStats(ctx, S, now);
     else if (S.screen === 'fortune') A.drawFortune(ctx, S, now);
+    else if (S.screen === 'train') A.drawTrain(ctx, S, now);
     A.FX.drawParticles(ctx, now);
     A.drawFear(ctx, S, now);
     A.drawToast(ctx, S, now);

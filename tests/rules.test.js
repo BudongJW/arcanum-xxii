@@ -442,7 +442,7 @@ test('판 진행: 일곱 밤 뒤 종료, 남은 촛불 점수, 요구 빛 증가
   assert.strictEqual(A.demandOf(P, 6), 10);
 });
 
-test('배우기 판: 정해 둔 카드 순서, 4장째에 빛을 채우고 6장째에 까마귀가 겹침', function () {
+test('튜토리얼 판: 정해 둔 카드 순서, 4장째에 빛을 채우고 6장째에 까마귀가 겹침', function () {
   const run = A.tutorialRun();
   assert.ok(run.tutorial);
   assert.strictEqual(JSON.stringify(run.n.deck.slice(0, 6).map(function (c) { return [c.id, c.rev]; })), JSON.stringify(A.TUTOR_DECK.map(function (c) { return [c.id, c.rev]; })));
@@ -462,7 +462,7 @@ test('배우기 판: 정해 둔 카드 순서, 4장째에 빛을 채우고 6장�
   assert.strictEqual(run.bonus, 0);
 });
 
-// 배우기 단계를 처음부터 따라가며 단계마다 판 상태를 넘겨줌. stopAt: 이 단계에서 멈추기(stopOk 갈래)
+// 튜토리얼 단계를 처음부터 따라가며 단계마다 판 상태를 넘겨줌. stopAt: 이 단계에서 멈추기(stopOk 갈래)
 function walkTutor(onStep, stopAt) {
   const run = A.tutorialRun();
   const S = { run: run, tut: { i: 0, t: 0 } };
@@ -480,7 +480,7 @@ function walkTutor(onStep, stopAt) {
     } else if (st.wait === 'draw') {
       assert.ok(A.tutorAllows(S, 'draw'), '뒤집기 불가 ' + S.tut.i);
       const ev = A.drawCard(run);
-      assert.ok(!ev.end, '배우기 중 밤이 끝남 ' + S.tut.i);
+      assert.ok(!ev.end, '튜토리얼 중 밤이 끝남 ' + S.tut.i);
       S.tut.i += 1;
     } else {
       assert.ok(!A.tutorAllows(S, 'draw'), '누르기 단계에서 뒤집기 허용 ' + S.tut.i);
@@ -490,7 +490,7 @@ function walkTutor(onStep, stopAt) {
   return { run: run, seen: seen };
 }
 
-test('배우기 단계: 정해 둔 카드대로 진행, 안내 숫자가 실제 판 상태와 일치', function () {
+test('튜토리얼 단계: 정해 둔 카드대로 진행, 안내 숫자가 실제 판 상태와 일치', function () {
   const texts = [];
   const w = walkTutor(function (st, S) { texts.push(A.tutorText(st, S.run)); });
   assert.strictEqual(w.seen.length, A.TUTOR_STEPS.length);
@@ -510,7 +510,7 @@ test('배우기 단계: 정해 둔 카드대로 진행, 안내 숫자가 실제 
   A.TUTOR_STEPS.slice(0, 11).forEach(function (s, i) { assert.ok(!s.stopOk && s.wait !== 'stop', '이른 멈추기 ' + i); });
 });
 
-test('배우기 단계: 빛을 채운 뒤 바로 멈추는 갈래도 마지막 안내로 이어짐', function () {
+test('튜토리얼 단계: 빛을 채운 뒤 바로 멈추는 갈래도 마지막 안내로 이어짐', function () {
   [11, 12].forEach(function (k) {
     const texts = [];
     const w = walkTutor(function (st, S) { texts.push(A.tutorText(st, S.run)); }, k);
@@ -520,7 +520,7 @@ test('배우기 단계: 빛을 채운 뒤 바로 멈추는 갈래도 마지막 �
   });
 });
 
-test('배우기가 아닌 판은 모든 동작 허용', function () {
+test('튜토리얼이 아닌 판은 모든 동작 허용', function () {
   const S = { run: A.newRun('x', P), tut: null };
   assert.ok(A.tutorAllows(S, 'draw') && A.tutorAllows(S, 'stop'));
   assert.strictEqual(A.tutorStep(S), null);
@@ -548,8 +548,8 @@ test('위험 단계: 다음 장 실패 확률이 흉조 0 < 1 < 2 < 3', function
 });
 
 // 전략별 평균 점수(밸런스 확인): 바로 멈추기 < 조금 더 뒤집기. 끝까지 버티는 판이 대부분
-function play(seed, extra, omenStop) {
-  const run = A.newRun('sim:' + seed, P);
+function play(seed, extra, omenStop, sk) {
+  const run = A.newRun('sim:' + seed, P, sk);
   while (run.status === 'play') {
     const n = run.n;
     if (n.status !== 'draw') { A.nextNight(run); continue; }
@@ -582,6 +582,177 @@ test('밸런스: 바로 멈추기 평균 60~85점, 조금 더 뒤집으면 더 �
   console.log('        평균: 바로 멈추기 ' + m0.toFixed(1) + ' / +4 더 ' + m1.toFixed(1) + ' / 생존 ' + Math.round(surv * 100 / N) + '% / XXII ' + Math.round(xxii * 100 / N) + '%');
 });
 
+// ---------- 점술가 수련(직업·기술 나무) ----------
+// 기술을 익힌 판에서 정해 둔 카드 순서로 밤 하나를 시작
+function riggedSk(cards, sk, p) {
+  const run = A.newRun('rig', p || P, sk);
+  run.n.deck = cards.map(function (c) { return { id: c[0], rev: !!c[1], alt: !!c[2], kind: c[3] || 0 }; });
+  return run;
+}
+
+test('수련 레벨: 50×L씩 필요, 최대 10레벨(누적 2,250), 레벨마다 기술 점수 1', function () {
+  eq(A.levelOf(0), { lv: 1, cur: 0, need: 50 });
+  eq(A.levelOf(49), { lv: 1, cur: 49, need: 50 });
+  eq(A.levelOf(50), { lv: 2, cur: 0, need: 100 });
+  eq(A.levelOf(149), { lv: 2, cur: 99, need: 100 });
+  eq(A.levelOf(150), { lv: 3, cur: 0, need: 150 });
+  eq(A.levelOf(2249), { lv: 9, cur: 449, need: 450 });
+  eq(A.levelOf(2250), { lv: 10, cur: 0, need: 0 });
+  eq(A.levelOf(99999), { lv: 10, cur: 0, need: 0 });
+  assert.strictEqual(A.skillPoints({ xp: 2250, skills: [] }), 9);
+  assert.strictEqual(A.SKILLS.length, 9);
+  const g = A.gainXp({ v: 1, xp: 40, skills: [] }, 120);
+  eq(g.prog, { v: 1, xp: 160, skills: [] });
+  assert.strictEqual(g.up, 2);
+  assert.strictEqual(A.runXp(A.tutorialRun()), 0);
+});
+
+test('수련 기술: 같은 갈래 앞 단계를 먼저, 점수가 있어야 익힘. 저장 기록은 정리해서 읽음', function () {
+  A.BRANCHES.forEach(function (br, i) {
+    const tiers = A.SKILLS.filter(function (s) { return s.br === i; }).map(function (s) { return s.tier; }).sort();
+    eq(tiers, [1, 2, 3]);
+  });
+  let prog = { v: 1, xp: 300, skills: [] }; // Lv.4 = 점수 3
+  const t2 = A.SKILLS.find(function (s) { return s.br === 0 && s.tier === 2; }).id;
+  const t1 = A.SKILLS.find(function (s) { return s.br === 0 && s.tier === 1; }).id;
+  assert.ok(!A.canLearnSkill(prog, t2), '앞 단계 없이 2단계');
+  prog = A.learnSkill(prog, t1);
+  assert.ok(A.canLearnSkill(prog, t2));
+  assert.strictEqual(A.learnSkill(prog, t1), prog, '같은 기술 두 번');
+  prog = A.learnSkill(prog, t2);
+  prog = A.learnSkill(prog, 'salt');
+  assert.strictEqual(A.skillPoints(prog), 0);
+  assert.ok(!A.canLearnSkill(prog, 'dread'), '점수 없음');
+  assert.strictEqual(A.skillState(prog, 'dread'), 'point');
+  assert.strictEqual(A.skillState(prog, 'fate'), 'prev');
+  assert.strictEqual(A.skillState(prog, t1), 'have');
+  // 저장 기록: 모르는 기술·앞 단계 없는 기술·레벨보다 많은 기술은 버림
+  eq(A.normProg({ xp: 300, skills: ['x', 'wick', 'ember', 'wick', 'salt', 'shoo', 'dread'] }), { v: 1, xp: 300, skills: ['ember', 'wick', 'salt'] });
+  eq(A.normProg(null), { v: 1, xp: 0, skills: [] });
+  eq(A.normProg({ xp: -5, skills: 'x' }), { v: 1, xp: 0, skills: [] });
+});
+
+test('직업: 가장 많이 익힌 갈래(같으면 나중 갈래), 없으면 수련생, 9개면 대점술사', function () {
+  assert.strictEqual(A.jobOf([]), A.JOB_NONE);
+  assert.strictEqual(A.jobOf(['ember']), '촛불지기');
+  assert.strictEqual(A.jobOf(['ember', 'dread']), '점성술사');
+  assert.strictEqual(A.jobOf(['ember', 'wick', 'dread']), '촛불지기');
+  assert.strictEqual(A.jobOf(['salt', 'shoo', 'ward', 'ember']), '부적술사');
+  assert.strictEqual(A.jobOf(A.SKILLS.map(function (s) { return s.id; })), A.JOB_ALL);
+});
+
+test('기술 효과(촛불): 남은 불씨 +3점, 새 심지는 마지막 손님 전 촛불 하나, 촛농 받침은 한 번 촛불 지킴', function () {
+  // 남은 불씨: 판 끝 보너스 = 촛불 × (10 + 3)
+  const p1 = A.clampParams({ nights: 1, candles: 3 });
+  const a = riggedSk([[3], [7]], ['ember'], p1);
+  draws(a, 2); A.stopNight(a); A.nextNight(a);
+  assert.strictEqual(a.bonus, 3 * (p1.candleBonus + A.EMBER_BONUS));
+  // 촛농 받침: 첫 실패는 촛불 유지, 두 번째부터 꺼짐
+  const b = riggedSk([[1, true, false, 0], [2, true, false, 0]], ['wax']);
+  draws(b, 2);
+  assert.strictEqual(b.n.status, 'bust');
+  assert.strictEqual(b.candles, P.candles, '촛불 유지');
+  assert.ok(b.n.kept);
+  assert.ok(A.bannerLines(b).sub === A.T.candleKept);
+  A.nextNight(b);
+  b.n.deck = [{ id: 1, rev: true, alt: false, kind: 1 }, { id: 2, rev: true, alt: false, kind: 1 }];
+  draws(b, 2);
+  assert.strictEqual(b.candles, P.candles - 1, '두 번째 실패');
+  // XXII 역방향은 지키지 못함
+  const x = riggedSk([[22, true]], ['wax']);
+  draws(x, 1);
+  assert.strictEqual(x.candles, 0);
+  // 새 심지: 마지막 손님 전에 꺼진 촛불이 있으면 하나 켬(한 번)
+  const p3 = A.clampParams({ nights: 3, candles: 2 });
+  const c = riggedSk([[1, true, false, 0], [2, true, false, 0]], ['wick'], p3);
+  draws(c, 2);
+  assert.strictEqual(c.candles, 1);
+  A.nextNight(c);
+  assert.strictEqual(c.candles, 1, '마지막 밤 전까지는 그대로');
+  c.n.status = 'win';
+  A.nextNight(c);
+  assert.strictEqual(c.night, 2);
+  assert.strictEqual(c.candles, 2, '마지막 밤 시작에 하나 켬');
+  assert.ok(c.fired.indexOf('wick') >= 0);
+});
+
+test('기술 효과(별): 불길한 예감 경고, 운명 읽기 수레바퀴, 별빛 엿보기(한 판 세 번)', function () {
+  // 불길한 예감: 멈출 수 있고 다음 장이 같은 흉조면 경고(원본 판은 그대로)
+  const a = riggedSk([[3], [7], [1, true, false, 0], [2, true, false, 0]], ['dread']);
+  let ev = A.drawCard(a);
+  ev = A.drawCard(a);
+  assert.strictEqual(a.n.warn, null, '다음 장 역방향 하나는 실패 아님');
+  ev = A.drawCard(a);
+  assert.strictEqual(a.n.warn, a.n.pos, '다음 장이 같은 흉조');
+  assert.ok(ev.skills.indexOf('dread') >= 0);
+  assert.ok(A.dreadOn(a));
+  assert.strictEqual(a.n.table.length, 3, '사본만 뒤집음');
+  A.drawCard(a);
+  assert.strictEqual(a.n.status, 'bust');
+  // 운명 읽기: 정방향 수레바퀴는 언제나 빛 +4. 역방향은 그대로 흉조
+  const b = riggedSk([[10, false, false], [10, true, false, 1]], ['fate']);
+  ev = A.drawCard(b);
+  assert.strictEqual(ev.kind, 'wheelUp');
+  assert.strictEqual(b.n.light, 4);
+  assert.ok(ev.skills.indexOf('fate') >= 0);
+  ev = A.drawCard(b);
+  assert.strictEqual(ev.omen, 1);
+  const b0 = riggedSk([[10, false, false]], []);
+  assert.strictEqual(A.drawCard(b0).kind, 'wheelDown');
+  // 별빛 엿보기: 빛을 처음 채우면 다음 장 방향, 한 판에 세 번까지
+  const p = A.clampParams({ nights: 5, demandStep: 0, events: 0 });
+  const c = A.newRun('g', p, ['glimpse']);
+  let shown = 0;
+  for (let i = 0; i < 5; i++) {
+    c.n.deck = [{ id: 3, rev: false, alt: false, kind: 0 }, { id: 7, rev: false, alt: false, kind: 0 }, { id: 1, rev: true, alt: false, kind: 1 }];
+    A.drawCard(c); A.drawCard(c);
+    if (c.n.peek === 'rev') shown += 1;
+    A.stopNight(c); A.nextNight(c);
+  }
+  assert.strictEqual(shown, 3);
+});
+
+test('기술 효과(부적): 소금 한 줌(흉조 2개에서 먼저 켜진 것), 까마귀 쫓기, 액막이 부적(겹쳐도 계속)', function () {
+  const a = riggedSk([[1, true, false, 0], [2, true, false, 1], [4, true, false, 0]], ['salt']);
+  draws(a, 2);
+  eq(a.n.omens, [1]);
+  const ev = A.drawCard(a);
+  eq(a.n.omens, [1, 0]);
+  assert.strictEqual(a.n.status, 'draw', '지운 흉조는 다시 켜져도 실패 아님');
+  assert.ok(ev.skills.indexOf('salt') < 0, '한 판에 한 번');
+  // 까마귀 쫓기: 까마귀 우는 밤도 흉조 없이 시작, 넘친 빛 3배 유지
+  const run = A.newRun('daily:2026-12-09', P, ['shoo']);
+  const crowNight = run.events.indexOf('crow');
+  assert.ok(crowNight > 0);
+  while (run.night < crowNight) { run.n.status = 'win'; A.nextNight(run); }
+  eq(run.n.omens, []);
+  assert.strictEqual(A.overK(run.n), 3);
+  assert.ok(A.eventInfo('crow', run).fx === A.T.evCrowFxShoo);
+  // 액막이 부적: 첫 겹침은 밤이 이어짐(켜진 흉조 유지), 두 번째 겹침은 실패
+  const c = riggedSk([[1, true, false, 0], [2, true, false, 0], [4, true, false, 0]], ['ward']);
+  draws(c, 2);
+  assert.strictEqual(c.n.status, 'draw');
+  eq(c.n.omens, [0]);
+  A.drawCard(c);
+  assert.strictEqual(c.n.status, 'bust');
+});
+
+test('기술 균형: 기술마다 평균 점수가 오르고, 9개 모두 익혀도 +60% 미만', function () {
+  const N = 300;
+  const mean = function (sk) { let s = 0; for (let i = 0; i < N; i++) s += play(i, 2, 2, sk).score; return s / N; };
+  const base = mean([]);
+  A.SKILLS.forEach(function (s) { assert.ok(mean([s.id]) >= base, s.id); });
+  const all = mean(A.SKILLS.map(function (s) { return s.id; }));
+  assert.ok(all > base * 1.2 && all < base * 1.6, '전부 ' + all.toFixed(1) + ' / ' + base.toFixed(1));
+  console.log('        기술 없음 ' + base.toFixed(1) + ' / 9개 모두 ' + all.toFixed(1));
+});
+
+test('공유문: 기술을 익힌 판은 직업·레벨 줄', function () {
+  const run = play(3, 0, 9);
+  run.who = '점성술사 Lv.4';
+  assert.ok(A.shareText(run, 'x').split('\n').indexOf('점성술사 Lv.4') > 2);
+});
+
 test('공유문: 카드 이름·번호 없이 밤별 기호·점수·칭호', function () {
   const run = play(3, 0, 9);
   const t = A.shareText(run, A.dailyLabel('2026-12-07'));
@@ -610,7 +781,7 @@ test('어제의 손님: 전날 날짜·회차, 월·해 경계', function () {
   assert.strictEqual(A.yesterdayLabel('2027-01-01'), '어제의 손님 #31');
   // 진행 코드: 어제 날짜의 오늘의 손님 씨앗, 기록·진행 저장은 오늘의 손님에서만
   const src = require('fs').readFileSync(require('path').join(ROOT, 'src/js/60_main.js'), 'utf8');
-  assert.ok(/A\.newRun\('daily:' \+ prev, S\.params\)/.test(src), '어제 씨앗');
+  assert.ok(/newRun\('daily:' \+ prev\)/.test(src), '어제 씨앗');
   assert.ok(/if \(S\.mode !== 'daily' \|\| !S\.run \|\| S\.run\.status !== 'play'\) return;/.test(src), '진행 저장은 오늘의 손님만');
   assert.ok(/if \(S\.mode === 'daily'\) \{\s*store\.set\('daily\.'/.test(src), '기록은 오늘의 손님만');
 });
@@ -733,6 +904,12 @@ function inside(r, W, H, m) { assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= W &
 function within(r, o, m) { assert.ok(r.x >= o.x && r.y >= o.y && r.x + r.w <= o.x + o.w && r.y + r.h <= o.y + o.h, m + ' ' + JSON.stringify(r)); }
 function overlap(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
 function tw(t, f) { return A.textWidth(t, f || 'body'); }
+// 제목 화면 수련 표시 글자 칸(가장 긴 경우: 직업 이름 + 'Lv.10' + 별 7px + '!' 표 10px)
+function badgeBox() {
+  const B = A.LAYOUT.badge;
+  const w = Math.max.apply(null, A.BRANCHES.map(function (b) { return b.job; }).concat([A.JOB_NONE, A.JOB_ALL]).map(function (j) { return tw(j + ' Lv.10'); }));
+  return { x: B.tx, y: B.ty, w: 7 + w + 10, h: 12 };
+}
 function textBox(t, x, y, align, f) { const w = tw(t, f); return { x: align === 'center' ? Math.floor(x - w / 2) : align === 'right' ? x - w : x, y: y, w: w, h: 12 }; }
 
 // 표시될 수 있는 모든 카드 설명(정방향·역방향·운 결과)
@@ -829,10 +1006,10 @@ function allCaptions(p) {
     [P, A.clampParams({ kinds: 2 })].forEach(function (p) {
       allCaptions(p).forEach(function (t) { assert.ok(A.wrap(t, L.caption.w - 8, 'body').length <= L.caption.lines, t); });
     });
-    // 배우기 안내: 단계마다 실제 값으로 채운 글이 상자 줄 수 안, 상자는 버튼·카드 더미·카드 줄·손님 칸과 겹치지 않음
+    // 튜토리얼 안내: 단계마다 실제 값으로 채운 글이 상자 줄 수 안, 상자는 버튼·카드 더미·카드 줄·손님 칸과 겹치지 않음
     walkTutor(function (st, S) {
       const lines = A.tutorLines(st, S.run);
-      assert.ok(lines.length <= L.coach.lines, '배우기 ' + lines.length + '줄: ' + A.tutorText(st, S.run));
+      assert.ok(lines.length <= L.coach.lines, '튜토리얼 ' + lines.length + '줄: ' + A.tutorText(st, S.run));
       A.tutorTargets(st, S).forEach(function (r) { inside(r, A.W, A.H, '비출 곳'); assert.ok(!overlap(r, L.coach), '비출 곳·안내 상자 겹침 ' + st.at); });
     });
     const CB = L.coach;
@@ -841,7 +1018,7 @@ function allCaptions(p) {
     [L.btnDraw, L.btnStop, L.deck, L.row, L.guest, { x: L.meter.x, y: L.meter.y, w: L.meter.w, h: 12 }].forEach(function (r) { assert.ok(!overlap(CB, r), '안내 상자 겹침 ' + JSON.stringify(r)); });
     const sk = A.tutorSkipRect();
     within(sk, CB, '건너뛰기');
-    assert.ok(CB.x + 9 + tw(A.T.tutorialLabel, 'bold') + tw('16/16') + 4 <= sk.x, '배우기 제목·건너뛰기 겹침');
+    assert.ok(CB.x + 9 + tw(A.T.tutorialLabel, 'bold') + tw('16/16') + 4 <= sk.x, '튜토리얼 제목·건너뛰기 겹침');
     assert.ok(tw(A.T.tutorNext) <= CB.w - 10, '계속 안내');
     assert.ok(L.caption.h >= L.caption.lines * 12 + 1, '설명 칸 높이');
     // 안내 한 줄
@@ -927,9 +1104,17 @@ function allCaptions(p) {
     const verW = tw(A.VERSION + ' · ' + A.T.stage);
     const cntW = tw(A.T.nextGuest + ' 00:00:00');
     const rows = [
-      { x: F.vx, y: F.vy, w: verW, h: 12 },
-      { x: Math.floor(W / 2 - cntW / 2), y: L.title.countY, w: cntW, h: 12 }
+      textBox(A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, F.vAlign),
+      { x: Math.floor(W / 2 - cntW / 2), y: L.title.countY, w: cntW, h: 12 },
+      badgeBox()
     ];
+    assert.ok(verW > 0);
+    // 수련 표시: 글자가 누름 칸 가로 안, 누름 칸은 메뉴·링크·버전 칸과 겹치지 않음
+    const bb = badgeBox();
+    const br = A.badgeRect();
+    inside(br, W, H, '수련 표시 칸');
+    assert.ok(bb.x >= br.x && bb.x + bb.w <= br.x + br.w, '수련 표시 글자 폭');
+    menus.concat([A.githubRect(), A.statsLinkRect(), A.soundRect('title'), A.versionRect()]).forEach(function (r) { assert.ok(!overlap(br, r), '수련 표시 칸 겹침 ' + JSON.stringify(r)); });
     rows.forEach(function (r, i) {
       inside(r, W, H, '아랫줄 ' + i);
       rows.forEach(function (q, j) { if (j > i) assert.ok(!overlap(r, q), '아랫줄 겹침 ' + i + ',' + j); });
@@ -1114,14 +1299,19 @@ const PHONE_SCALE = { land: 5 / 3, port: 2 };
       assert.ok(r.x + r.w <= nextX, '메뉴 버튼·머리줄 겹침 ' + lab);
     });
     // 작은 화면 안내(가로 제목 아랫줄 왼쪽, 버전 자리)와 남은 시간(오른쪽)이 겹치지 않음
+    // 작은 화면 아랫줄: 왼쪽 수련 표시, 오늘 마친 날은 안내 가운데·남은 시간 오른쪽, 마치기 전은 안내 오른쪽
     if (L.smallHint) {
       const F = L.foot;
-      const hb = textBox(A.T.bigger, F.vx, F.vy, 'left');
+      const bb = badgeBox();
       const cb = textBox(A.T.nextGuest + ' 00:00:00', F.dx, F.dy, F.dAlign);
-      inside(hb, A.W, A.H, '작은 화면 안내');
-      inside(cb, A.W, A.H, '남은 시간(오른쪽)');
-      assert.ok(!overlap(hb, cb), '작은 화면 안내·남은 시간 겹침');
-      A.menuRects().forEach(function (m) { assert.ok(!overlap(hb, m) && !overlap(cb, m), '아랫줄·메뉴 겹침'); });
+      [[textBox(A.T.bigger, F.hx, F.vy, 'center'), cb], [textBox(A.T.bigger, F.vx, F.vy, F.vAlign)]].forEach(function (set) {
+        const all = [bb].concat(set);
+        all.forEach(function (r, i) {
+          inside(r, A.W, A.H, '작은 화면 아랫줄 ' + i);
+          all.forEach(function (q, j) { if (j > i) assert.ok(!overlap(r, q), '작은 화면 아랫줄 겹침 ' + i + ',' + j); });
+          A.menuRects().forEach(function (m) { assert.ok(!overlap(r, m), '아랫줄·메뉴 겹침'); });
+        });
+      });
     }
   });
 });
@@ -1175,6 +1365,92 @@ test('음악: 악보 음 이름 해석·음역, 곡 4개', function () {
   D.GHOST.forEach(function (n) { range(n, 72, 96, '오르골'); });
   assert.throws(function () { M.midi('H2'); });
   ['title', 'reading', 'win', 'lose'].forEach(function (k) { assert.ok(M.SONGS[k], k); });
+});
+
+['land', 'port'].forEach(function (o) {
+  test('수련 화면(' + o + '): 기술 칸·이름·버튼·정보 글자가 창 안, 서로 겹치지 않음', function () {
+    A.setOrientation(o);
+    const L = A.LAYOUT;
+    const T = L.train;
+    inside(T.panel, A.W, A.H, '수련 창');
+    const nodes = A.trainNodes();
+    const names = nodes.map(function (r) { return textBox(A.skill(r.id).name, r.x + r.w / 2, r.y + r.h + T.nameGap, 'center'); });
+    const heads = A.BRANCHES.map(function (br, i) { return textBox(br.job, T.cols[i], T.head, 'center'); });
+    const btns = A.trainBtnRects();
+    const boxes = nodes.map(function (r) { return { x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }; }).concat(names, heads, btns);
+    boxes.forEach(function (r, i) {
+      within(r, T.panel, '수련 칸 ' + i);
+      boxes.forEach(function (q, j) { if (j > i) assert.ok(!overlap(r, q), '수련 칸 겹침 ' + i + ',' + j + ' ' + JSON.stringify(r) + JSON.stringify(q)); });
+    });
+    // 이름은 열 간격 안
+    const step = T.cols[1] - T.cols[0];
+    A.SKILLS.forEach(function (s) { assert.ok(tw(s.name) <= step - 4, s.name); });
+    // 정보 글자: 제목·직업·레벨·수련치·점수·기술 이름·효과·상태가 정보 칸 폭 안, 효과는 줄 수 안
+    const info = [A.T.trainTitle, A.T.xp + ' 449/450', A.T.points + ' 9', A.T.stHave, A.T.stCan, A.T.stPrev, A.T.stPoint, A.T.maxLv, A.T.learnedToast];
+    info.forEach(function (t) { assert.ok(tw(t, t === A.T.trainTitle ? 'bold' : 'body') <= T.iw, t); });
+    A.BRANCHES.map(function (b) { return b.job; }).concat([A.JOB_NONE, A.JOB_ALL]).forEach(function (j) { assert.ok(tw(j, 'bold') + 4 + tw('Lv.10', 'bold') <= T.iw, j); });
+    A.SKILLS.forEach(function (s) {
+      assert.ok(tw(s.name, 'bold') <= T.iw, s.name);
+      const lines = A.skillFxLines(s, T.iw);
+      assert.ok(lines.length <= T.fxLines, s.fx);
+      assert.ok(lines.every(function (l) { return Array.from(l.replace(/ /g, '')).length >= 3; }), '한두 글자만 남는 줄 ' + s.fx);
+    });
+    assert.ok(T.fx + T.fxLines * 12 <= T.state, '효과·상태 겹침');
+    assert.ok(T.state + 12 <= btns[0].y, '상태·버튼 겹침');
+    // 정보 칸(가로: 왼쪽 열)은 나무와 겹치지 않음
+    if (o === 'land') nodes.concat(names, heads).forEach(function (r) { assert.ok(r.x >= T.ix + T.iw + 4, '정보·나무 겹침'); });
+    else nodes.concat(names).forEach(function (r) { assert.ok(r.y >= T.pts + 14 && r.y + r.h <= T.rule, '정보·나무 겹침(세로)'); });
+    [A.T.learnBtn, A.T.back].forEach(function (t, i) { assert.ok(tw(t, 'bold') <= btns[i].w - 6, t); });
+    // 방향키: 좌우 갈래 순환, 위아래 단계(끝에서 멈춤)
+    const first = A.SKILLS.find(function (s) { return s.br === 0 && s.tier === 1; }).id;
+    assert.strictEqual(A.skill(A.trainMove(first, -1, 0)).br, A.BRANCHES.length - 1);
+    assert.strictEqual(A.trainMove(first, 0, -1), first);
+    assert.strictEqual(A.skill(A.trainMove(first, 0, 1)).tier, 2);
+    assert.strictEqual(A.trainHit({ x: nodes[4].x + 5, y: nodes[4].y + 5 }), nodes[4].id);
+    assert.strictEqual(A.trainHit({ x: 0, y: 0 }), null);
+  });
+  test('기술 안내(' + o + '): 할 일 한 줄 폭 안, 결과 창 수련치 줄 포함 4줄 이하', function () {
+    A.setOrientation(o);
+    const L = A.LAYOUT;
+    const run = A.newRun('n', P);
+    run.n.salted = 2;
+    ['wick', 'dread', 'fate', 'glimpse', 'salt', 'ward'].forEach(function (id) {
+      const t = A.skillNoteText(id, run, null);
+      assert.ok(t && tw(t) <= L.hint.w, id + ' ' + t);
+    });
+    [A.T.candleKept].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 8, t); });
+    assert.ok(A.wrap(A.eventCaption('crow', { sk: ['shoo'] }), L.caption.w - 8, 'body').length <= L.caption.lines, '까마귀 쫓기 설명');
+    assert.ok(tw(A.T.evCrowFxShoo) <= L.banner.w - 8, '까마귀 쫓기 안내 창');
+    const xpLine = A.resultMore({ bonus: 60, xxii: 'rev' }, { mode: 'daily', stats: A.emptyStats(), xpGain: { xp: 999, up: 1, lv: 10 } });
+    assert.strictEqual(xpLine.length, 4, '수련치 줄이 다음 손님까지 줄을 대신함');
+    assert.ok(xpLine[3][0].indexOf(A.T.xp) === 0);
+    assert.ok(tw(xpLine[3][0]) <= L.result.w - 6, xpLine[3][0]);
+    assert.strictEqual(A.resultMore({ bonus: 0, xxii: null }, { mode: 'practice', xpGain: { xp: 50, up: 0, lv: 2 } }).length, 1);
+  });
+});
+
+test('키아트 점술가 움직임: 자리가 그림 안, 숨쉬기·눈 돌리기 1px, 동작 줄이기면 멈춤', function () {
+  const K = A.ART.keyFx;
+  const S = A.ART.s.keyart;
+  assert.ok(K && A.ART.s.keyart_seer, '움직임 자리·숨쉬기 층');
+  const inArt = function (x, y) { return x >= 0 && y >= 0 && x < S[2] && y < S[3]; };
+  K.rim.forEach(function (q) { assert.ok(inArt(q[0], q[1]) && A.PAL[q[2]] && (q[3] === 0 || q[3] === 1), JSON.stringify(q)); });
+  assert.ok(K.rim.filter(function (q) { return q[3] === 0; }).length > 10 && K.rim.filter(function (q) { return q[3] === 1; }).length > 10, '양쪽 테두리 빛');
+  assert.strictEqual(K.eyes.length, 2);
+  K.eyes.concat(K.stars, K.ring, K.finger).forEach(function (p) { assert.ok(inArt(p[0], p[1]), JSON.stringify(p)); });
+  const L = A.ART.s.keyart_seer;
+  assert.ok(K.seer[0] + L[2] <= S[2] && K.seer[1] + L[3] <= S[3], '숨쉬기 층이 키아트 안');
+  // 숨쉬기·눈 돌리기는 1px, 한 주기 안에서 모두 일어남
+  const poses = [];
+  for (let t = 0; t < 27000; t += 50) poses.push(A.FX.keyPose(t));
+  assert.ok(poses.some(function (p) { return p.b === -1; }) && poses.some(function (p) { return p.b === 0; }));
+  assert.ok(poses.every(function (p) { return Math.abs(p.gx) + Math.abs(p.gy) <= 1 && (p.b === 0 || p.b === -1); }));
+  assert.ok(poses.some(function (p) { return p.gy === 1; }) && poses.some(function (p) { return p.gx === -1; }) && poses.some(function (p) { return p.gx === 1; }));
+  // 촛불 흔들림 글자는 l·m·n·o·q만
+  assert.ok(/^[lmnoq]+$/.test(A.FX.RIM_FLICK));
+  A.FX.reduce = true;
+  for (let t = 0; t < 27000; t += 250) { const p = A.FX.keyPose(t); assert.ok(p.b === 0 && p.gx === 0 && p.gy === 0, '동작 줄이기'); }
+  A.FX.reduce = false;
 });
 
 console.log('\n결과: 통과 ' + pass + ' / 실패 ' + fail);

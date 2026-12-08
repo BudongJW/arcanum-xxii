@@ -215,11 +215,15 @@ def write_art(named):
     data = buf.getvalue()
     tips, eyes = key_art_marks(images["keyart"]) if "keyart" in images else ([], [])
     art = {"src": "data:image/png;base64," + base64.b64encode(data).decode(), "s": rects, "keyFlames": tips, "keyEyes": eyes}
+    # 점술가 움직임 자리(tools/seer_paint.py 출력). 없으면 움직임 없이 원래 깜박임만
+    fx_path = ART_DIR / "keyart_fx.json"
+    if fx_path.exists():
+        art["keyFx"] = json.loads(fx_path.read_text(encoding="utf-8"))
     GEN_ART.write_text(
         "// 자동 생성 파일(tools/build.py). 직접 고치지 말 것.\n"
         "globalThis.A22 = globalThis.A22 || {};\n"
         "globalThis.A22.ART = " + json.dumps(art, separators=(",", ":")) + ";\n", encoding="utf-8")
-    report = [f"  그림: {len(images)}장, 아틀라스 {atlas.width}×{atlas.height}, PNG {len(data):,}B, 키아트 불꽃 {len(tips)}곳·눈 {len(eyes)}점"]
+    report = [f"  그림: {len(images)}장, 아틀라스 {atlas.width}×{atlas.height}, PNG {len(data):,}B, 키아트 불꽃 {len(tips)}곳·눈 {len(eyes)}점, 점술가 움직임 {'있음' if 'keyFx' in art else '없음'}"]
     return report, errors
 
 

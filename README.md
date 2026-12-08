@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/hero.png" alt="ARCANUM XXII key art: a hooded fortune teller behind three tarot cards, surrounded by candles" width="100%">
+<img src="docs/media/hero.png" alt="ARCANUM XXII key art: a hooded fortune teller with candle-lit hood edges, a gold pendant and rings, behind three tarot cards, surrounded by candles" width="100%">
 
 # ARCANUM XXII · The Twenty-Third Card
 
@@ -9,13 +9,13 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v1.0-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.0">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20269%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 269 KB">
+<img src="https://img.shields.io/badge/version-v1.1-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.1">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20312%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 312 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-60%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="60 tests passing">
+<img src="https://img.shields.io/badge/tests-73%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="73 tests passing">
 
 <br><br>
 
@@ -82,9 +82,9 @@ The hint line, the caption and the music all change on these nights, so you alwa
 
 Ten cards bend the rules — the Fool forces the next card upright, the High Priestess peeks at it, Death wipes the table, the Tower knocks down your best card, the Moon hides its result until you stop, Judgement doubles the night's light, the World ends the night at once. The caption under the table explains every card the moment it lands.
 
-**First time?** A guided one-guest lesson ("배우기") runs before your first real night. Sixteen short steps, one idea each: the screen dims, the part being explained stays lit inside a blinking frame, and a coach box types out what it does. Every number is read from the live table ("stop now for 8 — wish 4 + extra 2×2"). Only the move being taught works; tap anywhere else and the frame flashes red. Tap to finish the text, tap again to move on, or hit "건너뛰기" to skip.
+**First time?** A guided one-guest tutorial ("튜토리얼") runs before your first real night. Sixteen short steps, one idea each: the screen dims, the part being explained stays lit inside a blinking frame, and a coach box types out what it does. Every number is read from the live table ("stop now for 8 — wish 4 + extra 2×2"). Only the move being taught works; tap anywhere else and the frame flashes red. Tap to finish the text, tap again to move on, or hit "건너뛰기" to skip.
 
-<img src="docs/media/shot_tutorial.png" alt="Lesson step 6: the screen is dimmed except the reversed card and the omen slots, each in a gold frame; the reversed card carries a crow mark, the crow slot is lit, and the coach box explains that a reversed card lights an omen instead of giving light" width="100%">
+<img src="docs/media/shot_tutorial.png" alt="Tutorial step 6: the screen is dimmed except the reversed card and the omen slots, each in a gold frame; the reversed card carries a crow mark, the crow slot is lit, and the coach box explains that a reversed card lights an omen instead of giving light" width="100%">
 
 </td>
 <td width="50%" valign="top">
@@ -144,8 +144,10 @@ The interface is in Korean; every action also has a key.
 | Records | "기록", top right of the title screen | <kbd>R</kbd> (back: <kbd>Esc</kbd>) |
 | Copy result · Again · Title | Result window buttons | <kbd>C</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> |
 | Sound on / off | Speaker icon, top right, or the pause window | <kbd>M</kbd> |
+| Reader training | Rank badge on the title screen ("점성술사 Lv.4") | <kbd>T</kbd> |
+| Pick · learn · back (training) | Skill slot · "익히기" · "돌아가기" | Arrow keys · <kbd>Enter</kbd> / <kbd>Space</kbd> · <kbd>Esc</kbd> / <kbd>Backspace</kbd> |
 
-The title menu has four buttons: Today's Guest (with a green check once done), Yesterday's Guest, Practice and Lesson. The pause window repeats the three rules, says whether leaving is safe (Today's Guest progress is saved; practice and Yesterday's Guest are not), and offers Resume, Sound and Quit. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
+The title menu has four buttons: Today's Guest (with a green check once done), Yesterday's Guest, Practice and Tutorial (튜토리얼). A rank badge sits in the corner and blinks "!" when a skill point is waiting. The pause window repeats the three rules, says whether leaving is safe (Today's Guest progress is saved; practice and Yesterday's Guest are not), and offers Resume, Sound and Quit. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
 
 ---
 
@@ -204,7 +206,7 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **Thumb-sized taps.** Big buttons take taps 2–3 logical pixels beyond their drawing, and the icons sit in larger cells. On a phone held upright the main buttons take a 48 px-tall tap; held sideways every target is at least 24 px (WCAG 2.2 minimum). Copy and GitHub fire when the finger lifts, which is when touch browsers grant clipboard and pop-up access.
 - **No accidental double taps.** Taps are ignored for 0.22 s after a screen or night changes, and pressing "멈추기" too early shakes the button and flashes the reason ("빛 N 더 필요").
 - **Small-frame hint.** Inside the contest site's 16:9 frame a phone shows the game at 1×; the title screen then suggests the site's full-screen mode. The game adds no full-screen button of its own.
-- **Three scares, kept kid-safe.** A lunge when an omen repeats or XXII turns reversed (the guest's face grows to fill the screen in 0.72 s), one blackout per run (the screen goes dark as a card lands and two red eyes open), and a triple knock if you sit on two lit omens for five seconds. No blood, no screams, no white flashes; the lesson never scares.
+- **Three scares, kept kid-safe.** A lunge when an omen repeats or XXII turns reversed (the guest's face grows to fill the screen in 0.72 s), one blackout per run (the screen goes dark as a card lands and two red eyes open), and a triple knock if you sit on two lit omens for five seconds. No blood, no screams, no white flashes; the tutorial never scares.
 - **Today's card stays fair.** The three candidates come from the date, score and number of flips, not from the deck, so sharing your card reveals nothing about the day's card order. The 23 notes are everyday encouragements drawn from each card's upright meaning; none of them warns or predicts harm.
 - **Readable text.** Every line of information is at least 4.5:1 against the background (WCAG AA), and a test fails the build if one slips; disabled labels are at least 3:1. Modal windows dim the table with a 75% dither.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake, typewriter effect and the lunge, and shortens the pre-flip pause.
@@ -213,8 +215,34 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 
 </details>
 
+### Reader training
+
 <div align="center">
-<img src="docs/media/shot_title.png" alt="Title screen with four menu buttons (Today's Guest, Yesterday's Guest, Practice, Lesson), GitHub link, records link and sound toggle" width="62%">
+<img src="docs/media/shot_train.png" alt="Training screen: rank 점성술사 Lv.4 with an XP bar and one skill point on the left, and a three-by-three grid of skills on the right, with the star branch learned down to its second tier and its third skill selected" width="62%">
+</div>
+
+Every run's score is added to your reader XP (the tutorial excluded). Level L needs 50 × L XP to reach the next, up to Lv.10, and each level gives one skill point. Nine skills sit in three branches of three tiers; learn a branch top to bottom. Your title is the branch you have learned most of — 촛불지기 (candle keeper), 점성술사 (astrologer) or 부적술사 (talisman maker) — or 수련생 (apprentice) with none and 대점술사 (grand reader) with all nine. Skills start with your next run and apply in every mode.
+
+| Branch | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| Candle | +3 per candle left at the end | Relights one candle before the last guest | Once per run, a failed night keeps its candle (not XXII) |
+| Star | When you could stop and the next card would fail the night, the deck trembles | The upright Wheel of Fortune always gives +4 | Three times per run, meeting the wish shows the next card's direction |
+| Talisman | Once per run, with two omens lit, the older one is cleared | Crow nights start with no omen (extra ×3 stays) | Once per run, a repeated omen does not end the night |
+
+When a skill fires, the bottom line says so in gold for two seconds; the deck's tremble comes with a red warning line. XP is a record, not a currency: nothing is spent, bought or lost. With all nine skills the simulated average rises from 95 to 140 points (+47%), and the share text gains your rank (`점성술사 Lv.4`) so friends comparing a daily score can see it.
+
+### The fortune teller, repainted
+
+<div align="center">
+<img src="docs/media/keyart_compare.png" alt="The key art's fortune teller before (left) and after (right) the repaint, at 3×: the right one has warm rim light along the lower hood edges, folds in the hood, gold trim around the face opening and a gold pendant" width="62%">
+</div>
+
+The title screen's fortune teller was repainted after a round of pixel-art references (Slynyrd's light, idle and wind posts, Derek Yu's selective outlines, Valve's flicker strings, uplighting in film, Inscryption's dealer). Light now comes from below and from the candles: a broken one-pixel warm rim on the hood edges that face a flame (brighter on the left, where four candles stand), cool specks on the top edge, folds, gold trim around the face, a pendant and rings, and fingertip shadows. The face stays a starry void.
+
+Nine small motions run on top: a one-pixel breath every 2.8 s, a glance toward the cards and to each side with a blink, rim light that follows a 10 Hz flicker string, twinkling stars in the hood, a pulsing eye core, two motes circling inside the crystal ball, a pendant and rings that catch the light, a lifted finger and a curl of candle smoke. Reduced motion keeps only the breath and gaze. The original key art is kept in `assets/art_src/`; `tools/seer_paint.py` rebuilds the repaint, the breathing layer and the motion points from it.
+
+<div align="center">
+<img src="docs/media/shot_title.png" alt="Title screen with four menu buttons (Today's Guest, Yesterday's Guest, Practice, Tutorial), the rank badge 점성술사 Lv.4 with a blinking !, GitHub link, records link and sound toggle" width="62%">
 &nbsp;
 <img src="docs/media/shot_port_title.png" alt="Portrait title screen" width="17%">
 &nbsp;
@@ -282,6 +310,8 @@ Opening `dist/index.html` directly from disk also works (progress is simply not 
 ```mermaid
 flowchart LR
     subgraph SRC["Sources"]
+        SEER{{"tools/seer_paint.py"}}
+        ORIG["assets/art_src<br/>original key art"]
         ART["assets/art<br/>key art · 16 px icons · sprites.pix"]
         FNT["assets/fonts/galmuri<br/>Galmuri11 Condensed · Bold"]
         JS["src/js/*.js"]
@@ -289,7 +319,8 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~269 KB"]]
+    OUT[["dist/index.html<br/>one file · ~312 KB"]]
+    ORIG --> SEER --> ART
     ART --> BUILD
     FNT --> BUILD
     JS --> BUILD
@@ -300,15 +331,15 @@ flowchart LR
 | Module | Role |
 |---|---|
 | `00_core.js` | Palette, seeded RNG, Korean-time dates, today's and yesterday's guest numbers |
-| `10_data.js` | 22 Major Arcana + XXII, 23 today's-card notes, guests and their lines, UI strings, ranks, the lesson's fixed deck and 16 steps |
-| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night, event multipliers), night events and the blackout spot, candles, today's-card candidates, share text |
+| `10_data.js` | 22 Major Arcana + XXII, 23 today's-card notes, guests and their lines, UI strings, ranks, the tutorial's fixed deck and 16 steps, the nine training skills |
+| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night, event multipliers), night events and the blackout spot, candles, skill effects, XP levels and reader titles, today's-card candidates, share text |
 | `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
 | `30_font.js` | Bitmap font rendering and line wrapping |
 | `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices and scares included) |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
-| `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles |
-| `50_view.js` | Layouts and drawing for every screen (records, pause and today's card included), tap padding, night-end tally, event notice, lunge and blackout, lesson spotlight and coach box |
-| `60_main.js` | Screens, input (pause, tap lock, release-time actions), Yesterday's Guest, picking and saving today's card, lesson step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, storage, sharing, tuning panel |
+| `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles, the title fortune teller's motions |
+| `50_view.js` | Layouts and drawing for every screen (records, pause, today's card and training included), rank badge, tap padding, night-end tally, event notice, lunge and blackout, skill notes, tutorial spotlight and coach box |
+| `60_main.js` | Screens, input (pause, tap lock, release-time actions), Yesterday's Guest, picking and saving today's card, training and XP, tutorial step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -316,15 +347,17 @@ flowchart LR
 ```text
 arcanum22/
 ├── assets/
-│   ├── art/              key art, icons, text-grid sprites, sources
+│   ├── art/              key art (repainted), breathing layer, motion points, icons, text-grid sprites, sources
+│   ├── art_src/          original key art, input to seer_paint.py
 │   └── fonts/galmuri/    Galmuri11 Condensed + Bold, OFL license
 ├── docs/media/           README images, gameplay GIF, soundtrack preview
 ├── dist/index.html       the game — one file
 ├── src/
 │   ├── shell.html        page shell, CSS frame and transitions
 │   └── js/               game modules (concatenated in order)
-├── tests/rules.test.js   rules, balance, layout and music tests
+├── tests/rules.test.js   rules, balance, layout, music, training and motion tests
 ├── tools/build.py        atlas builder, linter, bundler
+├── tools/seer_paint.py   key-art fortune teller repaint and motion points
 ├── GAME_STYLE.md         style rules (Korean)
 ├── ART_DIRECTION.md      art direction and next art tasks (Korean)
 └── MUSIC.md              music research, arrangement, mix levels (Korean)
@@ -362,13 +395,14 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] Portrait layout
 - [x] Art pass 1 — key art title, card emblems, candle light pool, ritual circle, reaction particles
 - [x] Sound pass 1 — adaptive jazz-horror soundtrack, tactile buttons, sound toggle
-- [x] v0.4 rework — push-your-luck rules, guided lesson with spotlight, tension effects, all 23 emblems
+- [x] v0.4 rework — push-your-luck rules, guided tutorial with spotlight, tension effects, all 23 emblems
 - [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
-- [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new lesson steps, rebalanced ranks
+- [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new tutorial steps, rebalanced ranks
 - [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
 - [x] v0.8 easier to handle — a pause window with the rules, sound and a quit button; plainer on-screen Korean; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
 - [x] v0.9 tension and readability — two night events (crow: omen lit from the start, extra ×3; flicker: ×2 or nothing), three kid-safe scares (lunge, blackout, knock), information text raised to WCAG AA contrast with a test to keep it there, ranks retuned to 70 / 100 / 130 / 175
 - [x] v1.0 coming back — Yesterday's Guest replays yesterday's daily deck without touching records, and finishing Today's Guest lets you pick today's card (a one-line, just-for-fun note added to the share text); four-button title menu
+- [x] v1.1 reader training — run scores become XP, ten levels, nine skills in three branches and a reader title; the menu's lesson renamed Tutorial; the title fortune teller repainted from pixel-art references with nine idle motions
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

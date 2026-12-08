@@ -70,15 +70,19 @@
     return { night: idx[Math.floor(rnd() * idx.length)], draw: 2 + Math.floor(rnd() * 3) };
   };
 
-  A.newRun = function (seedStr, p) {
+  // skills: 판을 시작할 때 익힌 기술(점술가 수련). 판 중에 새로 익힌 기술은 다음 판부터
+  A.newRun = function (seedStr, p, skills) {
     const run = { seedStr: seedStr, p: p, night: -1, candles: p.candles, score: 0, bonus: 0, results: [], guests: A.guestOrder(seedStr, p), n: null, status: 'play', xxii: null, draws: 0 };
+    run.sk = (skills || []).filter(function (id) { return !!A.skill(id); });
+    run.used = {};
+    run.fired = [];
     run.events = A.nightEvents(seedStr, p);
     run.dark = A.darkSpot(seedStr, p, run.events);
     A.startNight(run);
     return run;
   };
 
-  // 배우기 판: 밤 1번, 손님 요구 4, 정해 둔 카드 6장 뒤에 일반 덱
+  // 튜토리얼 판: 밤 1번, 손님 요구 4, 정해 둔 카드 6장 뒤에 일반 덱
   A.tutorialRun = function () {
     const p = A.clampParams({ nights: 1, candles: 1, kinds: 3, revPct: 22, demand0: 4, demandStep: 0, events: 0 });
     const run = A.newRun('tutorial', p);
@@ -97,9 +101,9 @@
       idx: run.night, demand: A.demandOf(run.p, run.night), deck: A.makeDeck(run.seedStr, run.night, run.p), pos: 0,
       // omens: 켜진 흉조 그림(나온 순서), omen: 그 개수, dup: 두 번째로 나와 실패를 부른 그림
       table: [], light: 0, omens: [], omen: 0, dup: null, mult: 1, nextUp: false, peek: null, met: false, pushed: 0,
-      status: 'draw', score: 0, reason: null, event: (run.events && run.events[run.night]) || null
+      status: 'draw', score: 0, reason: null, event: (run.events && run.events[run.night]) || null, warn: null, glimpsed: false
     };
-    if (run.n.event === 'crow') { run.n.omens = [A.CROW_OMEN]; run.n.omen = 1; }
+    if (run.n.event === 'crow' && !has(run, 'shoo')) { run.n.omens = [A.CROW_OMEN]; run.n.omen = 1; }
   };
 
   A.guestOf = function (run, i) {
@@ -129,22 +133,46 @@
   // 실패한 밤 점수: 원하는 빛의 절반(내림). XXII 역방향·촛불이 흔들리는 밤은 0점
   A.bustScore = function (n, reason) { return reason === 'xxii' || n.event === 'flicker' ? 0 : Math.floor(n.demand / 2); };
 
+  // 기술 보유·발동 기록. fired: 이번 동작(뒤집기·멈추기·다음 밤)에서 발동한 기술(화면 안내용)
+  function has(run, id) { return !!run.sk && run.sk.indexOf(id) >= 0; }
+  function ready(run, id, times) { return has(run, id) && ((run.used && run.used[id]) || 0) < (times || 1); }
+  function fire(run, id) {
+    run.used = run.used || {};
+    run.fired = run.fired || [];
+    run.used[id] = (run.used[id] || 0) + 1;
+    run.fired.push(id);
+  }
+  A.hasSkill = has;
+
   function bust(run, reason) {
     const n = run.n;
     n.status = 'bust';
     n.reason = reason;
     n.score = A.bustScore(n, reason);
     run.score += n.score;
-    run.candles = reason === 'xxii' ? 0 : run.candles - 1;
+    // 촛농 받침: 한 판에 한 번, 실패해도 촛불이 꺼지지 않음(XXII 역방향 제외)
+    if (reason !== 'xxii' && ready(run, 'wax')) { fire(run, 'wax'); n.kept = true; }
+    else run.candles = reason === 'xxii' ? 0 : run.candles - 1;
     run.results.push({ s: 'bust', reason: reason, score: n.score, cards: n.pos, pushed: n.pushed });
   }
 
   // 흉조 그림 하나 추가. 이미 켜진 그림이면 실패하고 true
+  function clearOmen(n, kind) {
+    n.omens = n.omens.filter(function (k) { return k !== kind; });
+    n.omen = n.omens.length;
+    n.table.forEach(function (t) { if (t.ok === kind) t.ok = null; });
+  }
   function addOmen(run, kind) {
     const n = run.n;
-    if (n.omens.indexOf(kind) >= 0) { n.dup = kind; bust(run, 'omen'); return true; }
+    if (n.omens.indexOf(kind) >= 0) {
+      // 액막이 부적: 한 판에 한 번, 같은 흉조가 겹쳐도 밤이 이어짐(켜진 흉조는 그대로)
+      if (ready(run, 'ward')) { fire(run, 'ward'); n.warded = kind; return false; }
+      n.dup = kind; bust(run, 'omen'); return true;
+    }
     n.omens.push(kind);
     n.omen = n.omens.length;
+    // 소금 한 줌: 한 판에 한 번, 흉조가 위험 수(그림 종류 - 1)에 이르면 먼저 켜진 흉조를 끔
+    if (n.omens.length >= Math.max(1, run.p.kinds - 1) && ready(run, 'salt')) { const k = n.omens[0]; fire(run, 'salt'); clearOmen(n, k); n.salted = k; }
     return false;
   }
 
@@ -155,7 +183,9 @@
   A.drawCard = function (run) {
     if (!A.canDraw(run)) throw new Error('뒤집을 수 없는 상태');
     const n = run.n;
-    if (n.pos >= n.deck.length) { bust(run, 'empty'); return { kind: 'empty', end: 'bust' }; }
+    run.fired = [];
+    n.warn = null;
+    if (n.pos >= n.deck.length) { bust(run, 'empty'); return { kind: 'empty', end: 'bust', skills: run.fired }; }
     if (n.met) n.pushed += 1;
     const c = n.deck[n.pos++];
     run.draws += 1;
@@ -164,7 +194,9 @@
     n.peek = null;
     const C = A.card(c.id);
     // e.ok: 이 카드가 켠 흉조 그림(없으면 null). ev.omen: 이번 장에서 켜지거나 겹친 그림
-    const e = { id: c.id, rev: rev, v: 0, hidden: false, gone: false, alt: c.alt, kind: c.kind, ok: null };
+    // 운명 읽기: 정방향 수레바퀴는 언제나 좋은 쪽(빛 4)
+    const fate = !rev && !c.alt && C.k === 'wheel' && has(run, 'fate');
+    const e = { id: c.id, rev: rev, v: 0, hidden: false, gone: false, alt: c.alt || fate, kind: c.kind, ok: null, fate: fate };
     const ev = { id: c.id, rev: rev, kind: rev ? 'rev' : C.k, dl: 0, dom: 0, end: null, gone: [], omen: null };
     const omen = function () { e.ok = c.kind; ev.omen = c.kind; return addOmen(run, c.kind); };
     const L0 = A.effLight(n);
@@ -191,7 +223,7 @@
           if (n.omens.length) { const k = n.omens.pop(); n.omen = n.omens.length; n.table.forEach(function (t) { if (t.ok === k) t.ok = null; }); ev.cleared = k; }
           break;
         case 'wheel':
-          if (c.alt) { e.v = 4; n.light += 4; ev.kind = 'wheelUp'; }
+          if (e.alt) { e.v = 4; n.light += 4; ev.kind = 'wheelUp'; if (fate) fire(run, 'fate'); }
           else { ev.kind = 'wheelDown'; omen(); }
           break;
         case 'death':
@@ -219,17 +251,38 @@
           break;
       }
     }
-    if (n.status === 'draw' && !n.met && A.effLight(n) >= n.demand) { n.met = true; ev.met = true; }
+    if (n.status === 'draw' && !n.met && A.effLight(n) >= n.demand) {
+      n.met = true; ev.met = true;
+      // 별빛 엿보기: 한 판에 세 번, 밤에 처음 빛을 채우면 다음 카드 방향이 보임(여사제가 이미 보여 준 경우 제외)
+      if (!n.glimpsed && !n.peek && ready(run, 'glimpse', 3)) {
+        n.glimpsed = true;
+        const nx = n.deck[n.pos];
+        if (nx) { n.peek = nx.rev && !n.nextUp ? 'rev' : 'up'; fire(run, 'glimpse'); }
+      }
+    }
+    // 불길한 예감: 멈출 수 있을 때 다음 카드가 실패를 부르면 미리 알림(판 사본으로 한 장 뒤집어 봄)
+    if (!run.sim && n.status === 'draw' && A.canStop(run) && has(run, 'dread') && A.nextBusts(run)) { fire(run, 'dread'); n.warn = n.pos; }
+    if (n.salted !== undefined && run.fired.indexOf('salt') >= 0) ev.cleared = n.salted;
+    if (run.fired.indexOf('ward') >= 0) ev.warded = n.warded;
     ev.dl = A.effLight(n) - L0;
     ev.dom = n.omen - O0;
     ev.end = n.status === 'draw' ? null : n.status;
+    ev.skills = run.fired;
     return ev;
+  };
+
+  // 다음 한 장이 이번 밤을 실패로 끝내는지(판 사본에서 확인, 원본은 그대로)
+  A.nextBusts = function (run) {
+    const copy = JSON.parse(JSON.stringify(run));
+    copy.sim = true;
+    return A.drawCard(copy).end === 'bust';
   };
 
   // 멈추기: 달(뒷면)을 차례로 공개한 뒤 성공·실패 판정
   A.stopNight = function (run) {
     if (!A.canStop(run)) throw new Error('아직 멈출 수 없음');
     const n = run.n;
+    run.fired = [];
     const reveals = [];
     let last = null; // 마지막으로 켜진 흉조 그림(화면 깜박임용)
     for (let i = 0; i < n.table.length; i++) {
@@ -242,25 +295,83 @@
         reveals.push({ i: i, good: false, omen: t.kind });
         t.ok = t.kind;
         last = t.kind;
-        if (addOmen(run, t.kind)) return { reveals: reveals, end: 'bust', omen: last };
+        if (addOmen(run, t.kind)) return { reveals: reveals, end: 'bust', omen: last, skills: run.fired };
       }
     }
-    if (A.effLight(n) < n.demand) { bust(run, 'moon'); return { reveals: reveals, end: 'bust', omen: last }; }
+    if (A.effLight(n) < n.demand) { bust(run, 'moon'); return { reveals: reveals, end: 'bust', omen: last, skills: run.fired }; }
     succeed(run);
-    return { reveals: reveals, end: 'win', omen: last };
+    return { reveals: reveals, end: 'win', omen: last, skills: run.fired };
   };
 
   // 밤이 끝난 뒤 다음 밤으로. 촛불이 없거나 마지막 밤이면 판 종료
   A.nextNight = function (run) {
     if (run.n.status === 'draw') throw new Error('밤이 끝나지 않음');
+    run.fired = [];
     if (run.candles <= 0 || run.night >= run.p.nights - 1) {
       run.status = 'done';
-      run.bonus = run.tutorial ? 0 : run.candles * run.p.candleBonus;
+      // 남은 불씨: 남은 촛불 하나당 3점 더
+      run.bonus = run.tutorial ? 0 : run.candles * (run.p.candleBonus + (has(run, 'ember') ? A.EMBER_BONUS : 0));
       run.score += run.bonus;
       return false;
     }
+    // 새 심지: 마지막 손님 전에 꺼진 촛불 하나를 다시 켬(한 판에 한 번)
+    if (run.night + 1 === run.p.nights - 1 && run.candles < run.p.candles && ready(run, 'wick')) { run.candles += 1; fire(run, 'wick'); }
     A.startNight(run);
     return true;
+  };
+
+  // ---------- 점술가 수련(직업·기술 나무) ----------
+  // 수련치: 판 점수(튜토리얼 제외). 레벨 L → L+1에 50×L 필요, 최대 10레벨(누적 2,250). 레벨이 오를 때마다 기술 점수 1
+  A.EMBER_BONUS = 3;
+  A.MAX_LV = 10;
+  A.XP_STEP = 50;
+  A.levelOf = function (xp) {
+    let lv = 1;
+    let left = Math.max(0, Math.floor(xp || 0));
+    while (lv < A.MAX_LV && left >= A.XP_STEP * lv) { left -= A.XP_STEP * lv; lv += 1; }
+    return { lv: lv, cur: lv < A.MAX_LV ? left : 0, need: lv < A.MAX_LV ? A.XP_STEP * lv : 0 };
+  };
+  A.runXp = function (run) { return run.tutorial ? 0 : Math.max(0, run.score); };
+
+  // 저장된 수련 기록 정리: 모르는 기술·앞 단계 없는 기술·레벨보다 많은 기술은 버림
+  A.normProg = function (raw) {
+    const xp = raw && Number.isFinite(Number(raw.xp)) ? Math.max(0, Math.floor(Number(raw.xp))) : 0;
+    const cap = A.levelOf(xp).lv - 1;
+    const out = { v: 1, xp: xp, skills: [] };
+    ((raw && Array.isArray(raw.skills)) ? raw.skills : []).forEach(function (id) {
+      if (out.skills.length < cap && A.canLearnSkill(out, id, true)) out.skills.push(id);
+    });
+    return out;
+  };
+  A.skillPoints = function (prog) { return A.levelOf(prog.xp).lv - 1 - prog.skills.length; };
+  // 익힐 수 있는지: 점수 1 이상(free면 점수 무시), 아직 안 익힘, 같은 갈래 앞 단계를 익힘
+  A.canLearnSkill = function (prog, id, free) {
+    const s = A.skill(id);
+    if (!s || prog.skills.indexOf(id) >= 0) return false;
+    if (!free && A.skillPoints(prog) < 1) return false;
+    if (s.tier === 1) return true;
+    return A.SKILLS.some(function (q) { return q.br === s.br && q.tier === s.tier - 1 && prog.skills.indexOf(q.id) >= 0; });
+  };
+  A.learnSkill = function (prog, id) {
+    if (!A.canLearnSkill(prog, id)) return prog;
+    return { v: 1, xp: prog.xp, skills: prog.skills.concat([id]) };
+  };
+  // 직업: 가장 많이 익힌 갈래(같으면 나중에 익힌 기술의 갈래). 하나도 없으면 수련생, 9개 모두면 대점술사
+  A.jobOf = function (skills) {
+    if (!skills.length) return A.JOB_NONE;
+    if (skills.length >= A.SKILLS.length) return A.JOB_ALL;
+    const cnt = A.BRANCHES.map(function () { return 0; });
+    const last = A.BRANCHES.map(function () { return -1; });
+    skills.forEach(function (id, i) { const s = A.skill(id); if (s) { cnt[s.br] += 1; last[s.br] = i; } });
+    let best = 0;
+    for (let i = 1; i < cnt.length; i++) if (cnt[i] > cnt[best] || (cnt[i] === cnt[best] && last[i] > last[best])) best = i;
+    return A.BRANCHES[best].job;
+  };
+  // 수련치를 더한 결과: 새 기록, 오른 레벨 수
+  A.gainXp = function (prog, xp) {
+    const before = A.levelOf(prog.xp).lv;
+    const next = { v: 1, xp: prog.xp + Math.max(0, Math.floor(xp)), skills: prog.skills.slice() };
+    return { prog: next, up: A.levelOf(next.xp).lv - before };
   };
 
   // 판 결과 분류: survived(끝까지 버팀) / fell(촛불 소진) / swallowed(XXII 역방향)
@@ -289,6 +400,7 @@
       marks.join('')
     ];
     if (run.xxii) lines.push(A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed));
+    if (run.who) lines.push(run.who); // 기술을 익힌 판: 직업·레벨(점수 비교 참고)
     if (card !== null && card !== undefined && A.card(card)) lines.push(A.T.fortuneTitle + ': ' + A.fortuneLine(card));
     if (A.GAME_URL) lines.push(A.GAME_URL);
     return lines.join('\n');

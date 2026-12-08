@@ -280,9 +280,41 @@
     e.y1 = Math.max(e.y1, p[1]);
   });
 
+  // ---------- 키아트 점술가 움직임(tools/seer_paint.py가 정한 자리) ----------
+  // 원칙: 타이머를 따로 둬서 기계적으로 맞물리지 않게. 동작 줄이기 설정이면 숨쉬기·눈 돌리기·연기 없음
+  const KFX = ART.keyFx || null;
+  FX.BREATH_MS = 2800;   // 숨 한 번: 1.3초 쉼 → 0.9초 동안 두건·머리 1px 올라감 → 내려옴(손·탁자는 그대로)
+  FX.GLANCE_MS = 9000;   // 눈 돌리기 간격: 카드 쪽(아래) → 왼쪽 → 오른쪽 차례, 1.4초씩
+  // 촛불 빛 흔들림(0.1초 한 글자): l 어둡게, m 그대로, n·o 조금 밝게, q 밝게. 오른쪽은 11글자 늦게(양쪽이 따로 흔들림)
+  FX.RIM_FLICK = 'mmnmmlmmommnmlmmonqnmmlm';
+  const ORBIT = [[4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -3], [0, -4], [3, -3]];
+  const SMOKE = [[0, -1], [0, -2], [1, -3], [1, -4], [0, -5], [-1, -6], [-1, -7], [0, -8], [1, -9], [1, -10]];
+  const DIM = { gold: 'flame', flame: 'rust', rust: 'plum', plum: 'line' };
+  const BRIGHT = { flame: 'gold', gold: 'cream', rust: 'flame', plum: 'plum' };
+  // 지금 자세: b 숨쉬기(0 또는 -1), gx·gy 눈 돌리기, blink 눈 감음
+  FX.keyPose = function (now) {
+    if (!KFX || FX.reduce) return { b: 0, gx: 0, gy: 0, blink: (now % 4700) < 130 };
+    const t = now % FX.BREATH_MS;
+    const g = now % FX.GLANCE_MS;
+    const dir = [[0, 1], [-1, 0], [1, 0]][Math.floor(now / FX.GLANCE_MS) % 3];
+    const look = g >= 6000 && g < 7400;
+    return {
+      b: t >= 1300 && t < 2200 ? -1 : 0,
+      gx: look ? dir[0] : 0,
+      gy: look ? dir[1] : 0,
+      // 평소 4.7초·11.3초마다, 눈을 돌리기 시작할 때 한 번
+      blink: (now % 4700) < 130 || ((now + 2100) % 11300) < 110 || (g >= 6000 && g < 6110)
+    };
+  };
+
   FX.keyArt = function (ctx, now, crop, dx, dy) {
     FX.spritePart(ctx, 'keyart', crop.sx, crop.sy, crop.w, crop.h, dx, dy);
     const inCrop = function (x, y) { return x >= crop.sx && x < crop.sx + crop.w && y >= crop.sy && y < crop.sy + crop.h; };
+    const px = function (x, y, col) {
+      if (!inCrop(x, y)) return;
+      ctx.fillStyle = P[col] || col;
+      ctx.fillRect(x - crop.sx + dx, y - crop.sy + dy, 1, 1);
+    };
     (ART.keyFlames || []).forEach(function (f, i) {
       if (!inCrop(f[0], f[1] - 1)) return;
       const x = f[0] - crop.sx + dx;
@@ -292,13 +324,93 @@
       else if (st === 2) { ctx.fillStyle = P.flame; ctx.fillRect(x, y - 1, 1, 1); }
       else if (st === 3) { ctx.fillStyle = P.flame; ctx.fillRect(x + (i % 2 ? 1 : -1), y - 1, 1, 1); }
     });
-    const blink = (now % 4700) < 130 || ((now + 2100) % 11300) < 110;
-    if (blink) {
-      eyes.forEach(function (e) {
-        if (!inCrop(e.x, e.y0)) return;
-        ctx.fillStyle = e.bg;
-        ctx.fillRect(e.x - 1 - crop.sx + dx, e.y0 - crop.sy + dy, 3, e.y1 - e.y0 + 1);
+    if (!KFX) {
+      if (FX.keyPose(now).blink) {
+        eyes.forEach(function (e) {
+          if (!inCrop(e.x, e.y0)) return;
+          ctx.fillStyle = e.bg;
+          ctx.fillRect(e.x - 1 - crop.sx + dx, e.y0 - crop.sy + dy, 3, e.y1 - e.y0 + 1);
+        });
+      }
+      return;
+    }
+    const pose = FX.keyPose(now);
+    const b = pose.b;
+    // 숨쉬기: 두건·머리 층을 1px 위에 덧그림(두건이 아래로 넓어지는 모양이라 가장자리가 드러나지 않음)
+    if (b) {
+      const r = ART.s.keyart_seer;
+      if (r) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(dx, dy, crop.w, crop.h);
+        ctx.clip();
+        FX.sprite(ctx, 'keyart_seer', KFX.seer[0] - crop.sx + dx, KFX.seer[1] + b - crop.sy + dy);
+        ctx.restore();
+      }
+    }
+    // 테두리 빛: 촛불 흔들림을 따라 어둡게·밝게
+    if (!FX.reduce) {
+      [0, 1].forEach(function (side) {
+        const ch = FX.RIM_FLICK[(Math.floor(now / 100) + side * 11) % FX.RIM_FLICK.length];
+        if (ch === 'm') return;
+        KFX.rim.forEach(function (q) {
+          if (q[3] !== side) return;
+          let col = null;
+          if (ch === 'l') col = DIM[q[2]];
+          else if (ch === 'q') col = BRIGHT[q[2]];
+          else if (q[1] >= 84 && q[1] <= 92) col = BRIGHT[q[2]];
+          if (col && col !== q[2]) px(q[0], q[1] + b, col);
+        });
       });
+    }
+    // 얼굴 속 별: 저마다 다른 때에 반짝(밝게) 또는 잠깐 꺼짐
+    KFX.stars.forEach(function (s, i) {
+      const t = (now + i * 1700) % 5200;
+      if (FX.reduce) return;
+      if (t < 260) px(s[0], s[1] + b, 'bone');
+      else if (t >= 2600 && t < 2900) px(s[0], s[1] + b, 'void');
+      else if (b) px(s[0], s[1] + b, s[2]);
+    });
+    // 눈: 숨쉬기·눈 돌리기만큼 옮겨 그림. 가운데는 3.2초마다 0.6초 금색으로 약하게 맥박
+    KFX.eyes.forEach(function (e) {
+      const ox = pose.gx;
+      const oy = pose.gy + b;
+      if (ox || oy || pose.blink) {
+        for (let k = -1; k <= 1; k++) { px(e[0] + k, e[1], 'void'); px(e[0], e[1] + k, 'void'); }
+      }
+      if (pose.blink) { px(e[0] - 1 + ox, e[1] + oy, 'wine'); px(e[0] + ox, e[1] + oy, 'wine'); px(e[0] + 1 + ox, e[1] + oy, 'wine'); return; }
+      const core = !FX.reduce && (now % 3200) < 600 ? 'gold' : 'cream';
+      px(e[0] + ox, e[1] - 1 + oy, 'flame');
+      px(e[0] + ox, e[1] + 1 + oy, 'flame');
+      px(e[0] - 1 + ox, e[1] + oy, 'gold');
+      px(e[0] + 1 + ox, e[1] + oy, 'gold');
+      px(e[0] + ox, e[1] + oy, core);
+    });
+    if (FX.reduce) return;
+    // 수정 구슬: 안쪽에서 빛 두 점이 천천히 돎(0.18초 한 칸), 목걸이 가운데도 함께 밝아짐
+    if (KFX.ball) {
+      const k = Math.floor(now / 180) % ORBIT.length;
+      [k, (k + ORBIT.length - 1) % ORBIT.length].forEach(function (j, n) { px(KFX.ball.cx + ORBIT[j][0], KFX.ball.cy + ORBIT[j][1], n ? 'slate' : 'mist'); });
+    }
+    if (KFX.pendant) px(KFX.pendant[0], KFX.pendant[1], (now % 4000) < 2000 ? 'mist' : 'slate');
+    // 반지: 6.3초마다 두 번 반짝
+    KFX.ring.forEach(function (r, i) {
+      const t = (now + i * 2900) % 6300;
+      if (t < 100 || (t >= 160 && t < 260)) px(r[0], r[1], 'cream');
+    });
+    // 손가락 하나: 7.7초마다 0.35초 들어 올림(끝 한 칸을 탁자 색으로)
+    KFX.finger.forEach(function (f) { if (now % 7700 < 350) px(f[0], f[1], f[2]); });
+    // 촛불 연기: 5.6초마다 한 가닥이 위로 올라가며 끊어짐(7장 × 0.14초)
+    if (KFX.smoke) {
+      const t = now % 5600;
+      if (t < 980) {
+        const f = Math.floor(t / 140);
+        for (let j = 0; j < 4; j++) {
+          const p = SMOKE[f + j];
+          if (!p || (f >= 4 && j === 1)) continue;
+          px(KFX.smoke.x + p[0], KFX.smoke.y + p[1], j === 3 || f >= 5 ? 'line' : 'dusk');
+        }
+      }
     }
   };
 })(globalThis.A22);

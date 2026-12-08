@@ -35,10 +35,12 @@
       motes: { x: 106, y: 20, w: 210, h: 90 },
       banner: { x: 106, y: 30, w: 210, h: 72, btn: { x: 166, y: 80, w: 90, h: 16 } },
       title: { art: { sx: 0, sy: 0, w: 320, h: 180, x: 0, y: 0 }, panel: { x: 4, y: 146, w: 312, h: 34 }, motes: { x: 96, y: 40, w: 128, h: 70 }, countY: 165 },
-      // 메뉴 4개: 오늘의 손님(마치면 확인 표시) / 어제의 손님 / 연습하기 / 배우기
-      menu: { xs: [9, 103, 189, 259], ys: [149, 149, 149, 149], ws: [88, 80, 64, 52], h: 16 },
-      foot: { vx: 10, vy: 165, dx: 310, dy: 165, dAlign: 'right' },
-      version: { x: 4, y: 165, w: 60, h: 14 },
+      // 메뉴 4개: 오늘의 손님(마치면 확인 표시) / 어제의 손님 / 연습하기 / 튜토리얼
+      menu: { xs: [9, 99, 181, 249], ys: [149, 149, 149, 149], ws: [84, 76, 62, 62], h: 16 },
+      // 아랫줄: 왼쪽 수련 표시(직업·레벨), 가운데 남은 시간, 오른쪽 버전
+      foot: { vx: 312, vy: 165, vAlign: 'right', dx: 312, dy: 165, dAlign: 'right', hx: 160 },
+      version: { x: 246, y: 166, w: 70, h: 14 },
+      badge: { x: 4, y: 166, w: 90, h: 14, tx: 8, ty: 165 },
       github: { x: 0, y: 0, w: 56, h: 16 },
       statsLink: { x: 256, y: 0, w: 45, h: 16 },
       soundTitle: { x: 301, y: 0, w: 19, h: 16 },
@@ -50,7 +52,13 @@
       // 일시 정지 창: 규칙 3줄, 안내, 버튼 3개 가로, (마우스 환경) 버튼 아래 키 안내
       pause: { x: 44, y: 26, w: 232, h: 124, title: 6, rules: 24, line: 64, note: 68, keys: 106, btn: { xs: [50, 126, 202], ys: [112, 112, 112], w: 68, h: 16 } },
       // 오늘의 카드: 2배 크기 카드 3장 나란히, 고른 뒤 이름·문구 한 줄. y는 화면 기준
-      fortune: { panel: { x: 40, y: 6, w: 240, h: 170 }, title: 12, sub: 27, cards: { x: 52, y: 42, step: 74 }, name: null, line: 136, btn: { x: 124, y: 154, w: 72, h: 16 } }
+      fortune: { panel: { x: 40, y: 6, w: 240, h: 170 }, title: 12, sub: 27, cards: { x: 52, y: 42, step: 74 }, name: null, line: 136, btn: { x: 124, y: 154, w: 72, h: 16 } },
+      // 점술가 수련: 왼쪽 정보(직업·레벨·수련치·고른 기술), 오른쪽 기술 나무(갈래 3열 × 단계 3행)
+      train: {
+        panel: { x: 4, y: 4, w: 312, h: 172 }, ix: 12, iw: 126, title: 9, job: 27, bar: 45, xp: 51, pts: 64, rule: 81, name: 85, fx: 101, fxLines: 3, state: 139,
+        cols: [162, 220, 278], head: 9, nodes: [27, 70, 113], node: 22, nameGap: 3,
+        learn: { x: 12, y: 156, w: 60, h: 16 }, back: { x: 248, y: 156, w: 60, h: 16 }
+      }
     },
     port: {
       W: 180, H: 320,
@@ -81,8 +89,9 @@
       banner: { x: 4, y: 110, w: 172, h: 72, btn: { x: 45, y: 160, w: 90, h: 18 } },
       title: { art: { sx: 70, sy: 0, w: 180, h: 150, x: 0, y: 14 }, panel: null, motes: { x: 40, y: 50, w: 100, h: 70 }, countY: 262 },
       menu: { xs: [30, 30, 30, 30], ys: [168, 192, 216, 240], ws: [120, 120, 120, 120], h: 18 },
-      foot: { vx: 12, vy: 282, dx: 12, dy: 296, dAlign: 'left' },
+      foot: { vx: 12, vy: 282, vAlign: 'left', dx: 12, dy: 296, dAlign: 'left', hx: null },
       version: { x: 6, y: 278, w: 110, h: 18 },
+      badge: { x: 0, y: 0, w: 112, h: 16, tx: 4, ty: 1 },
       github: { x: 118, y: 276, w: 60, h: 22 },
       statsLink: { x: 116, y: 0, w: 45, h: 16 },
       soundTitle: { x: 161, y: 0, w: 19, h: 15 },
@@ -92,7 +101,12 @@
       statsScr: { title: 8, num: 28, lab: 42, cols: 2, rowGap: 34, line: 94, dist: 101, rowH: 14, nameX: 80, barX: 84, barW: 54, empty: 176, back: { x: 30, y: 244, w: 120, h: 18 } },
       pause: { x: 8, y: 66, w: 164, h: 186, title: 8, rules: 26, line: 66, note: 70, keys: 168, btn: { xs: [30, 30, 30], ys: [164, 188, 212], w: 120, h: 18 } },
       // 오늘의 카드: 카드 3장을 겹쳐 펼침(오른쪽이 위), 고른 뒤 이름 줄 + 문구 최대 2줄
-      fortune: { panel: { x: 6, y: 44, w: 168, h: 228 }, title: 52, sub: 68, cards: { x: 10, y: 86, step: 46 }, name: 180, line: 196, btn: { x: 30, y: 234, w: 120, h: 18 } }
+      fortune: { panel: { x: 6, y: 44, w: 168, h: 228 }, title: 52, sub: 68, cards: { x: 10, y: 86, step: 46 }, name: 180, line: 196, btn: { x: 30, y: 234, w: 120, h: 18 } },
+      train: {
+        panel: { x: 4, y: 6, w: 172, h: 308 }, ix: 12, iw: 156, title: 12, job: 30, bar: 48, xp: 54, pts: 54, rule: 214, name: 218, fx: 234, fxLines: 2, state: 260,
+        cols: [34, 90, 146], head: 72, nodes: [88, 131, 174], node: 22, nameGap: 3,
+        learn: { x: 12, y: 284, w: 74, h: 18 }, back: { x: 94, y: 284, w: 74, h: 18 }
+      }
     }
   };
 
@@ -116,6 +130,7 @@
   A.githubRect = function () { return Object.assign({}, L.github); };
   A.statsLinkRect = function () { return Object.assign({}, L.statsLink); };
   A.statsBackRect = function () { return Object.assign({}, L.statsScr.back); };
+  A.badgeRect = function () { return { x: L.badge.x, y: L.badge.y, w: L.badge.w, h: L.badge.h }; };
   A.soundRect = function (screen) { return Object.assign({}, screen === 'play' ? L.soundPlay : L.soundTitle); };
   A.deckRect = function () { return Object.assign({}, L.deck); };
   A.bannerBtnRect = function () { return Object.assign({}, L.banner.btn); };
@@ -140,6 +155,8 @@
     if (key === 'banner' || key === 'event') return A.bannerBtnRect();
     if (key === 'back') return A.statsBackRect();
     if (key === 'fbtn') return A.fortuneBtnRect();
+    if (key === 'tlearn') return Object.assign({}, L.train.learn);
+    if (key === 'tback') return Object.assign({}, L.train.back);
     if (/^pause\d$/.test(key)) return A.pauseRects()[Number(key[5])];
     return null;
   };
@@ -434,7 +451,9 @@
       if (lit) eyes.forEach(function (e) { fill(ctx, R.x + (e[0] - R.zx - j) * 2, R.y + (e[1] - R.zy) * 2, 2, 2, flare ? P.cream : P.red); });
     } else {
       FX.keyArt(ctx, now, { sx: R.sx, sy: R.sy, w: R.w, h: R.h }, R.x, R.y);
-      if (n.omen >= 1) eyes.forEach(function (e) { fill(ctx, R.x + e[0] - R.sx, R.y + e[1] - R.sy, 1, 1, P.red); });
+      // 붉은 눈: 키아트 숨쉬기·눈 돌리기만큼 같이 옮김
+      const pose = FX.keyPose(now);
+      if (n.omen >= 1) eyes.forEach(function (e) { fill(ctx, R.x + e[0] + pose.gx - R.sx, R.y + e[1] + pose.b + pose.gy - R.sy, 1, 1, P.red); });
     }
     if (n.status === 'win') FX.dither(ctx, R.x, R.y, R.w, R.h, P.void, 50, Math.floor(now / 200) % 2);
     if (n.status === 'bust' && !FX.reduce && now - (S.nightEndT || 0) < 400 && Math.floor(now / 70) % 2 === 0) FX.dither(ctx, R.x, R.y, R.w, R.h, P.red, 25);
@@ -532,6 +551,10 @@
     for (let k = layers - 1; k >= 1; k--) box(ctx, { x: D.x + k, y: D.y + k, w: D.w, h: D.h }, P.deep, P.rust);
     const can = A.canDraw(S.run) && !S.anim && A.tutorAllows(S, 'draw');
     const lifted = can && S.hot === 'deck';
+    // 불길한 예감: 카드 더미가 붉게 떨림(1.2초마다 0.3초 좌우 1px), 붉은 테두리
+    const dread = A.dreadOn(S.run) && !S.anim;
+    const shake = dread && !FX.reduce && now % 1200 < 300 ? (Math.floor(now / 60) % 2 ? 1 : -1) : 0;
+    if (shake) { ctx.save(); ctx.translate(shake, 0); }
     // 남은 장 수: 맨 위 카드 왼쪽 위 작은 패(빛 막대와 떨어지게 카드 안에 표시)
     if (left > 0) {
       card(ctx, D, 0, { back: true, lifted: lifted }, now);
@@ -542,6 +565,8 @@
       FX.dashRect(ctx, D, P.line, 0);
       FX.num(ctx, 0, D.x + D.w / 2, D.y + D.h / 2 - 2, P.dusk);
     }
+    if (dread) outline(ctx, { x: D.x - 1, y: D.y - 1, w: D.w + 2, h: D.h + 2 }, Math.floor(now / 200) % 2 ? P.red : P.wine);
+    if (shake) ctx.restore();
     if (n.peek && n.status === 'draw') {
       const up = n.peek === 'up';
       const r = { x: D.x, y: D.y + D.h - 13, w: D.w, h: 13 };
@@ -635,7 +660,7 @@
 
   // 마지막으로 뒤집은 카드 설명(역방향이면 흉조)
   A.captionText = function (run, ev) {
-    if (!ev || ev.id === undefined) return run.n && run.n.event ? A.eventCaption(run.n.event) : A.T.capIdle;
+    if (!ev || ev.id === undefined) return run.n && run.n.event ? A.eventCaption(run.n.event, run) : A.T.capIdle;
     const c = A.card(ev.id);
     const head = (ev.id === A.XXII ? 'XXII' : ev.id) + ' ' + c.name + ' · ';
     // 켜진(겹친) 흉조 그림 이름
@@ -650,12 +675,33 @@
     return head + c.fx;
   };
 
+  // 기술 발동 안내 글(할 일 한 줄 자리). ev: 뒤집기·멈추기 결과
+  A.SKILL_NOTE_MS = 2000;
+  A.skillNoteText = function (id, run, ev) {
+    if (id === 'wick') return A.T.noteWick;
+    if (id === 'dread') return A.T.noteDread;
+    if (id === 'fate') return A.T.noteFate;
+    if (id === 'glimpse') return A.T.noteGlimpse;
+    if (id === 'ward') return A.T.noteWard;
+    if (id === 'salt') { const k = ev && ev.cleared !== undefined ? ev.cleared : run.n.salted; return A.T.noteSalt.replace('{o}', A.OMENS[k] ? A.OMENS[k].name : ''); }
+    return '';
+  };
+  // 불길한 예감 경고가 켜져 있는지(다음 카드가 실패를 부름)
+  A.dreadOn = function (run) { return !!run && !!run.n && run.n.status === 'draw' && run.n.warn !== null && run.n.warn !== undefined && run.n.warn === run.n.pos; };
+
   function hint(ctx, S, now) {
     const run = S.run;
     const H = L.hint;
-    let t;
-    if (run.tutorial) t = '';
-    else t = A.hintText(run, !!S.anim);
+    if (run.tutorial) return;
+    // 기술 발동 직후 2초: 기술 안내(처음 0.3초 크림·금 깜박임)
+    const note = S.skillNote && now - S.skillNote.t < A.SKILL_NOTE_MS && run.n.status === 'draw' ? S.skillNote : null;
+    if (note && !S.anim) {
+      const a = now - note.t;
+      A.drawText(ctx, note.text, H.x, H.y, a < 300 && Math.floor(a / 100) % 2 ? P.cream : P.gold, 'body', 'center');
+      return;
+    }
+    if (A.dreadOn(run) && !S.anim) { A.drawText(ctx, A.T.noteDread, H.x, H.y, P.red, 'body', 'center'); return; }
+    const t = A.hintText(run, !!S.anim);
     // 멈추기를 못 누를 때 누르면 이유(빛 N 더 필요)를 0.72초 깜박여 보여 줌
     const deny = S.deny && now - S.deny < A.DENY_MS;
     const col = deny ? (Math.floor((now - S.deny) / 120) % 2 ? P.gold : P.cream) : A.danger(run) ? P.flame : P.ash;
@@ -666,7 +712,7 @@
     const C = L.caption;
     const run = S.run;
     fill(ctx, C.x, C.y, C.w, C.h, P.ink);
-    if (run.tutorial) return; // 배우기: 안내 상자가 대신함
+    if (run.tutorial) return; // 튜토리얼: 안내 상자가 대신함
     let col = P.bone;
     const text = A.captionText(run, S.lastEv);
     if (!S.lastEv) col = S.run.n.event ? P.flame : P.ash;
@@ -732,7 +778,7 @@
     }
     const title = n.reason === 'xxii' ? A.T.bustXXII : n.reason === 'empty' ? A.T.bustEmpty : A.T.bustNight;
     const parts = n.reason === 'xxii' ? [] : n.event === 'flicker' ? [A.T.evFlicker, ' = ' + n.score] : [A.T.want + ' ' + n.demand + A.T.half, ' = ' + n.score];
-    return { title: title, parts: parts, sub: run.tutorial ? '' : run.candles <= 0 ? A.T.allOut : A.T.candleOut, good: false };
+    return { title: title, parts: parts, sub: run.tutorial ? '' : n.kept ? A.T.candleKept : run.candles <= 0 ? A.T.allOut : A.T.candleOut, good: false };
   };
   // 계산식 조각 i가 나타나는 시각(알림이 다 열린 뒤 0.28초 간격). 소리·머리줄 점수도 같은 시각
   A.BANNER_OPEN = 160;
@@ -769,15 +815,17 @@
 
   // ---------- 밤의 사건 안내 ----------
   // 사건이 있는 밤이 시작될 때: 이름(붉은색) / 효과 / 분위기 한 줄 + [확인]
-  A.eventInfo = function (kind) {
-    return kind === 'crow' ? { name: A.T.evCrow, fx: A.T.evCrowFx, mood: A.T.evCrowMood } : { name: A.T.evFlicker, fx: A.T.evFlickerFx, mood: A.T.evFlickerMood };
+  // run: 까마귀 쫓기를 익힌 판이면 까마귀 우는 밤 효과 글이 바뀜
+  A.eventInfo = function (kind, run) {
+    const shoo = !!run && A.hasSkill(run, 'shoo');
+    return kind === 'crow' ? { name: A.T.evCrow, fx: shoo ? A.T.evCrowFxShoo : A.T.evCrowFx, mood: A.T.evCrowMood } : { name: A.T.evFlicker, fx: A.T.evFlickerFx, mood: A.T.evFlickerMood };
   };
-  A.eventCaption = function (kind) { const e = A.eventInfo(kind); return e.name + ' · ' + e.fx; };
+  A.eventCaption = function (kind, run) { const e = A.eventInfo(kind, run); return e.name + ' · ' + e.fx; };
   A.EVENT_LINES = { name: 7, fx: 24, mood: 36 };
   function eventPanel(ctx, S, now) {
     if (!S.event) return;
     const B = L.banner;
-    const info = A.eventInfo(S.event.kind);
+    const info = A.eventInfo(S.event.kind, S.run);
     dim(ctx);
     const k = FX.reduce ? 1 : Math.min(1, (now - S.event.t) / 160);
     const h = Math.max(4, Math.round(B.h * Math.ceil(k * 4) / 4));
@@ -835,7 +883,7 @@
     }
   };
 
-  // ---------- 배우기 안내 ----------
+  // ---------- 튜토리얼 안내 ----------
   // 단계마다 비출 곳만 남기고 점묘로 어둡게 + 깜박이는 테두리 + 아래 안내 상자(타자 효과)
   const TUT_TYPE = 22;
 
@@ -843,7 +891,7 @@
     if (!S.run || !S.run.tutorial || !S.tut) return null;
     return A.TUTOR_STEPS[S.tut.i] || null;
   };
-  // 배우기 중 허용 동작(배우기가 아니면 항상 허용)
+  // 튜토리얼 중 허용 동작(튜토리얼이 아니면 항상 허용)
   A.tutorAllows = function (S, kind) {
     const st = A.tutorStep(S);
     if (!st) return true;
@@ -1031,11 +1079,11 @@
     const out = [];
     if (run.bonus) out.push([A.T.bonus + ' +' + run.bonus, P.ash]);
     if (run.xxii) out.push([A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed), run.xxii === 'up' ? P.cream : P.flame]);
-    if (S.mode === 'daily') {
-      if (S.stats) out.push([A.streakLine(S.stats, A.kstDate()), P.cream]);
-      out.push([A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), P.ash]);
-    }
+    if (S.mode === 'daily' && S.stats) out.push([A.streakLine(S.stats, A.kstDate()), P.cream]);
     if (S.mode === 'yesterday' && typeof S.prevScore === 'number') out.push([A.T.ydayMine + ' ' + S.prevScore, P.ash]);
+    // 수련치(이번 판에서 얻은 값). 레벨이 오르면 금색으로 'Lv.N 달성'
+    if (S.xpGain) out.push([A.T.xp + ' +' + S.xpGain.xp + (S.xpGain.up ? ' · Lv.' + S.xpGain.lv + ' ' + A.T.lvUp : ''), S.xpGain.up ? P.gold : P.ash]);
+    else if (S.mode === 'daily') out.push([A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), P.ash]);
     return out;
   };
 
@@ -1227,6 +1275,7 @@
     speaker(ctx, L.soundTitle, A.Audio.on, S.hot === 'sound');
     // 플랫폼 16:9 틀 안 터치 기기(배율 1.5 미만): 버전 자리에 플랫폼 전체 화면 안내, 남은 시간은 오른쪽으로
     // 게임 안 전체 화면 버튼은 두지 않음(플랫폼이 제공, 포털 관례)
+    // 가로 작은 화면: 왼쪽 수련 표시, 가운데(남은 시간이 있으면) 또는 오른쪽에 전체 화면 안내
     const F = L.foot;
     const small = S.small && L.smallHint;
     const count = A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay());
@@ -1234,7 +1283,125 @@
       if (small) A.drawText(ctx, count, F.dx, F.dy, P.ash, 'body', F.dAlign);
       else A.drawText(ctx, count, A.W / 2, T.countY, P.ash, 'body', 'center');
     }
-    if (small) A.drawText(ctx, A.T.bigger, F.vx, F.vy, P.cream, 'body');
-    else A.drawText(ctx, A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, P.dusk, 'body');
+    if (small) {
+      if (doneToday && F.hx !== null) A.drawText(ctx, A.T.bigger, F.hx, F.vy, P.cream, 'body', 'center');
+      else A.drawText(ctx, A.T.bigger, F.vx, F.vy, P.cream, 'body', F.vAlign);
+    } else A.drawText(ctx, A.VERSION + ' · ' + A.T.stage, F.vx, F.vy, P.dusk, 'body', F.vAlign);
+    badge(ctx, S, now);
+  };
+
+  // ---------- 점술가 수련 ----------
+  // 제목 화면 수련 표시: 별 문양 + '직업 Lv.N' + (기술 점수가 남으면) 깜박이는 '!' 표. 누르면 수련 화면
+  const STAR5 = ['..#..', '.###.', '#####', '.###.', '..#..'];
+  A.badgeText = function (prog) { return A.jobOf(prog.skills) + ' Lv.' + A.levelOf(prog.xp).lv; };
+  function badge(ctx, S, now) {
+    const prog = S.prog;
+    if (!prog) return;
+    const B = L.badge;
+    const hot = S.hot === 'badge';
+    const pts = A.skillPoints(prog) > 0;
+    const text = A.badgeText(prog);
+    const col = hot ? P.gold : pts ? P.cream : P.ash;
+    STAR5.forEach(function (row, y) { for (let x = 0; x < 5; x++) if (row[x] === '#') fill(ctx, B.tx + x, B.ty + 4 + y, 1, 1, pts ? P.gold : col); });
+    const w = A.textWidth(text, 'body');
+    A.drawText(ctx, text, B.tx + 7, B.ty, col, 'body');
+    fill(ctx, B.tx + 7, B.ty + 12, w, 1, hot ? P.gold : P.dusk);
+    if (pts) {
+      const on = FX.reduce || Math.floor(now / 450) % 2 === 0;
+      const x = B.tx + 7 + w + 3;
+      fill(ctx, x, B.ty + 2, 7, 10, on ? P.gold : P.rust);
+      fill(ctx, x + 3, B.ty + 4, 1, 4, P.ink);
+      fill(ctx, x + 3, B.ty + 9, 1, 1, P.ink);
+    }
+  }
+
+  // 기술 효과 글: 줄바꿈 표시 단위로 나눈 뒤 폭에 맞춰 줄바꿈
+  A.skillFxLines = function (s, w) { return s.fx.split('\n').reduce(function (out, para) { return out.concat(A.wrap(para, w, 'body')); }, []); };
+  // 기술 칸(갈래 i·단계 t). 같은 순서로 A.SKILLS를 찾을 수 있게 id 포함
+  A.trainNodes = function () {
+    const T = L.train;
+    return A.SKILLS.map(function (s) { return { id: s.id, x: T.cols[s.br] - T.node / 2, y: T.nodes[s.tier - 1], w: T.node, h: T.node }; });
+  };
+  A.trainBtnRects = function () { return [Object.assign({}, L.train.learn), Object.assign({}, L.train.back)]; };
+  // 누른 기술 칸(칸 둘레 3px 여유). 없으면 null
+  A.trainHit = function (p) {
+    const hit = A.trainNodes().find(function (r) { return A.inRect(p, { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 }); });
+    return hit ? hit.id : null;
+  };
+  // 기술 상태: have(익힘) / can(지금 익힐 수 있음) / point(앞 단계는 됐고 점수 부족) / prev(앞 단계 필요)
+  A.skillState = function (prog, id) {
+    if (prog.skills.indexOf(id) >= 0) return 'have';
+    if (A.canLearnSkill(prog, id)) return 'can';
+    return A.canLearnSkill(prog, id, true) ? 'point' : 'prev';
+  };
+  // 방향키 이동: 좌우는 갈래, 위아래는 단계
+  A.trainMove = function (id, dx, dy) {
+    const s = A.skill(id) || A.SKILLS[0];
+    const br = (s.br + dx + A.BRANCHES.length) % A.BRANCHES.length;
+    const tier = Math.min(3, Math.max(1, s.tier + dy));
+    return A.SKILLS.find(function (q) { return q.br === br && q.tier === tier; }).id;
+  };
+
+  A.drawTrain = function (ctx, S, now) {
+    const prog = S.prog;
+    const T = L.train;
+    const sel = A.skill(S.trainSel) || A.SKILLS[0];
+    fill(ctx, 0, 0, A.W, A.H, P.void);
+    FX.keyArt(ctx, now, L.title.art, L.title.art.x, L.title.art.y);
+    dim(ctx);
+    FX.panel(ctx, T.panel, P.ink, P.gold, P.cream);
+    fill(ctx, T.panel.x + 3, T.panel.y + 3, T.panel.w - 6, 1, P.rust);
+    const port = A.ORIENT === 'port';
+    const ix = T.ix;
+    const ir = T.ix + T.iw;
+    // 정보: 제목, 직업·레벨, 수련치 막대, 기술 점수
+    A.drawText(ctx, A.T.trainTitle, port ? A.W / 2 : ix, T.title, P.gold, 'bold', port ? 'center' : 'left');
+    const lv = A.levelOf(prog.xp);
+    A.drawText(ctx, A.jobOf(prog.skills), ix, T.job, P.cream, 'bold');
+    A.drawText(ctx, 'Lv.' + lv.lv, ir, T.job, P.gold, 'bold', 'right');
+    box(ctx, { x: ix, y: T.bar, w: T.iw, h: 5 }, P.void, P.line);
+    const k = lv.need ? lv.cur / lv.need : 1;
+    const bw = Math.round((T.iw - 2) * k);
+    if (bw > 0) { fill(ctx, ix + 1, T.bar + 1, bw, 3, P.gold); fill(ctx, ix + 1, T.bar + 1, bw, 1, P.cream); }
+    A.drawText(ctx, lv.need ? A.T.xp + ' ' + lv.cur + '/' + lv.need : A.T.maxLv, ix, T.xp, P.ash, 'body');
+    const pts = A.skillPoints(prog);
+    A.drawText(ctx, A.T.points + ' ' + pts, port ? ir : ix, T.pts, pts > 0 ? P.cream : P.ash, 'body', port ? 'right' : 'left');
+    fill(ctx, ix, T.rule, T.iw, 1, P.line);
+    // 고른 기술: 이름, 효과(줄바꿈), 상태
+    const st = A.skillState(prog, sel.id);
+    A.drawText(ctx, sel.name, ix, T.name, P.gold, 'bold');
+    A.skillFxLines(sel, T.iw).slice(0, T.fxLines).forEach(function (line, i) { A.drawText(ctx, line, ix, T.fx + i * 12, P.bone, 'body'); });
+    // 상태 줄. 방금 익힌 기술은 1.6초 동안 '익혔습니다 · 다음 게임부터 적용'(금색)
+    const msg = S.trainMsg && S.trainMsg.id === sel.id && now - S.trainMsg.t < 1600;
+    const stText = msg ? A.T.learnedToast : { have: A.T.stHave, can: A.T.stCan, point: A.T.stPoint, prev: A.T.stPrev }[st];
+    A.drawText(ctx, stText, ix, T.state, msg ? P.gold : st === 'have' ? P.lichen : st === 'can' ? P.cream : P.ash, 'body');
+    // 나무: 갈래 머리(현재 직업 갈래는 금색), 단계 사이 잇는 선, 기술 칸
+    const job = A.jobOf(prog.skills);
+    A.BRANCHES.forEach(function (br, i) {
+      A.drawText(ctx, br.job, T.cols[i], T.head, br.job === job ? P.gold : P.ash, 'body', 'center');
+    });
+    const nodes = A.trainNodes();
+    nodes.forEach(function (r) {
+      const s = A.skill(r.id);
+      if (s.tier < 3) {
+        const lit = prog.skills.indexOf(s.id) >= 0;
+        const y0 = r.y + r.h + T.nameGap + 13;
+        const y1 = T.nodes[s.tier];
+        for (let y = y0; y < y1; y++) if (lit || y % 2 === 0) fill(ctx, T.cols[s.br], y, 1, 1, lit ? P.gold : P.dusk);
+      }
+    });
+    nodes.forEach(function (r) {
+      const s = A.skill(r.id);
+      const state = A.skillState(prog, s.id);
+      const blink = state === 'can' && !FX.reduce && Math.floor(now / 500) % 2 === 0;
+      const border = state === 'have' ? P.gold : state === 'can' ? (blink ? P.cream : P.gold) : state === 'point' ? P.rust : P.dusk;
+      box(ctx, r, state === 'have' ? P.deep : P.ink, border);
+      if (state === 'have' || state === 'can') FX.sprite(ctx, s.icon, r.x + 3, r.y + 3);
+      else FX.silhouette(ctx, s.icon, r.x + 3, r.y + 3, state === 'point' ? P.plum : P.line);
+      if (s.id === sel.id) outline(ctx, { x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }, Math.floor(now / 320) % 2 ? P.cream : P.gold);
+      A.drawText(ctx, s.name, T.cols[s.br], r.y + r.h + T.nameGap, s.id === sel.id ? P.cream : state === 'have' ? P.bone : P.ash, 'body', 'center');
+    });
+    button(ctx, T.learn, A.T.learnBtn, { on: st === 'can', hot: S.hot === 'tlearn', down: isDown(S, 'tlearn', now), pulse: st === 'can' && Math.floor(now / 500) % 2 === 0 });
+    button(ctx, T.back, A.T.back, { hot: S.hot === 'tback', down: isDown(S, 'tback', now) });
   };
 })(globalThis.A22);

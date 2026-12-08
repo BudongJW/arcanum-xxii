@@ -75,7 +75,7 @@
     daily: '오늘의 손님',
     yesterday: '어제의 손님',
     practice: '연습하기',
-    learn: '배우기',
+    learn: '튜토리얼',
     github: 'GitHub',
     done: '완료',
     nextGuest: '다음 손님까지',
@@ -125,7 +125,7 @@
     home: '처음으로',
     copied: '결과를 복사했습니다',
     practiceLabel: '연습 #',
-    tutorialLabel: '배우기',
+    tutorialLabel: '튜토리얼',
     tutorSkip: '건너뛰기',
     tutorNext: '눌러서 계속 ▼',
     // 밤 끝 계산식: 원하는 빛 4 + 넘친 빛 3×2 = 10 / 원하는 빛 4의 절반 = 2
@@ -151,7 +151,7 @@
     quit: '나가기',
     pauseDaily: '나가도 진행 상황은 저장됩니다',
     pausePractice: '나가면 이번 연습은 저장되지 않습니다',
-    pauseTutorial: '배우기는 처음 화면에서 다시 할 수 있습니다',
+    pauseTutorial: '튜토리얼은 처음 화면에서 다시 할 수 있습니다',
     pauseYesterday: '어제의 손님은 기록에 남지 않습니다',
     // 어제의 손님 결과 창: 어제 오늘의 손님을 받았으면 그때 점수
     ydayMine: '어제 내 점수',
@@ -172,7 +172,28 @@
     bigger: '전체 화면으로 크게 보세요',
     // 직접 복사 상자 안내
     boxTouch: '아래 글을 길게 눌러 복사하세요',
-    boxKeys: 'Ctrl+C를 눌러 복사하세요'
+    boxKeys: 'Ctrl+C를 눌러 복사하세요',
+    // 점술가 수련(직업·기술 나무)
+    trainTitle: '점술가 수련',
+    learnBtn: '익히기',
+    points: '기술 점수',
+    xp: '수련치',
+    maxLv: '최고 레벨',
+    stHave: '익힌 기술',
+    stCan: '익힐 수 있음',
+    stPrev: '앞 단계 먼저',
+    stPoint: '기술 점수 부족',
+    learnedToast: '익힘 · 다음 게임부터 적용',
+    lvUp: '달성',
+    candleKept: '촛농 받침이 촛불을 지켰습니다',
+    evCrowFxShoo: '까마귀 쫓기 · 흉조 없이 시작 · 넘친 빛 3배',
+    // 기술 발동 안내(할 일 한 줄 자리, 2초)
+    noteWick: '새 심지 · 꺼진 촛불 하나를 다시 켭니다',
+    noteDread: '불길한 예감 · 다음 카드가 실패를 부릅니다',
+    noteFate: '운명 읽기 · 수레바퀴가 빛 +4를 줍니다',
+    noteGlimpse: '별빛 엿보기 · 다음 카드 방향이 보입니다',
+    noteSalt: '소금 한 줌 · {o} 흉조를 지웠습니다',
+    noteWard: '액막이 부적 · 흉조가 겹쳤지만 밤이 이어집니다'
   };
 
   // 오늘의 카드 문구(카드 번호 순, XXII 포함 23개). 정방향 뜻에서 고른 일상 덕담. 겁주거나 단정하는 말은 쓰지 않음
@@ -202,6 +223,29 @@
     '아무도 모르는 행운이 숨어 있는 날'
   ];
 
+  // 점술가 수련: 갈래 3개 × 기술 3단계. 같은 갈래의 앞 단계를 익혀야 다음 단계를 익힘
+  // job: 가장 많이 익힌 갈래의 직업 이름. icon: 수련 화면 갈래 문양(카드 문양 재사용)
+  A.BRANCHES = [
+    { name: '촛불', job: '촛불지기', icon: 'icon_candle' },
+    { name: '별', job: '점성술사', icon: 'icon_star' },
+    { name: '부적', job: '부적술사', icon: 'icon_talisman' }
+  ];
+  A.JOB_NONE = '수련생';
+  A.JOB_ALL = '대점술사';
+  // br: 갈래, tier: 단계(1~3), fx: 효과 한 줄(수련 화면). icon: 기술 문양(카드 문양 재사용)
+  A.SKILLS = [
+    { id: 'ember', br: 0, tier: 1, name: '남은 불씨', icon: 'icon_sun', fx: '게임이 끝날 때\n남은 촛불 하나당 3점 더' },
+    { id: 'wick', br: 0, tier: 2, name: '새 심지', icon: 'icon_bone_wand', fx: '마지막 손님 전에\n꺼진 촛불 하나를 다시 켬' },
+    { id: 'wax', br: 0, tier: 3, name: '촛농 받침', icon: 'icon_candle', fx: '한 판에 한 번,\n밤을 실패해도 촛불이 꺼지지 않음' },
+    { id: 'dread', br: 1, tier: 1, name: '불길한 예감', icon: 'icon_eye', fx: '멈출 수 있을 때, 다음 카드가\n실패를 부르면 카드 더미가 떨림' },
+    { id: 'fate', br: 1, tier: 2, name: '운명 읽기', icon: 'icon_wheel', fx: '정방향 운명의 수레바퀴는\n언제나 빛 +4' },
+    { id: 'glimpse', br: 1, tier: 3, name: '별빛 엿보기', icon: 'icon_star', fx: '한 판에 세 번, 원하는 빛을 채우면\n다음 카드 방향이 보임' },
+    { id: 'salt', br: 2, tier: 1, name: '소금 한 줌', icon: 'icon_talisman', fx: '한 판에 한 번, 흉조가 2개 켜지면\n먼저 켜진 흉조를 지움' },
+    { id: 'shoo', br: 2, tier: 2, name: '까마귀 쫓기', icon: 'icon_moth', fx: '까마귀 우는 밤도 흉조 없이 시작\n(넘친 빛 3배는 그대로)' },
+    { id: 'ward', br: 2, tier: 3, name: '액막이 부적', icon: 'icon_eye_hand', fx: '한 판에 한 번,\n같은 흉조가 겹쳐도 밤이 이어짐' }
+  ];
+  A.skill = function (id) { return A.SKILLS.find(function (s) { return s.id === id; }) || null; };
+
   // 점수별 칭호(일곱 밤 합계). 전략 5종을 섞은 모의 실행(밤의 사건 2개 포함) 기준 약 하위 22% / 59% / 89% / 상위 0.6% 경계
   A.RANKS = [
     [0, '견습 점술가'],
@@ -217,13 +261,13 @@
   };
   A.rankOf = function (score) { return A.RANKS[A.rankIndex(score)][1]; };
 
-  // 배우기: 정해 둔 카드 순서(연인 → 전차 역방향(까마귀) → 여사제 → 태양 → 악마(깨진 거울) → 탑 역방향(까마귀, 겹쳐서 실패))
+  // 튜토리얼: 정해 둔 카드 순서(연인 → 전차 역방향(까마귀) → 여사제 → 태양 → 악마(깨진 거울) → 탑 역방향(까마귀, 겹쳐서 실패))
   A.TUTOR_DECK = [
     { id: 6, rev: false, kind: 2 }, { id: 7, rev: true, kind: 0 }, { id: 2, rev: false, kind: 2 }, { id: 19, rev: false, kind: 1 },
     { id: 15, rev: false, kind: 1 }, { id: 16, rev: true, kind: 0 }
   ];
 
-  // 배우기 단계. at: 밝게 비출 곳, wait: 넘어가는 조건(tap 화면 누르기 / draw 뒤집기 / stop 멈추기 / banner 알림 버튼)
+  // 튜토리얼 단계. at: 밝게 비출 곳, wait: 넘어가는 조건(tap 화면 누르기 / draw 뒤집기 / stop 멈추기 / banner 알림 버튼)
   // stopOk: 이 단계에서 멈추기도 허용(누르면 마지막 단계로). {light} {demand} {extra} {score} {omen}: 현재 값. \n: 줄 나눔
   A.TUTOR_STEPS = [
     { at: ['guest'], wait: 'tap', t: '첫 손님이 찾아왔습니다.\n손님이 원하는 만큼 카드로 빛을 모아 주면 됩니다.' },
