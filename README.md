@@ -9,13 +9,13 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v1.3-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.3">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20370%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 370 KB">
+<img src="https://img.shields.io/badge/version-v1.4-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.4">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20380%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 380 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-84%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="84 tests passing">
+<img src="https://img.shields.io/badge/tests-87%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="87 tests passing">
 
 <br><br>
 
@@ -264,6 +264,25 @@ A layer of fourth-wall moments sits on top of the rules and never changes a scor
 
 The rules come from a round of references (Eternal Darkness's sanity effects, Psycho Mantis reading the player, Undertale and Inscryption remembering across resets, Pony Island's corrupted interface, Doki Doki Literature Club's ghost menu and changing title screen) and from what a contest page for all ages allows. Everything stays inside the game's own canvas and font: no fake browser or system dialogs, no fake crashes or save deletion, no notifications, no camera, microphone or location, nothing about the player's real name or family. The clock and the log are read on the device and never sent anywhere. With reduced motion the label swap and the lean-in still happen, without typing or shaking.
 
+### Rare things
+
+<table>
+<tr>
+<td width="33%"><img src="docs/media/shot_cursor.png" alt="A night where the mouse cursor has become a tiny hooded face with two red eyes, hovering over the draw button" width="100%"></td>
+<td width="33%"><img src="docs/media/shot_garble.png" alt="The guest's first line of the night half-scrambled: the start of the sentence has settled back into place, the rest is still shuffled syllables in red" width="100%"></td>
+<td width="33%"><img src="docs/media/shot_peek.png" alt="The pause window opening with its title replaced by 어디 가세요? (where are you going?) in red, and two red eyes above the window" width="100%"></td>
+</tr>
+</table>
+
+Doki Doki Literature Club keeps its big turns scripted and leaves only small surprises to chance, rolled at odds from 1 in 3 to 1 in 64, so a second run is never quite the first. Four more of those now sit on top of the fourth-wall moments. Each run's seed decides them, so everyone playing the same Today's Guest meets the same ones. None of them touches a score, none is ever explained, and the guest never mentions them.
+
+| Moment | Odds | What you notice |
+|---|---|---|
+| The cursor | 1 run in 3, one night | For that whole night your mouse cursor over the game is a tiny hooded face with two red eyes. The next night it is an arrow again. |
+| The line | 1 run in 4, one night | The guest's first line of that night types out with its syllables shuffled in red, a few of them broken into nonsense (`뷁`, `쀍`). Then, from the first letter on, each syllable slides back into place. |
+| The pause | 1 run in 5, first pause | The first time you open the pause window, its title reads "어디 가세요?" (where are you going?) in red for 0.9 s, with two red eyes above the window. |
+| The record | 1 run in 2, last night | 1.8 s after the last guest sits down, the music catches on a 0.28 s fragment, repeats it four times like a scratched record, then jumps ahead. |
+
 ### The title screen remembers
 
 The title screen opens in the dark. The candles light one by one from the outside in, each with the strike of a match, the logo flickers twice to a low bell, the menu appears, the dark lifts and the guest opens their eyes — about 3.6 s, and any key or tap skips it (that input never reaches the menu).
@@ -368,7 +387,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~370 KB"]]
+    OUT[["dist/index.html<br/>one file · ~380 KB"]]
     ORIG --> SEER --> ART
     ART --> BUILD
     FNT --> BUILD
@@ -383,11 +402,11 @@ flowchart LR
 | `10_data.js` | 22 Major Arcana + XXII, 23 today's-card notes, guests and their lines, UI strings, ranks, the tutorial's fixed deck and 16 steps, the nine training skills |
 | `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the target on a failed night, event multipliers), five night events (whisper lies, hidden target, prophecy) and the blackout spot, candles, skill effects, XP levels and reader titles, today's-card candidates, share text |
 | `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
-| `27_meta.js` | Fourth-wall choices: local-time words, which memory to bring up from the play log, the last guest's greeting, the seeded nights for the mute and label tricks, the title screen's candle timings (opening, snuffing, how many candles to keep from the last run, the 1-in-64 rare title) |
+| `27_meta.js` | Fourth-wall choices: local-time words, which memory to bring up from the play log, the last guest's greeting, the seeded nights for the mute and label tricks and the four rare moments, the scrambled-line shuffle, the title screen's candle timings (opening, snuffing, how many candles to keep from the last run, the 1-in-64 rare title) |
 | `30_font.js` | Bitmap font rendering and line wrapping |
-| `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices, scares, a left-to-right whisper, a synthesized monster voice, a music duck and a hard music cut included) |
+| `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices, scares, a left-to-right whisper, a synthesized monster voice, a music duck, a hard music cut and a scratched-record loop included) |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
-| `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles, the title fortune teller's motions and pointer-following eyes, the title's candle-lit darkness, snuffed flames and smoke, and red eyes in the dark |
+| `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles, the title fortune teller's motions and pointer-following eyes, the title's candle-lit darkness, snuffed flames and smoke, red eyes in the dark, and the hooded-face cursor |
 | `50_view.js` | Layouts and drawing for every screen (records, pause, today's card and training included), rank badge, tap padding, night-end tally, event notice, lunge and blackout, skill notes, tutorial spotlight and coach box |
 | `60_main.js` | Screens, input (pause, tap lock, release-time actions), Yesterday's Guest, picking and saving today's card, training and XP, tutorial step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, the fourth-wall line queue (tab return, pointer leaving, resize, mute and label tricks), the title's opening, snuffing and relighting, storage, sharing, tuning panel |
 

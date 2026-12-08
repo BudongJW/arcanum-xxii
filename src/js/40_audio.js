@@ -25,8 +25,24 @@
     sfx.connect(out);
     const music = c.createGain();
     music.gain.value = Au.MUSIC_GAIN; // 배경음악 평균 약 -18dBFS: 버튼·반응 효과음이 묻히지 않게
-    music.connect(out);
-    return { out: out, sfx: sfx, music: music };
+    // 음악 튐 고리(v1.4): 평소에는 dry만 열림. 튈 때 음악 한 토막을 되먹임 지연에 가둬 반복(Au.skip)
+    const dry = c.createGain();
+    const tap = c.createGain();
+    tap.gain.value = 0;
+    const loop = c.createDelay(1);
+    const fb = c.createGain();
+    fb.gain.value = 0;
+    const wet = c.createGain();
+    wet.gain.value = 0;
+    music.connect(dry);
+    dry.connect(out);
+    music.connect(tap);
+    tap.connect(loop);
+    loop.connect(fb);
+    fb.connect(loop);
+    loop.connect(wet);
+    wet.connect(out);
+    return { out: out, sfx: sfx, music: music, skip: { dry: dry, tap: tap, loop: loop, fb: fb, wet: wet } };
   };
 
   // 브라우저 자동 재생 정책: 첫 입력 때 열고 재개
@@ -39,6 +55,7 @@
       Au.out = m.out;
       Au.sfxBus = m.sfx;
       Au.musicBus = m.music;
+      Au.skipRig = m.skip;
       Au.out.gain.value = Au.on ? 1 : 0;
       Au.unlockHooks.forEach(function (f) { f(); });
     }
@@ -168,6 +185,33 @@
     g.linearRampToValueAtTime(0.0001, t + 0.012);
     g.setValueAtTime(0.0001, t + ms / 1000);
     g.linearRampToValueAtTime(Au.MUSIC_GAIN, t + (ms + back) / 1000);
+  };
+
+  // 음악 튐(두근두근 문예부 튀는 음반 참고): 지금부터 seg초를 고리에 담고, 그다음 loops번 반복하는 동안 원래 음악은 끔. 이음매 4ms
+  // rig·c·at을 주면 오프라인 렌더(점검)에도 사용
+  Au.skip = function (seg, loops, rig, c, at) {
+    const k = rig || Au.skipRig;
+    const ctx = c || Au.ctx;
+    if (!ctx || !k) return;
+    const e = 0.004;
+    const t = (at === undefined ? ctx.currentTime : at) + 0.02;
+    const t1 = t + seg;
+    const t2 = t1 + seg * loops;
+    k.loop.delayTime.setValueAtTime(seg, t - 0.01);
+    k.fb.gain.setValueAtTime(1, t);
+    k.tap.gain.setValueAtTime(0, t);
+    k.tap.gain.linearRampToValueAtTime(1, t + e);
+    k.tap.gain.setValueAtTime(1, t1 - e);
+    k.tap.gain.linearRampToValueAtTime(0, t1);
+    [[k.dry, 1, 0], [k.wet, 0, 1]].forEach(function (q) {
+      const g = q[0].gain;
+      g.setValueAtTime(q[1], t1 - e);
+      g.linearRampToValueAtTime(q[2], t1);
+      g.setValueAtTime(q[2], t2 - e);
+      g.linearRampToValueAtTime(q[1], t2);
+    });
+    k.fb.gain.setValueAtTime(1, t2);
+    k.fb.gain.linearRampToValueAtTime(0, t2 + 0.01);
   };
 
   // 괴물 목소리 '계-속-해': 낮은 톱니파 성대 + 한 옥타브 아래 겹목 + 으르렁(27Hz 떨림) → 거친 찌그러짐 → 모음 울림 자리 3개(포먼트)

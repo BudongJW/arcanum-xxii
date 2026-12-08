@@ -3,7 +3,7 @@
   'use strict';
   const A = G.A22 = G.A22 || {};
 
-  A.VERSION = 'v1.3';
+  A.VERSION = 'v1.4';
   A.W = 320;
   A.H = 180;
   // 등록 후 게임 페이지 주소(game.saaskr.com/games/... 전체 주소)를 넣으면 결과 공유문 끝에 붙음. 빌드 검사가 허용하는 외부 주소

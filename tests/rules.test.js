@@ -611,6 +611,77 @@ test('글자 장난 목소리: 음악이 끊긴 사이 괴물이 계-속-해 세
   assert.strictEqual(A.Audio.MUSIC_GAIN, 0.5);
 });
 
+test('드문 사건(v1.4): 커서 침범 1/3·깨진 대사 1/4·일시 정지 창 침범 1/5·음악 튐 절반, 앞 장난 자리는 그대로', function () {
+  const c = { cursor: 0, garble: 0, peek: 0, skip: 0 };
+  const span = P.nights - 2;
+  for (let s = 0; s < 3000; s++) {
+    const m = A.metaPlan('r' + s, P.nights);
+    eq(m, A.metaPlan('r' + s, P.nights));
+    [m.cursor, m.garble].forEach(function (k) { assert.ok(k === -1 || (k >= 1 && k <= P.nights - 2), JSON.stringify(m)); });
+    if (m.cursor >= 0) c.cursor += 1;
+    if (m.garble >= 0) c.garble += 1;
+    if (m.peek) c.peek += 1;
+    if (m.skip) c.skip += 1;
+    // v1.3 장난 자리(앞에서 뽑은 값)와 같음
+    const rnd = A.rng(A.hashSeed('r' + s + ':meta'));
+    const mute = rnd() < 0.5 ? 1 + Math.floor(rnd() * span) : -1;
+    const glitch = rnd() < 0.6 ? 1 + Math.floor(rnd() * span) : -1;
+    assert.ok(m.mute === mute && m.glitch === glitch, 's=' + s);
+  }
+  assert.ok(c.cursor > 880 && c.cursor < 1120, '커서 ' + c.cursor);
+  assert.ok(c.garble > 650 && c.garble < 850, '깨진 대사 ' + c.garble);
+  assert.ok(c.peek > 520 && c.peek < 680, '일시 정지 ' + c.peek);
+  assert.ok(c.skip > 1400 && c.skip < 1600, '음악 튐 ' + c.skip);
+  // 연출 시간: 일시 정지 창 침범 1초 이하, 음악 튐 반복 1.5초 이하
+  assert.ok(A.META_MS.peek <= 1000 && A.SKIP.seg >= 0.15 && A.SKIP.seg * A.SKIP.loops <= 1.5);
+  assert.strictEqual(typeof A.Audio.skip, 'function');
+  const S = { pause: { t: 1000, peek: true } };
+  assert.ok(A.peeking(S, 1000) && A.peeking(S, 1000 + A.META_MS.peek - 1) && !A.peeking(S, 1000 + A.META_MS.peek));
+  assert.ok(!A.peeking({ pause: { t: 1000 } }, 1001) && !A.peeking({ pause: null }, 1001));
+});
+
+test('깨진 대사: 같은 줄 글자만 섞어 줄 폭 그대로, 앞에서부터 제자리로, 끝나면 원래 대사', function () {
+  const TYPE = 34;
+  const lines = ['비가 그치면 집에 갈 수', '있을까요?'];
+  const n = lines.join('').length;
+  const end = A.garbleEnd(lines, TYPE);
+  assert.strictEqual(end, n * TYPE + A.GARBLE_MS.hold + n * A.GARBLE_MS.step);
+  // 깨진 글자도 글꼴에 있음
+  Array.from(A.GARBLE_CH).forEach(function (ch) { assert.ok(A.FONTS.body.glyphs[ch] && A.FONTS.bold.glyphs[ch], ch); });
+  for (let t = 0; t < end; t += 7) {
+    const g = A.garbleLines(lines, t, TYPE);
+    assert.ok(g, 't=' + t);
+    const fixed = Math.max(0, Math.floor((t - n * TYPE - A.GARBLE_MS.hold) / A.GARBLE_MS.step));
+    let base = 0;
+    g.forEach(function (q, k) {
+      const orig = Array.from(lines[k]);
+      assert.strictEqual(q.chars.length, orig.length);
+      assert.strictEqual(tw(q.chars.join('')), tw(lines[k]), '줄 폭 t=' + t);
+      q.chars.forEach(function (ch, i) {
+        if (orig[i] === ' ') assert.strictEqual(ch, ' ');
+        if (base + i < fixed) assert.ok(ch === orig[i] && !q.bad[i], '제자리 t=' + t);
+        else if (orig[i] !== ' ') assert.ok(q.bad[i] && (orig.indexOf(ch) >= 0 || A.GARBLE_CH.indexOf(ch) >= 0), ch);
+      });
+      base += orig.length;
+    });
+  }
+  assert.strictEqual(A.garbleLines(lines, end, TYPE), null);
+  // 처음에는 원래 순서와 다름(섞임)
+  assert.notStrictEqual(A.garbleLines(lines, 0, TYPE)[0].chars.join(''), lines[0]);
+});
+
+test('커서 침범: 손님 얼굴 커서는 팔레트 색만, 2배 크기·둘레 크림색, 누르는 자리는 얼굴 가운데', function () {
+  const q = A.FX.cursorPixels();
+  assert.ok(q.w === 22 && q.h === 22, q.w + 'x' + q.h);
+  const pal = Object.keys(A.PAL).map(function (k) { return A.PAL[k]; });
+  q.px.forEach(function (p) { assert.ok(pal.indexOf(p[2]) >= 0 && p[0] >= 0 && p[1] >= 0 && p[0] < q.w && p[1] < q.h); });
+  // 붉은 눈 2개(각 2×2), 둘레 크림색, 누르는 자리는 얼굴 어둠
+  assert.strictEqual(q.px.filter(function (p) { return p[2] === A.PAL.red; }).length, 8);
+  assert.ok(q.px.filter(function (p) { return p[2] === A.PAL.cream; }).length >= 40);
+  const hot = q.px.find(function (p) { return p[0] === A.FX.cursorHot[0] && p[1] === A.FX.cursorHot[1]; });
+  assert.ok(hot && hot[2] === A.PAL.void);
+});
+
 test('제목 화면 촛불: 지난 판 남은 촛불에 비례, 손님 가까운 촛불부터 켜 둠', function () {
   assert.strictEqual(A.titleLitCount([], 6), 6, '기록 없으면 모두');
   assert.strictEqual(A.titleLitCount([{ mode: 'daily', candles: 3, score: 10 }], 6), 6);
@@ -1589,7 +1660,8 @@ const PHONE_SCALE = { land: 5 / 3, port: 2 };
     const R = L.pause;
     inside(R, A.W, A.H, '일시 정지 창');
     const room = R.w - 8;
-    assert.ok(tw(A.T.pauseTitle, 'bold') <= room, '제목');
+    assert.ok(tw(A.T.pauseTitle, 'bold') <= room && tw(A.T.pausePeek, 'bold') <= room, '제목');
+    assert.ok(R.y - 6 >= 14, '침범 눈이 머리줄 아래');
     [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t) { assert.ok(tw(t) <= room, t); });
     assert.ok(R.rules + 3 * 12 <= R.line, '규칙·구분선');
     const btns = A.pauseRects();

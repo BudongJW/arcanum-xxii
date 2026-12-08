@@ -173,6 +173,7 @@
     back: '돌아가기',
     // 일시 정지 창(머리줄 메뉴 버튼·Esc·P)
     pauseTitle: '일시 정지',
+    pausePeek: '어디 가세요?', // 일시 정지 창 침범(v1.4)
     resume: '계속하기',
     soundOn: '소리 켜기',
     soundOff: '소리 끄기',

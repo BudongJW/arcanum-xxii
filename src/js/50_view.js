@@ -475,11 +475,17 @@
     const say = S.say || { text: g.ask, t: -1e9 };
     let budget = FX.reduce ? Infinity : Math.floor((now - say.t) / TYPE_MS);
     let y = L.gSay.y;
-    A.wrap(say.text, L.gSay.w, 'body').slice(0, L.gSay.lines).forEach(function (line) {
-      const chars = Array.from(line);
-      const part = budget >= chars.length ? line : chars.slice(0, Math.max(0, budget)).join('');
+    const lines = A.wrap(say.text, L.gSay.w, 'body').slice(0, L.gSay.lines);
+    // 깨진 대사(v1.4): 뒤섞인 글자로 찍히다가 앞에서부터 제자리로. 아직 뒤섞인 글자는 붉게
+    const garbled = say.garble ? A.garbleLines(lines, now - say.t, TYPE_MS) : null;
+    const col = say.hot ? P.cream : P.bone;
+    lines.forEach(function (line, k) {
+      const chars = garbled ? garbled[k].chars : Array.from(line);
+      const n = Math.max(0, Math.min(chars.length, budget));
       budget -= chars.length;
-      if (part) A.drawText(ctx, part, L.gSay.x, y, say.hot ? P.cream : P.bone, 'body');
+      if (n && !garbled) A.drawText(ctx, chars.slice(0, n).join(''), L.gSay.x, y, col, 'body');
+      let x = L.gSay.x;
+      if (garbled) for (let i = 0; i < n; i++) { A.drawText(ctx, chars[i], x, y, garbled[k].bad[i] ? P.red : col, 'body'); x += A.textWidth(chars[i], 'body'); }
       y += 12;
     });
   }
@@ -1167,7 +1173,10 @@
     FX.panel(ctx, R, P.ink, P.gold, P.cream);
     fill(ctx, R.x + 3, R.y + 3, R.w - 6, 1, P.rust);
     const cx = R.x + R.w / 2;
-    A.drawText(ctx, A.T.pauseTitle, cx, R.y + R.title, P.gold, 'bold', 'center');
+    // 일시 정지 창 침범(v1.4): 정해 둔 판에서 처음 열 때 잠깐 제목이 붉은 '어디 가세요?', 창 위로 손님 눈
+    const peek = A.peeking(S, now);
+    A.drawText(ctx, peek ? A.T.pausePeek : A.T.pauseTitle, cx, R.y + R.title, peek ? P.red : P.gold, 'bold', 'center');
+    if (peek) [-5, 3].forEach(function (dx) { fill(ctx, Math.round(cx) + dx, R.y - 6, 2, 2, P.red); });
     [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t, k) { A.drawText(ctx, t, cx, R.y + R.rules + k * 12, P.bone, 'body', 'center'); });
     fill(ctx, R.x + 8, R.y + R.line, R.w - 16, 1, P.line);
     A.wrap(A.pauseNote(S), R.w - 14, 'body').slice(0, 2).forEach(function (line, k) {
@@ -1177,6 +1186,8 @@
     const labels = A.pauseLabels();
     A.pauseRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'pause' + i, down: isDown(S, 'pause' + i, now) }); });
   };
+
+  A.peeking = function (S, now) { return !!(S.pause && S.pause.peek && now - S.pause.t < A.META_MS.peek); };
 
   // 창 뒤 배경 어둡게: 반투명 대신 점묘(팔레트 밖 색이 생기지 않음). 네 칸 중 세 칸을 덮어 뒤 글자가 창 글자와 섞여 보이지 않게
   function dim(ctx) { FX.dither(ctx, 0, 0, A.W, A.H, P.void, 75); }

@@ -41,19 +41,62 @@
 
   // 이번 판 장난 자리(씨앗으로, 같은 판이면 같은 밤). 둘째 밤 ~ 마지막 전 밤
   // mute: 소리 끄기 장난(판의 절반), glitch: 멈추기 글자 장난(판의 60%, 그 밤 이후 처음 위험해질 때). 없으면 -1
+  // 드문 사건(v1.4, 두근두근 문예부 무작위·희귀 사건 참고). 앞 장난 뒤에 이어 뽑아 앞 장난 자리는 그대로
+  // cursor: 그 밤 동안 마우스 커서가 손님 얼굴(판의 1/3), garble: 그 밤 첫 대사가 뒤섞였다가 제자리로(판의 1/4)
+  // peek: 처음 일시 정지 창을 열 때 제목이 붉은 '어디 가세요?'(판의 1/5), skip: 마지막 밤 음악 한 토막이 걸려 반복(판의 절반)
   A.metaPlan = function (seedStr, nights) {
     const rnd = A.rng(A.hashSeed(seedStr + ':meta'));
     const span = Math.max(1, nights - 2);
     const mute = rnd() < 0.5 ? 1 + Math.floor(rnd() * span) : -1;
     const glitch = rnd() < 0.6 ? 1 + Math.floor(rnd() * span) : -1;
-    return { mute: mute, glitch: glitch };
+    const cursor = rnd() < 1 / 3 ? 1 + Math.floor(rnd() * span) : -1;
+    const garble = rnd() < 0.25 ? 1 + Math.floor(rnd() * span) : -1;
+    const peek = rnd() < 0.2;
+    const skip = rnd() < 0.5;
+    return { mute: mute, glitch: glitch, cursor: cursor, garble: garble, peek: peek, skip: skip };
   };
 
   // 연출 시간
-  A.META_MS = { gap: 2400, quiet: 2200, drop: 20000, mute: 2600, glitch: 1400, peer: 1400, nudge: 5200, away: 2500, leave: 1500, titleIdle: 25000, hush: 600, back: 1400 };
+  A.META_MS = { gap: 2400, quiet: 2200, drop: 20000, mute: 2600, glitch: 1400, peer: 1400, nudge: 5200, away: 2500, leave: 1500, titleIdle: 25000, hush: 600, back: 1400, peek: 900, skip: 1800 };
   // 글자 장난 괴물 목소리 '계-속-해' 음절 자리(ms, 글자 장난 시작 기준). 버튼 꿈틀거림도 이 자리에서 커짐
   // hush: 목소리가 끝난 뒤 정적, back: 배경음악이 돌아오는 시간
   A.MONSTER_SYL = [[0, 300], [340, 660], [740, 1350]];
+
+  // 음악 튐: 음악 seg초 한 토막을 loops번 반복한 뒤 그만큼 건너뛰어 이어짐(META_MS.skip: 마지막 밤 손님이 들어온 뒤)
+  A.SKIP = { seg: 0.28, loops: 4 };
+
+  // 깨진 대사: 줄마다 글자(띄어쓰기 제외)를 뒤섞어 찍다가, 다 찍고 hold 뒤 앞에서부터 step마다 한 글자씩 제자리로
+  // flip마다 다시 섞음. 한글 일부는 깨진 글자로 바꿈. 같은 줄 안에서만 섞고 한글은 한글로만 바꿔 줄 폭이 그대로
+  // 글꼴은 소스에 나온 글자만 담으므로 대사 자신의 글자와 GARBLE_CH만 씀. 제자리로 다 돌아오면 null
+  A.GARBLE_CH = '뷁쀍꿿뛣퉯';
+  A.GARBLE_MS = { hold: 700, step: 45, flip: 90 };
+  A.garbleEnd = function (lines, typeMs) {
+    const n = lines.reduce(function (k, l) { return k + Array.from(l).length; }, 0);
+    return n * typeMs + A.GARBLE_MS.hold + n * A.GARBLE_MS.step;
+  };
+  A.garbleLines = function (lines, t, typeMs) {
+    const G = A.GARBLE_MS;
+    const total = lines.reduce(function (k, l) { return k + Array.from(l).length; }, 0);
+    const fixed = Math.max(0, Math.floor((t - total * typeMs - G.hold) / G.step));
+    if (fixed >= total) return null;
+    const rnd = A.rng(A.hashSeed(lines.join('|') + ':' + Math.floor(Math.max(0, t) / G.flip)));
+    let base = 0;
+    return lines.map(function (line) {
+      const ch = Array.from(line);
+      const idx = [];
+      ch.forEach(function (c, i) { if (base + i >= fixed && c !== ' ') idx.push(i); });
+      const pool = idx.map(function (i) { return ch[i]; });
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
+      const bad = ch.map(function () { return false; });
+      idx.forEach(function (i, k) {
+        const c = pool[k];
+        ch[i] = /[가-힣]/.test(c) && rnd() < 0.2 ? A.GARBLE_CH[Math.floor(rnd() * A.GARBLE_CH.length)] : c;
+        bad[i] = true;
+      });
+      base += ch.length;
+      return { chars: ch, bad: bad };
+    });
+  };
 
   // ---------- 제목 화면 촛불(v1.3) ----------
   // dark: 첫 어둠, step: 촛불 하나씩 켜는 간격, logo: 로고 깜박임, fade: 어둠 걷힘, eyes: 눈 뜬 뒤 마무리

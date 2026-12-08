@@ -7,6 +7,38 @@
   const ART = A.ART || { s: {}, keyFlames: [], keyEyes: [] };
   FX.reduce = false; // 동작 줄이기 설정(60_main.js에서 지정)
 
+  // 커서 침범(v1.4): 두건 쓴 손님 얼굴 커서. h 두건, v 얼굴 어둠, r 붉은 눈. 2배로 키우고 둘레 1px 크림색(어두운 화면에서도 보임)
+  // 누르는 자리(hot)는 두 눈 사이. 처음 쓸 때 한 번 그려 둠
+  FX.CURSOR = ['...hhhh...', '..hhhhhh..', '.hhvvvvhh.', '.hvvvvvvh.', 'hhvrvvrvhh', 'hhvvvvvvhh', 'hhvvvvvvhh', '.hhvvvvhh.', '..hhvvhh..', '...hhhh...'];
+  FX.cursorHot = [11, 10];
+  FX.cursorPixels = function () {
+    const G = FX.CURSOR;
+    const col = { h: P.plum, v: P.void, r: P.red };
+    const w = G[0].length * 2 + 2;
+    const h = G.length * 2 + 2;
+    const grid = [];
+    for (let y = 0; y < h; y++) { grid.push([]); for (let x = 0; x < w; x++) { const c = G[Math.floor((y - 1) / 2)] && G[Math.floor((y - 1) / 2)][Math.floor((x - 1) / 2)]; grid[y].push(x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && col[c] ? col[c] : null); } }
+    const out = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (grid[y][x]) { out.push([x, y, grid[y][x]]); continue; }
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { const r = grid[y + d[1]]; return r && r[x + d[0]]; });
+      if (near) out.push([x, y, P.cream]);
+    }
+    return { w: w, h: h, px: out };
+  };
+  let cursorUrl = null;
+  FX.cursorUrl = function () {
+    if (cursorUrl) return cursorUrl;
+    const q = FX.cursorPixels();
+    const c = document.createElement('canvas');
+    c.width = q.w;
+    c.height = q.h;
+    const x = c.getContext('2d');
+    q.px.forEach(function (p) { x.fillStyle = p[2]; x.fillRect(p[0], p[1], 1, 1); });
+    cursorUrl = c.toDataURL('image/png');
+    return cursorUrl;
+  };
+
   A.loadArt = function () {
     return new Promise(function (res, rej) {
       const img = new Image();

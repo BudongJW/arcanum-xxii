@@ -176,6 +176,24 @@
     lines.forEach(function (text, i) { m.q.push({ text: text, at: now + (delay || 0) + i * A.META_MS.gap, t0: now }); });
     return true;
   }
+  // 음악 튐(v1.4, 두근두근 문예부 튀는 음반 참고): 정해 둔 판의 마지막 밤, 손님이 들어오고 잠시 뒤 음악 한 토막이 걸려 반복
+  function skipMusic(run) {
+    const m = S.meta;
+    if (!m || !m.plan || !m.plan.skip || m.used.skip || run.tutorial) return;
+    m.used.skip = true;
+    setTimeout(function () { if (S.screen === 'play' && S.run === run && !S.pause && A.Audio.on && !A.Audio.hidden) A.Audio.skip(A.SKIP.seg, A.SKIP.loops); }, A.META_MS.skip);
+  }
+  // 커서 침범(v1.4, 두근두근 문예부 커서 교체 참고): 정해 둔 밤 동안 마우스 커서가 손님 얼굴. 손님은 모르는 척
+  function creepOn() {
+    const run = S.run;
+    const plan = S.meta && S.meta.plan;
+    return S.screen === 'play' && !!run && !run.tutorial && run.status === 'play' && !!plan && plan.cursor >= 0 && run.night === plan.cursor;
+  }
+  function setCursor(hot) {
+    const h = A.FX.cursorHot;
+    const base = hot ? 'pointer' : 'default';
+    canvas.style.cursor = creepOn() ? 'url(' + A.FX.cursorUrl() + ') ' + h[0] + ' ' + h[1] + ', ' + base : base;
+  }
   function canTalk(now) {
     const run = S.run;
     return S.screen === 'play' && !!run && !run.tutorial && run.status === 'play' && run.n.status === 'draw' &&
@@ -617,10 +635,18 @@
       S.candleOutT = undefined;
       restartCss(canvas, 'wipe');
       say(A.guestOf(run).ask);
+      // 깨진 대사(v1.4, 두근두근 문예부 깨진 글자 대사 참고): 정해 둔 밤의 첫 대사
+      const plan = S.meta && S.meta.plan;
+      if (plan && plan.garble === run.night) S.say.garble = true;
+      // 커서 침범 밤의 시작·끝: 마우스를 움직이지 않아도 바로 바뀜
+      setCursor(S.hot);
       sfx('guest');
       saveWip();
       introEvent();
-      if (run.night === run.p.nights - 1) metaSay('final', A.finalLines(S.prog), 2600);
+      if (run.night === run.p.nights - 1) {
+        metaSay('final', A.finalLines(S.prog), 2600);
+        skipMusic(run);
+      }
     } else {
       finish();
     }
@@ -772,6 +798,13 @@
     S.pause = { t: performance.now() };
     S.hot = null;
     sfx('press');
+    // 일시 정지 창 침범(v1.4, 두근두근 문예부 메뉴 번쩍임 참고): 정해 둔 판에서 처음 열 때 한 번
+    const m = S.meta;
+    if (m && m.plan && m.plan.peek && !m.used.peek && S.run && !S.run.tutorial) {
+      m.used.peek = true;
+      S.pause.peek = true;
+      sfx('eyes');
+    }
   }
   function closePause() { S.pause = null; S.pauseWant = false; }
   const PAUSE = [
@@ -926,7 +959,7 @@
       else if (A.inBtn(p, B[1])) S.hot = 'tback';
       else if (A.trainHit(p)) S.hot = 'node';
     }
-    canvas.style.cursor = S.hot ? 'pointer' : 'default';
+    setCursor(S.hot);
   }
 
   // 눈길(제4의 벽): 점술가·손님 눈이 마우스·누른 자리를 따라봄
