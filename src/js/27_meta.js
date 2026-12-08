@@ -50,5 +50,59 @@
   };
 
   // 연출 시간
-  A.META_MS = { gap: 2400, quiet: 2200, drop: 20000, mute: 2600, glitch: 650, peer: 1400, nudge: 5200, away: 2500, leave: 1500, titleIdle: 25000 };
+  A.META_MS = { gap: 2400, quiet: 2200, drop: 20000, mute: 2600, glitch: 1200, peer: 1400, nudge: 5200, away: 2500, leave: 1500, titleIdle: 25000 };
+
+  // ---------- 제목 화면 촛불(v1.3) ----------
+  // dark: 첫 어둠, step: 촛불 하나씩 켜는 간격, logo: 로고 깜박임, fade: 어둠 걷힘, eyes: 눈 뜬 뒤 마무리
+  // snuff: 대기 때 촛불 하나씩 꺼지는 간격, settle: 다 꺼진 뒤 눈이 붉어지기까지, relight: 다시 켤 때 어둠 걷힘
+  // ghostWait·ghostStep·ghostLabel: 드문 제목 화면(어둠 속 대기, 촛불 간격, 메뉴 글자 하나씩 돌아오는 간격)
+  A.TITLE_MS = { dark: 600, step: 300, logo: 300, fade: 450, eyes: 300, snuff: 650, settle: 900, relight: 260, ghostWait: 1800, ghostStep: 500, ghostLabel: 900 };
+
+  // 지난 판(튜토리얼 제외)에 남은 촛불 → 제목 화면에 켜 둘 촛불 수. 기록 없으면 모두
+  A.titleLitCount = function (log, total) {
+    const runs = (log || []).filter(function (r) { return r && r.mode !== 'tutorial' && typeof r.candles === 'number'; });
+    if (!runs.length) return total;
+    const last = runs[runs.length - 1];
+    const max = last.p && last.p.candles ? last.p.candles : 3;
+    return Math.max(0, Math.min(total, Math.round(total * last.candles / max)));
+  };
+
+  // 촛불 순위: 손님(화면 가운데)에 가까운 촛불부터 켜 둠. tips: [[x, y], ...]
+  A.titleCandleRank = function (tips) {
+    return tips.map(function (t, i) { return { i: i, d: Math.hypot(t[0] - 160, t[1] - 90) }; })
+      .sort(function (a, b) { return a.d - b.d || a.i - b.i; }).map(function (q) { return q.i; });
+  };
+
+  // 오프닝(불러온 뒤 첫 제목 화면). keep: 켜 둘 촛불(가까운 순). 바깥 촛불부터 하나씩 → 로고 깜박임 → 어둠 걷힘(모두 켤 때) → 눈 뜸
+  // on[i]: 켜진 뒤 지난 시간(ms). 꺼진 촛불은 없음
+  A.titleOpening = function (t, keep, all) {
+    const M = A.TITLE_MS;
+    const order = keep.slice().reverse();
+    const on = {};
+    order.forEach(function (i, j) { const t1 = M.dark + j * M.step; if (t >= t1) on[i] = t - t1; });
+    const tLogo = M.dark + Math.max(1, order.length) * M.step + 100;
+    const lt = t - tLogo;
+    const logo = lt >= 0 && !(lt >= 60 && lt < 160) && !(lt >= 200 && lt < 240);
+    const tFade = tLogo + M.logo;
+    const fade = all && t >= tFade ? Math.min(1, (t - tFade) / M.fade) : 0;
+    const tEyes = tFade + (all ? M.fade : 0);
+    return { on: on, lit: Object.keys(on).length, logo: logo, logoT: tLogo, menu: t >= tFade, fade: fade, eyes: t >= tEyes, eyesT: tEyes, done: t >= tEyes + M.eyes };
+  };
+
+  // 대기 연출: 입력 없이 오래 있으면 바깥 촛불부터 하나씩 꺼짐. 다 꺼지고 잠시 뒤 어둠 속 눈만 남음
+  A.titleSnuff = function (t, keep) {
+    const order = keep.slice().reverse();
+    const lit = {};
+    let out = 0;
+    order.forEach(function (i, j) { lit[i] = t < j * A.TITLE_MS.snuff; if (!lit[i]) out += 1; });
+    return { lit: lit, out: out, dark: t >= order.length * A.TITLE_MS.snuff + A.TITLE_MS.settle };
+  };
+
+  // 드문 제목 화면(두근두근 문예부 '유령 메뉴' 1/64 참고): 판을 한 번이라도 끝낸 뒤, 불러올 때 1/64, 이 기기에서 한 번
+  A.GHOST_CHANCE = 1 / 64;
+  A.ghostRoll = function (log, seen, r) {
+    const runs = (log || []).filter(function (q) { return q && q.mode !== 'tutorial' && typeof q.score === 'number'; });
+    return !seen && runs.length > 0 && r < A.GHOST_CHANCE;
+  };
+  A.ghostEnd = function (keepN) { const M = A.TITLE_MS; return M.ghostWait + Math.max(keepN * M.ghostStep, 4 * M.ghostLabel) + M.fade; };
 })(globalThis.A22);

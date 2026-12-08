@@ -236,10 +236,52 @@ def seer_layer(cv, rows):
     return layer, [x0, y0]
 
 
+SUB_BOX = (100, 38, 220, 48)                 # 부제 '스물세 번째 패'와 양옆 붉은 줄(x0, y0, x1, y1)
+CARD_BACK = (176, 106, 24, 38)               # 원본 오른쪽 카드(뒷면): x, y, 폭, 높이
+CARD_TO = [(120, 106), (148, 104), (176, 106)]  # 세 장 자리(가운데는 2px 들림)
+LOGO_COLS = ("flame", "gold", "red", "wine", "blood", "cream", "rust")
+
+
+def title_v13(cv, fx):
+    """제목 화면 손질(v1.3): 부제 지움, 앞면 카드 두 장을 뒷면으로, 카드 뒷면 눈·로고 자리 기록
+
+    - 부제 자리는 위(36·37줄)·아래(49·50줄) 배경 줄을 같은 홀짝으로 옮겨 채움(배경 점묘 무늬 유지)
+    - 카드: 원본 오른쪽 뒷면 카드를 왼쪽·가운데 자리에 그대로 복사
+    """
+    x0, y0, x1, y1 = SUB_BOX
+    for y in range(y0, y1 + 1):
+        src = (36 if y % 2 == 0 else 37) if y <= 43 else (50 if y % 2 == 0 else 49)
+        for x in range(x0, x1 + 1):
+            cv.im.putpixel((x, y), cv.im.getpixel((x, src)))
+    bx, by, bw, bh = CARD_BACK
+    block = [[cv.im.getpixel((bx + i, by + j)) for i in range(bw)] for j in range(bh)]
+    for tx, ty in CARD_TO[:2]:
+        for j in range(bh):
+            for i in range(bw):
+                cv.im.putpixel((tx + i, ty + j), block[j][i])
+    # 뒷면 눈: 붉은 눈동자 한 칸과 둘레 흰자(뼈색) 칸
+    pupil = next((i, j) for j in range(bh) for i in range(bw)
+                 if NAME.get("#%02x%02x%02x" % block[j][i][:3]) == "red"
+                 and NAME.get("#%02x%02x%02x" % block[j][i - 1][:3]) == "bone")
+    white = [[i - pupil[0], j - pupil[1]] for j in range(pupil[1] - 2, pupil[1] + 3) for i in range(pupil[0] - 4, pupil[0] + 5)
+             if 0 <= i < bw and 0 <= j < bh and NAME.get("#%02x%02x%02x" % block[j][i][:3]) == "bone"]
+    fx["cardEyes"] = [[tx + pupil[0], ty + pupil[1]] for tx, ty in CARD_TO]
+    fx["eyeWhite"] = white
+    # 로고 자리(어둠 가림에서 따로 다룸)
+    xs, ys = [], []
+    for y in range(2, 35):
+        for x in range(60, 261):
+            if cv.get(x, y) in LOGO_COLS:
+                xs.append(x)
+                ys.append(y)
+    fx["logo"] = [min(xs) - 1, min(ys) - 1, max(xs) - min(xs) + 3, max(ys) - min(ys) + 3]
+
+
 def main():
     im = Image.open(SRC).convert("RGBA")
     cv = Canvas(im)
     rows, face, fx = paint(cv)
+    title_v13(cv, fx)
     layer, origin = seer_layer(cv, rows)
     fx["seer"] = origin
     im.save(OUT, optimize=True)

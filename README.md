@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/hero.png" alt="ARCANUM XXII key art: a hooded fortune teller with candle-lit hood edges, a gold pendant and rings, behind three tarot cards, surrounded by candles" width="100%">
+<img src="docs/media/hero.png" alt="ARCANUM XXII key art: a hooded fortune teller with candle-lit hood edges, a gold pendant and rings, behind three face-down cards marked with eyes, surrounded by candles" width="100%">
 
 # ARCANUM XXII · The Twenty-Third Card
 
@@ -9,13 +9,13 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v1.2-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.2">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20339%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 339 KB">
+<img src="https://img.shields.io/badge/version-v1.3-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.3">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20362%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 362 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-79%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="79 tests passing">
+<img src="https://img.shields.io/badge/tests-83%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="83 tests passing">
 
 <br><br>
 
@@ -42,7 +42,7 @@ Seven guests come to your table, one per night. Each wants a little **light** fr
 
 You flip the Major Arcana one at a time. Upright cards give light. Reversed cards light an **omen** — a crow, a cracked mirror or a black cat — and with every omen the guest leans a little closer.
 
-Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. If the same omen shows up twice, the guest takes your seat and a candle goes out — you keep only half of what they wished for. The more omens are lit, the likelier the next one is a repeat — so every flip is a real choice. Lose all three candles and the night is over for good.
+Give them what they asked for and you may stop. Or flip one more, because **every point of light past the target counts double**. If the same omen shows up twice, the guest takes your seat and a candle goes out — you keep only half the target. The more omens are lit, the likelier the next one is a repeat — so every flip is a real choice. Lose all three candles and the night is over for good.
 
 Some nights are worse than others. A crow cries outside the window, the candles flicker with no wind, someone whispers the next card in your ear, the guest will not say what they want, or they tell you exactly when you will stop. Sometimes the lights go out for a moment, and something in the dark looks back.
 
@@ -60,17 +60,17 @@ On the seventh night a hooded guest asks for the **twenty-third card**. It is sh
 
 **1. Flip a card** ("한 장 뒤집기"). Upright cards add light. Reversed cards light one of three omens: crow, cracked mirror or black cat. Each card carries its own omen; you only find out which when it turns.
 
-**2. Fill the guest's wish.** The light bar shows how much they want — 4 on the first night, one more each night after.
+**2. Reach the target light** (목표 빛). The light bar shows how much the guest wants — 4 on the first night, one more each night after.
 
-**3. Stop or push.** Once the wish is filled, the stop button ("멈추기") lights up.
+**3. Stop or push.** Once the target is reached, the stop button ("멈추기") lights up, and the hint line under it says what stopping is worth right now and what each extra point would add (`멈추면 12점 · 더 뒤집으면 빛 1마다 +2점`).
 
 | | Score for the night |
 |---|---|
-| Stop at exactly the wish | the wish |
-| Every extra point of light | **+2** |
-| The same omen a second time | **half** the wish (rounded down), and one candle goes out |
+| Stop exactly on the target | the target |
+| Every point of extra light (초과 빛) | **+2** |
+| The same omen a second time | **half** the target (rounded down), and one candle goes out |
 
-When the night ends, the banner adds it up one piece at a time — `wish 4 + extra 3×2 = 10` — with a tick for each piece, and only then does the score at the top move.
+When the night ends, the banner adds it up one piece at a time — `목표 빛 4 + 초과 빛 3×2 = 10` (target 4 + extra 3×2) — with a tick for each piece, and only then does the score at the top move.
 
 **4. Survive seven nights.** Each candle still burning at the end is worth **+10**. Your total earns a title, from 견습 점술가 (apprentice) to XXII를 본 자 (one who saw XXII) at 175.
 
@@ -79,16 +79,16 @@ When the night ends, the banner adds it up one piece at a time — `wish 4 + ext
 | Event | What changes |
 |---|---|
 | 까마귀 우는 밤 (the crow cries) | The night starts with the crow omen already lit, so the very first flip carries risk. Extra light counts **×3**. |
-| 촛불이 흔들리는 밤 (the candles flicker) | A banked night scores **×2** — `(wish 5 + extra 2×2) ×2 = 18`. A failed night scores **0**. |
+| 촛불이 흔들리는 밤 (the candles flicker) | A banked night scores **×2** — `(target 5 + extra 2×2) ×2 = 18`. A failed night scores **0**. |
 | 속삭이는 밤 (the whispering night) | A violet band on the deck whispers the next card's direction ("정방향?"). It lies on exactly one card in every three; when a lie is caught, the guest giggles. A real peek (High Priestess, star glimpse) always wins over the whisper. |
-| 말이 없는 밤 (the silent night) | The wish is hidden: the bar reads `light 5/?` and shows a range, from one below the usual wish to two above (`wish 5–8`). You may stop from the low end. On stop the real wish is revealed; fall short and the night fails like a repeated omen (half the wish, one candle). |
-| 예언하는 밤 (the prophecy) | The guest reads your habit: the card count you stopped at on your last banked night. Stop on exactly that card and the night scores **half** (`(wish 5 + extra 2×2) ÷2 = 4`); stop one card earlier or later and it scores as usual. The hint line turns red on the foretold card. |
+| 말이 없는 밤 (the silent night) | The target is hidden: the bar reads `light 5/?` and shows a range, from one below the usual target to two above (`목표 빛 5~8`). You may stop from the low end. On stop the real target is revealed; fall short and the night fails like a repeated omen (half the target, one candle). |
+| 예언하는 밤 (the prophecy) | The guest reads your habit: the card count you stopped at on your last banked night. Stop on exactly that card and the night scores **half** (`(target 5 + extra 2×2) ÷2 = 4`); stop one card earlier or later and it scores as usual. The hint line turns red on the foretold card. |
 
 The hint line, the caption, the track and the music all change on these nights, so you always know which rules are in play.
 
 Ten cards bend the rules — the Fool forces the next card upright, the High Priestess peeks at it, Death wipes the table, the Tower knocks down your best card, the Moon hides its result until you stop, Judgement doubles the night's light, the World ends the night at once. The caption under the table explains every card the moment it lands.
 
-**First time?** A guided one-guest tutorial ("튜토리얼") runs before your first real night. Sixteen short steps, one idea each: the screen dims, the part being explained stays lit inside a blinking frame, and a coach box types out what it does. Every number is read from the live table ("stop now for 8 — wish 4 + extra 2×2"). Only the move being taught works; tap anywhere else and the frame flashes red. Tap to finish the text, tap again to move on, or hit "건너뛰기" to skip.
+**First time?** A guided one-guest tutorial ("튜토리얼") runs before your first real night. Sixteen short steps, one idea each: the screen dims, the part being explained stays lit inside a blinking frame, and a coach box types out what it does. Every number is read from the live table ("stop now for 8 — target 4 + extra 2×2"). Only the move being taught works; tap anywhere else and the frame flashes red. Tap to finish the text, tap again to move on, or hit "건너뛰기" to skip.
 
 <img src="docs/media/shot_tutorial.png" alt="Tutorial step 6: the screen is dimmed except the reversed card and the omen slots, each in a gold frame; the reversed card carries a crow mark, the crow slot is lit, and the coach box explains that a reversed card lights an omen instead of giving light" width="100%">
 
@@ -216,8 +216,8 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **Today's card stays fair.** The three candidates come from the date, score and number of flips, not from the deck, so sharing your card reveals nothing about the day's card order. The 23 notes are everyday encouragements drawn from each card's upright meaning; none of them warns or predicts harm.
 - **Readable text.** Every line of information is at least 4.5:1 against the background (WCAG AA), and a test fails the build if one slips; disabled labels are at least 3:1. Modal windows dim the table with a 75% dither.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake, typewriter effect and the lunge, and shortens the pre-flip pause.
-- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve, the candle bonus and the number of night events, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
-- **Deterministic rules engine.** Same seed, same seven decks, same events, same whisper lies. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 78 points, pushing four past the wish about 99, and about 84% of runs survive all seven nights. The simulated player reads only what the screen shows (the silent night's range, the foretold card). Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
+- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the target curve, the candle bonus and the number of night events, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
+- **Deterministic rules engine.** Same seed, same seven decks, same events, same whisper lies. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 78 points, pushing four past the target about 99, and about 84% of runs survive all seven nights. The simulated player reads only what the screen shows (the silent night's range, the foretold card). Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
 
 </details>
 
@@ -232,7 +232,7 @@ Every run's score is added to your reader XP (the tutorial excluded). Level L ne
 | Branch | Tier 1 | Tier 2 | Tier 3 |
 |---|---|---|---|
 | Candle | +3 per candle left at the end | Relights one candle before the last guest | Once per run, a failed night keeps its candle (not XXII) |
-| Star | When you could stop and the next card would fail the night, the deck trembles | The upright Wheel of Fortune always gives +4 | Three times per run, meeting the wish shows the next card's direction |
+| Star | When you could stop and the next card would fail the night, the deck trembles | The upright Wheel of Fortune always gives +4 | Three times per run, reaching the target shows the next card's direction |
 | Talisman | Once per run, with two omens lit, the older one is cleared | Crow nights start with no omen (extra ×3 stays) | Once per run, a repeated omen does not end the night |
 
 When a skill fires, the bottom line says so in gold for two seconds; the deck's tremble comes with a red warning line. XP is a record, not a currency: nothing is spent, bought or lost. With all nine skills the simulated average rises from 90 to 130 points (+44%), and the share text gains your rank (`점성술사 Lv.4`) so friends comparing a daily score can see it.
@@ -241,12 +241,12 @@ When a skill fires, the bottom line says so in gold for two seconds; the deck's 
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/shot_veil.png" alt="The silent night: the light bar reads 5/? with five gold boxes and three dashed violet boxes for the hidden range, the hint says the wish is 5 to 8 and will be revealed on stop, and the guest asks whether this might be enough" width="100%"></td>
+<td width="50%"><img src="docs/media/shot_veil.png" alt="The silent night: the light bar reads 5/? with five gold boxes and three dashed violet boxes for the hidden range, the hint says the target is 5 to 8 and will be revealed on stop, and the guest asks whether this might be enough" width="100%"></td>
 <td width="50%"><img src="docs/media/shot_whisper.png" alt="The whispering night: a violet band on the deck reads 정방향? with the label 속삭임 under it, and the guest says she will tell you" width="100%"></td>
 </tr>
 <tr>
-<td><img src="docs/media/shot_glitch.png" alt="Two omens lit, the guest's face filling the portrait, and the stop button's label replaced for a moment by 계속해 (keep going) in red" width="100%"></td>
-<td><img src="docs/media/shot_title_idle.png" alt="Title screen after a long wait: a dark strip under the fortune teller reads …아직 고르는 중이세요? (still choosing?)" width="100%"></td>
+<td><img src="docs/media/shot_glitch.png" alt="Two omens lit, the guest's face filling the portrait, and the stop button squirming like something alive as its label turns to 계속해 (keep going) in red" width="100%"></td>
+<td><img src="docs/media/shot_title_idle.png" alt="Title screen after a long wait: every candle has gone out, and only the guest's red eyes and the red eyes on the three face-down cards are left in the dark" width="100%"></td>
 </tr>
 </table>
 
@@ -258,11 +258,23 @@ A layer of fourth-wall moments sits on top of the rules and never changes a scor
 | Memory | Once a day, the first guest remembers your last visit from this device's play log: your last score, how many times you have come, or the reversed XXII that ended your last run. Quit a run halfway (or close the page mid-run) and the next guest asks why you left. |
 | Looking away | Leave the tab for more than 2.5 s and come back: the guest leans into the portrait, the top card of the deck sits two pixels off, and they say "Where did you go? I didn't touch anything." Played on its own page, the tab title reads `…돌아오세요` (come back) while you are away. |
 | The mute | On a seeded night in half of all runs, if you hesitate, the speaker icon shows muted and the music drops out for 2.6 s while a whisper crosses from your left ear to your right — "You can still hear me with the sound off, can't you?" Your sound setting never changes, and players who turned sound off are skipped. |
-| The label | On a seeded night in 60% of runs, the first time you hesitate with two omens lit, the "멈추기" (stop) button reads "계속해" (keep going) in red for 0.65 s. The guest laughs it off: "Just kidding. You can stop." Pressing it still stops. |
-| Eyes | The fortune teller's and the guest's eyes follow your pointer or your last tap by one pixel. Leave the title screen untouched for 25 s and the fortune teller asks whether you are still choosing, eyes fixed on where your pointer rests. |
+| The label | On a seeded night in 60% of runs, the first time you hesitate with two omens lit, the "멈추기" (stop) button reads "계속해" (keep going) in red for 1.2 s and squirms: its rows slide left and right and its columns bob up and down, gently at first and hardest in the middle, while the label stays readable. The guest laughs it off: "Just kidding. You can stop." Pressing it still stops. |
+| Eyes | The fortune teller's and the guest's eyes follow your pointer or your last tap by one pixel, and so do the eyes on the title screen's three face-down cards. Leave the title screen untouched for 25 s and the candles go out (below). |
 | Small things | The cursor leaving the game ("Where are you going?"), the window growing by 15% or more ("You came closer."), and the hooded last guest greeting a trained reader by rank (`점성술사 Lv.4님, 기다렸어요.`). |
 
-The rules come from a round of references (Eternal Darkness's sanity effects, Psycho Mantis reading the player, Undertale and Inscryption remembering across resets, Pony Island's corrupted interface) and from what a contest page for all ages allows. Everything stays inside the game's own canvas and font: no fake browser or system dialogs, no fake crashes or save deletion, no notifications, no camera, microphone or location, nothing about the player's real name or family. The clock and the log are read on the device and never sent anywhere. With reduced motion the label swap and the lean-in still happen, without typing or shaking.
+The rules come from a round of references (Eternal Darkness's sanity effects, Psycho Mantis reading the player, Undertale and Inscryption remembering across resets, Pony Island's corrupted interface, Doki Doki Literature Club's ghost menu and changing title screen) and from what a contest page for all ages allows. Everything stays inside the game's own canvas and font: no fake browser or system dialogs, no fake crashes or save deletion, no notifications, no camera, microphone or location, nothing about the player's real name or family. The clock and the log are read on the device and never sent anywhere. With reduced motion the label swap and the lean-in still happen, without typing or shaking.
+
+### The title screen remembers
+
+The title screen opens in the dark. The candles light one by one from the outside in, each with the strike of a match, the logo flickers twice to a low bell, the menu appears, the dark lifts and the guest opens their eyes — about 3.6 s, and any key or tap skips it (that input never reaches the menu).
+
+| Moment | What you notice |
+|---|---|
+| Memory | Only as many candles burn as you had left at the end of your last run: one of three becomes two of six, kept closest to the guest. The rest of the table stays dark. |
+| Waiting | Leave the title screen untouched for 25 s and the candles go out from the outside in, one every 0.65 s, each with a curl of smoke. Then only red eyes remain: the guest's, and those on the three face-down cards, all turned to where your pointer last rested. Any input relights the table in 0.26 s and is not passed to the menu. |
+| A rare title | Once you have finished a run, each load has a 1-in-64 chance — once per device — of a different title screen: dark for 1.8 s, every menu button reads "앉으세요" (please, sit) in red, and as the candles come back one by one each button returns to its real label. |
+
+Inspired by Doki Doki Literature Club's ghost menu (1 in 64) and its title screen that changes with what you have done. The new title effects do not follow the reduced-motion setting yet.
 
 ### The fortune teller, repainted
 
@@ -275,7 +287,7 @@ The title screen's fortune teller was repainted after a round of pixel-art refer
 Nine small motions run on top: a one-pixel breath every 2.8 s, a glance toward the cards and to each side with a blink, rim light that follows a 10 Hz flicker string, twinkling stars in the hood, a pulsing eye core, two motes circling inside the crystal ball, a pendant and rings that catch the light, a lifted finger and a curl of candle smoke. Reduced motion keeps only the breath and gaze. The original key art is kept in `assets/art_src/`; `tools/seer_paint.py` rebuilds the repaint, the breathing layer and the motion points from it.
 
 <div align="center">
-<img src="docs/media/shot_title.png" alt="Title screen with four menu buttons (Today's Guest, Yesterday's Guest, Practice, Tutorial), the rank badge 점성술사 Lv.4 with a blinking !, GitHub link, records link and sound toggle" width="62%">
+<img src="docs/media/shot_title.png" alt="Title screen with six candles, three face-down cards with eyes, four menu buttons (Today's Guest, Yesterday's Guest, Practice, Tutorial), the rank badge 점성술사 Lv.4 with a blinking !, GitHub link, records link and sound toggle" width="62%">
 &nbsp;
 <img src="docs/media/shot_port_title.png" alt="Portrait title screen" width="17%">
 &nbsp;
@@ -356,7 +368,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~339 KB"]]
+    OUT[["dist/index.html<br/>one file · ~362 KB"]]
     ORIG --> SEER --> ART
     ART --> BUILD
     FNT --> BUILD
@@ -369,15 +381,15 @@ flowchart LR
 |---|---|
 | `00_core.js` | Palette, seeded RNG, Korean-time dates, today's and yesterday's guest numbers |
 | `10_data.js` | 22 Major Arcana + XXII, 23 today's-card notes, guests and their lines, UI strings, ranks, the tutorial's fixed deck and 16 steps, the nine training skills |
-| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night, event multipliers), five night events (whisper lies, hidden wish, prophecy) and the blackout spot, candles, skill effects, XP levels and reader titles, today's-card candidates, share text |
+| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the target on a failed night, event multipliers), five night events (whisper lies, hidden target, prophecy) and the blackout spot, candles, skill effects, XP levels and reader titles, today's-card candidates, share text |
 | `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
-| `27_meta.js` | Fourth-wall choices: local-time words, which memory to bring up from the play log, the last guest's greeting, the seeded nights for the mute and label tricks |
+| `27_meta.js` | Fourth-wall choices: local-time words, which memory to bring up from the play log, the last guest's greeting, the seeded nights for the mute and label tricks, the title screen's candle timings (opening, snuffing, how many candles to keep from the last run, the 1-in-64 rare title) |
 | `30_font.js` | Bitmap font rendering and line wrapping |
 | `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices, scares, a left-to-right whisper and a music duck included) |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
-| `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles, the title fortune teller's motions and pointer-following eyes |
+| `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles, the title fortune teller's motions and pointer-following eyes, the title's candle-lit darkness, snuffed flames and smoke, and red eyes in the dark |
 | `50_view.js` | Layouts and drawing for every screen (records, pause, today's card and training included), rank badge, tap padding, night-end tally, event notice, lunge and blackout, skill notes, tutorial spotlight and coach box |
-| `60_main.js` | Screens, input (pause, tap lock, release-time actions), Yesterday's Guest, picking and saving today's card, training and XP, tutorial step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, the fourth-wall line queue (tab return, pointer leaving, resize, mute and label tricks, title idle), storage, sharing, tuning panel |
+| `60_main.js` | Screens, input (pause, tap lock, release-time actions), Yesterday's Guest, picking and saving today's card, training and XP, tutorial step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, the fourth-wall line queue (tab return, pointer leaving, resize, mute and label tricks), the title's opening, snuffing and relighting, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>

@@ -186,6 +186,22 @@ def key_art_marks(im):
     return tips, eyes
 
 
+def flame_pixels(im, tips):
+    """촛불마다 불꽃 칸(끝 아래 7줄 × 좌우 1칸 안 불꽃·금·크림·빨강)과 그 자리를 덮을 배경색(왼쪽 3칸)"""
+    hot = {(0xe4, 0x70, 0x28), (0xfc, 0xec, 0xba), (0xf4, 0xba, 0x48), (0xd4, 0x2e, 0x2a)}
+    px = lambda x, y: im.getpixel((x, y))[:3]
+    out = []
+    for t in tips:
+        cells = []
+        for y in range(t[1], t[1] + 7):
+            for x in range(t[0] - 1, t[0] + 2):
+                if px(x, y) in hot:
+                    bx = x - 3 if px(x - 3, y) not in hot else x + 3
+                    cells.append([x, y, "#%02x%02x%02x" % px(bx, y)])
+        out.append(cells)
+    return out
+
+
 def write_art(named):
     allowed_rgb = {tuple(int(h[j:j + 2], 16) for j in (1, 3, 5)) for h in named.values()}
     images = {}
@@ -214,7 +230,8 @@ def write_art(named):
     atlas.save(buf, "PNG", optimize=True)
     data = buf.getvalue()
     tips, eyes = key_art_marks(images["keyart"]) if "keyart" in images else ([], [])
-    art = {"src": "data:image/png;base64," + base64.b64encode(data).decode(), "s": rects, "keyFlames": tips, "keyEyes": eyes}
+    flames = flame_pixels(images["keyart"], tips) if "keyart" in images else []
+    art = {"src": "data:image/png;base64," + base64.b64encode(data).decode(), "s": rects, "keyFlames": tips, "keyEyes": eyes, "keyFlamePx": flames}
     # 점술가 움직임 자리(tools/seer_paint.py 출력). 없으면 움직임 없이 원래 깜박임만
     fx_path = ART_DIR / "keyart_fx.json"
     if fx_path.exists():

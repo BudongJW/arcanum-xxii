@@ -86,7 +86,8 @@
     6: ['.##', '#..', '##.', '#.#', '.#.'],
     7: ['###', '..#', '.#.', '.#.', '.#.'],
     8: ['.#.', '#.#', '.#.', '#.#', '.#.'],
-    9: ['.#.', '#.#', '.##', '..#', '##.']
+    9: ['.#.', '#.#', '.##', '..#', '##.'],
+    '+': ['...', '.#.', '###', '.#.', '...']
   };
   FX.numWidth = function (n) { return String(n).length * 4 - 1; };
   FX.num = function (ctx, n, cx, y, color) {
@@ -432,5 +433,125 @@
         }
       }
     }
+  };
+
+  // ---------- 제목 화면 촛불·어둠(v1.3) ----------
+  // 키아트 좌표(320×180) 위 한 점을 crop·화면 자리에 맞춰 찍음
+  function artPx(ctx, crop, dx, dy, x, y, col) {
+    if (x < crop.sx || x >= crop.sx + crop.w || y < crop.sy || y >= crop.sy + crop.h) return;
+    ctx.fillStyle = P[col] || col;
+    ctx.fillRect(x - crop.sx + dx, y - crop.sy + dy, 1, 1);
+  }
+  FX.LIGHT_R = 64;                 // 촛불 하나가 밝히는 반지름(px)
+  FX.lightScale = function (age) { return age < 80 ? 0.35 : age < 160 ? 0.6 : age < 250 ? 0.85 : 1; };
+  // 어둠 단계(빛 세기 v): 0.42 이상 맑음, 0.28 네 칸 중 한 칸, 0.15 바둑판, 0.05 네 칸 중 세 칸, 그 밖 완전한 어둠
+  FX.darkAt = function (v, x, y) {
+    if (v >= 0.42) return false;
+    if (v >= 0.28) return x % 2 === 0 && y % 2 === 0;
+    if (v >= 0.15) return (x + y) % 2 === 0;
+    if (v >= 0.05) return !(x % 2 === 1 && y % 2 === 1);
+    return true;
+  };
+  const masks = new Map();
+  // 어둠 가림: on[i] = 촛불 i가 켜진 뒤 지난 시간(꺼진 촛불은 없음), mult: 빛 반지름 배율(어둠 걷힘), logo: 로고 자리 맑게
+  FX.titleMask = function (ctx, crop, dx, dy, on, mult, logo) {
+    const tips = ART.keyFlames || [];
+    const m = Math.round(mult * 4) / 4;
+    const parts = tips.map(function (t, i) { return on[i] === undefined ? '-' : FX.lightScale(on[i]); });
+    const key = parts.join(',') + '|' + m + '|' + (logo ? 1 : 0);
+    let c = masks.get(key);
+    if (!c) {
+      if (masks.size > 48) masks.clear();
+      const lights = [];
+      tips.forEach(function (t, i) { if (parts[i] !== '-') lights.push([t[0], t[1] + 4, FX.LIGHT_R * parts[i] * m]); });
+      const lr = logo && KFX && KFX.logo ? KFX.logo : null;
+      c = document.createElement('canvas');
+      c.width = 320;
+      c.height = 180;
+      const d = c.getContext('2d');
+      const img = d.createImageData(320, 180);
+      const v = [parseInt(P.void.slice(1, 3), 16), parseInt(P.void.slice(3, 5), 16), parseInt(P.void.slice(5, 7), 16)];
+      for (let y = 0; y < 180; y++) {
+        for (let x = 0; x < 320; x++) {
+          let best = 0;
+          for (let k = 0; k < lights.length; k++) {
+            const q = 1 - Math.hypot(x - lights[k][0], y - lights[k][1]) / lights[k][2];
+            if (q > best) best = q;
+          }
+          if (lr && x >= lr[0] && x < lr[0] + lr[2] && y >= lr[1] && y < lr[1] + lr[3]) best = 1;
+          if (!FX.darkAt(best, x, y)) continue;
+          const o = (y * 320 + x) * 4;
+          img.data[o] = v[0];
+          img.data[o + 1] = v[1];
+          img.data[o + 2] = v[2];
+          img.data[o + 3] = 255;
+        }
+      }
+      d.putImageData(img, 0, 0);
+      masks.set(key, c);
+    }
+    ctx.drawImage(c, crop.sx, crop.sy, crop.w, crop.h, dx, dy, crop.w, crop.h);
+  };
+
+  // 촛불 불꽃: 꺼진 촛불은 불꽃 칸을 배경색으로 덮고 심지 한 칸(막 꺼졌으면 연기 한 가닥), 막 켜진 촛불은 0.14초 크림색 불똥
+  // smoke[i]: 촛불 i가 꺼진 시각
+  FX.titleFlames = function (ctx, now, crop, dx, dy, on, smoke) {
+    const tips = ART.keyFlames || [];
+    const cells = ART.keyFlamePx || [];
+    tips.forEach(function (t, i) {
+      if (on[i] === undefined) {
+        (cells[i] || []).forEach(function (c) { artPx(ctx, crop, dx, dy, c[0], c[1], c[2]); });
+        artPx(ctx, crop, dx, dy, t[0], t[1] + 6, 'void');
+        const a = smoke && smoke[i] !== undefined ? now - smoke[i] : 1e9;
+        if (a < 980) {
+          const f = Math.floor(a / 140);
+          for (let j = 0; j < 4; j++) {
+            const q = SMOKE[f + j];
+            if (q) artPx(ctx, crop, dx, dy, t[0] + q[0], t[1] + 6 + q[1], j === 3 || f >= 5 ? 'line' : 'dusk');
+          }
+        }
+        return;
+      }
+      if (on[i] < 140) {
+        artPx(ctx, crop, dx, dy, t[0], t[1] - 1, 'cream');
+        artPx(ctx, crop, dx, dy, t[0] - 1, t[1] + 1, 'gold');
+        artPx(ctx, crop, dx, dy, t[0] + 1, t[1] + 1, 'gold');
+        artPx(ctx, crop, dx, dy, t[0], t[1], 'cream');
+      }
+    });
+  };
+
+  // 손님 눈을 어둠 위에 다시 그림. mode: closed(감은 눈, 포도주색 한 줄) / red(어둠 속 붉은 눈)
+  FX.keyEyesTop = function (ctx, now, crop, dx, dy, mode) {
+    if (!KFX) return;
+    const pose = FX.keyPose(now, FX.eyeCenter(crop, dx, dy));
+    KFX.eyes.forEach(function (e) {
+      for (let k = -1; k <= 1; k++) { artPx(ctx, crop, dx, dy, e[0] + k, e[1], 'void'); artPx(ctx, crop, dx, dy, e[0], e[1] + k, 'void'); }
+      if (mode === 'closed') { for (let k = -1; k <= 1; k++) artPx(ctx, crop, dx, dy, e[0] + k, e[1], 'wine'); return; }
+      const ox = pose.gx;
+      const oy = pose.gy;
+      if (pose.blink) { for (let k = -1; k <= 1; k++) artPx(ctx, crop, dx, dy, e[0] + k + ox, e[1] + oy, 'blood'); return; }
+      artPx(ctx, crop, dx, dy, e[0] + ox, e[1] - 1 + oy, 'wine');
+      artPx(ctx, crop, dx, dy, e[0] + ox, e[1] + 1 + oy, 'wine');
+      artPx(ctx, crop, dx, dy, e[0] - 1 + ox, e[1] + oy, 'red');
+      artPx(ctx, crop, dx, dy, e[0] + 1 + ox, e[1] + oy, 'red');
+      artPx(ctx, crop, dx, dy, e[0] + ox, e[1] + oy, (now % 2400) < 300 ? 'cream' : 'flame');
+    });
+  };
+
+  // 카드 뒷면 눈 세 개: 마우스를 따라봄(1px), 저마다 다른 때 깜박임. glow면 흰자가 검붉고 깜박이지 않음(어둠 속)
+  // look: 강제 방향 [x, y](없으면 눈길 따라감)
+  FX.cardEyes = function (ctx, now, crop, dx, dy, glow, look) {
+    if (!KFX || !KFX.cardEyes) return;
+    const W = KFX.eyeWhite || [];
+    KFX.cardEyes.forEach(function (e, i) {
+      const blink = !glow && ((now + i * 1900) % 6100) < 120;
+      const c = { x: e[0] - crop.sx + dx, y: e[1] - crop.sy + dy };
+      const g = look || FX.gazeDir(now, c) || [0, 0];
+      const white = glow ? 'blood' : 'bone';
+      W.forEach(function (w) { artPx(ctx, crop, dx, dy, e[0] + w[0], e[1] + w[1], blink ? (w[1] === 0 ? 'rust' : 'ink') : white); });
+      artPx(ctx, crop, dx, dy, e[0], e[1], blink ? 'rust' : white);
+      if (!blink) artPx(ctx, crop, dx, dy, e[0] + g[0], e[1] + g[1], glow && (now + i * 700) % 2400 < 200 ? 'flame' : 'red');
+    });
   };
 })(globalThis.A22);

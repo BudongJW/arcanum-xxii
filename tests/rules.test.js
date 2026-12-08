@@ -108,8 +108,8 @@ test('정방향 빛, 역방향 흉조 그림, 같은 그림이 두 번째로 나
   assert.throws(function () { A.drawCard(run); });
 });
 
-// 실패한 밤 점수(원하는 빛 절반)·밤 끝 계산식
-test('실패한 밤: 원하는 빛의 절반(내림), XXII 역방향은 0점', function () {
+// 실패한 밤 점수(목표 빛 절반)·밤 끝 계산식
+test('실패한 밤: 목표 빛의 절반(내림), XXII 역방향은 0점', function () {
   const run = rigged([[1, 1, 0, 0], [3, 1, 0, 0]]);
   draws(run, 2);
   assert.strictEqual(run.n.status, 'bust');
@@ -142,14 +142,14 @@ test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성�
       const text = t.parts.join('');
       if (n.status === 'win' && n.event === 'flicker') {
         seen.flicker += 1;
-        const m = /^\(원하는 빛 (\d+) \+ 넘친 빛 (\d+)×2\) ×2 = (\d+)$/.exec(text);
+        const m = /^\(목표 빛 (\d+) \+ 초과 빛 (\d+)×2\) ×2 = (\d+)$/.exec(text);
         assert.ok(m, text);
         assert.strictEqual((Number(m[1]) + 2 * Number(m[2])) * 2, Number(m[3]), text);
         assert.strictEqual(Number(m[3]), n.score, text);
       } else if (n.status === 'win' && n.half) {
-        // 예언대로 멈춘 밤: (원하는 빛 + 넘친 빛×2) ÷2(내림)
+        // 예언대로 멈춘 밤: (목표 빛 + 초과 빛×2) ÷2(내림)
         seen.half += 1;
-        const m = /^\(원하는 빛 (\d+) \+ 넘친 빛 (\d+)×2\) ÷2 = (\d+)$/.exec(text);
+        const m = /^\(목표 빛 (\d+) \+ 초과 빛 (\d+)×2\) ÷2 = (\d+)$/.exec(text);
         assert.ok(m, text);
         assert.strictEqual(Math.floor((Number(m[1]) + 2 * Number(m[2])) / 2), Number(m[3]), text);
         assert.strictEqual(Number(m[3]), n.score, text);
@@ -157,7 +157,7 @@ test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성�
       } else if (n.status === 'win') {
         wins += 1;
         if (n.event === 'crow') seen.crow += 1;
-        const m = /^원하는 빛 (\d+) \+ 넘친 빛 (\d+)×([23]) = (\d+)$/.exec(text);
+        const m = /^목표 빛 (\d+) \+ 초과 빛 (\d+)×([23]) = (\d+)$/.exec(text);
         assert.ok(m, text);
         assert.strictEqual(Number(m[3]), n.event === 'crow' ? 3 : 2, text);
         assert.strictEqual(Number(m[1]) + Number(m[3]) * Number(m[2]), Number(m[4]), text);
@@ -171,7 +171,7 @@ test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성�
       } else {
         busts += 1;
         if (n.reason === 'short') { seen.short += 1; assert.strictEqual(t.title, A.T.bustShort); }
-        assert.strictEqual(text, '원하는 빛 ' + n.demand + '의 절반 = ' + n.score);
+        assert.strictEqual(text, '목표 빛 ' + n.demand + '의 절반 = ' + n.score);
       }
       A.nextNight(run);
     }
@@ -183,7 +183,7 @@ test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성�
   assert.ok(A.tallyTime(b, 0) >= b.t && A.tallyTime(b, 1) > A.tallyTime(b, 0) && A.tallyTime(b, 2) > A.tallyTime(b, 1));
 });
 
-test('요구 빛을 채우면 멈출 수 있고, 점수 = 요구 + 넘친 빛 × 2', function () {
+test('목표 빛을 채우면 멈출 수 있고, 점수 = 요구 + 초과 빛 × 2', function () {
   const run = rigged([[1], [3], [17], [19]]);
   assert.ok(!A.canStop(run));
   assert.throws(function () { A.stopNight(run); });
@@ -306,7 +306,7 @@ test('심판: 이번 밤 빛 두 배, 세계: 즉시 성공', function () {
   assert.strictEqual(w.n.score, 4); // 빛 3이어도 세계는 성공, 점수는 요구치
 });
 
-test('스물세 번째 패: 정방향이면 빛 두 배로 성공, 역방향이면 촛불 전부 꺼짐', function () {
+test('XXII 카드: 정방향이면 빛 두 배로 성공, 역방향이면 촛불 전부 꺼짐', function () {
   const up = rigged([[3], [22]]);
   draws(up, 2);
   assert.strictEqual(up.n.status, 'win');
@@ -320,7 +320,7 @@ test('스물세 번째 패: 정방향이면 빛 두 배로 성공, 역방향이�
   assert.strictEqual(A.outcome(rv), 'swallowed');
 });
 
-test('바보 다음 스물세 번째 패는 역방향이 될 수 없음', function () {
+test('바보 다음 XXII 카드는 역방향이 될 수 없음', function () {
   const run = rigged([[0], [22, 1]]);
   draws(run, 2);
   assert.strictEqual(run.xxii, 'up');
@@ -374,11 +374,11 @@ test('밤의 사건: 같은 씨앗은 같은 배정, 첫·마지막 밤 제외, 
   }
 });
 
-test('까마귀 우는 밤: 까마귀가 켜진 채 시작, 까마귀 역방향이면 바로 실패, 넘친 빛 3배', function () {
+test('까마귀 우는 밤: 까마귀가 켜진 채 시작, 까마귀 역방향이면 바로 실패, 초과 빛 3배', function () {
   let run = riggedEvent('crow', [[1], [3]]);
   eq(run.n.omens, [A.CROW_OMEN]);
   assert.strictEqual(run.n.omen, 1);
-  draws(run, 2); // 빛 5 / 원하는 빛 4
+  draws(run, 2); // 빛 5 / 목표 빛 4
   A.stopNight(run);
   assert.strictEqual(run.n.score, 4 + 3 * 1);
   run = riggedEvent('crow', [[6, true, false, A.CROW_OMEN]]);
@@ -408,7 +408,7 @@ test('촛불이 흔들리는 밤: 성공 점수 2배, 실패 0점(촛불은 하�
   assert.strictEqual(run.n.status, 'bust');
   assert.strictEqual(run.n.score, 0);
   assert.strictEqual(run.candles, P.candles - 1);
-  // 사건 없는 밤은 그대로(넘친 빛 2배, 실패 절반)
+  // 사건 없는 밤은 그대로(초과 빛 2배, 실패 절반)
   run = rigged([[1], [3]]);
   assert.strictEqual(run.n.event, null);
   draws(run, 2);
@@ -464,7 +464,7 @@ test('속삭이는 밤: 다음 카드 방향을 속삭임, 거짓말은 세 장�
   console.log('        속삭임 참말 ' + (rate * 100).toFixed(1) + '% (' + total + '장)');
 });
 
-test('말이 없는 밤: 원하는 빛은 평소 -1 ~ +2 중 씨앗으로, 범위 작은 값부터 멈출 수 있음, 모자라면 실패(short)·절반 점수·촛불 하나', function () {
+test('말이 없는 밤: 목표 빛은 평소 -1 ~ +2 중 씨앗으로, 범위 작은 값부터 멈출 수 있음, 모자라면 실패(short)·절반 점수·촛불 하나', function () {
   const cnt = {};
   for (let s = 0; s < 800; s++) {
     const run = eventRun('veil', 'vl:' + s);
@@ -475,7 +475,7 @@ test('말이 없는 밤: 원하는 빛은 평소 -1 ~ +2 중 씨앗으로, 범�
     cnt[run.n.demand] = (cnt[run.n.demand] || 0) + 1;
   }
   [3, 4, 5, 6].forEach(function (d) { assert.ok(cnt[d] > 140, JSON.stringify(cnt)); });
-  // 모자람: 원하는 빛 5, 빛 3에서 멈춤
+  // 모자람: 목표 빛 5, 빛 3에서 멈춤
   let run = riggedEvent('veil', [[12], [1], [3], [3]]);
   run.n.demand = 5;
   draws(run, 1);
@@ -492,7 +492,7 @@ test('말이 없는 밤: 원하는 빛은 평소 -1 ~ +2 중 씨앗으로, 범�
   assert.strictEqual(run.candles, P.candles - 1);
   assert.strictEqual(A.meterLabel(run.n), A.T.light + ' 3/5');
   assert.strictEqual(A.bannerLines(run).title, A.T.bustShort);
-  // 넉넉함: 원하는 빛 5, 빛 6에서 멈춤 → 5 + 1×2
+  // 넉넉함: 목표 빛 5, 빛 6에서 멈춤 → 5 + 1×2
   run = riggedEvent('veil', [[1], [3], [12], [1]]);
   run.n.demand = 5;
   draws(run, 3);
@@ -577,7 +577,85 @@ test('제4의 벽: 장난 자리는 씨앗으로 정함(둘째 밤 ~ 마지막 �
   assert.ok(mute > 430 && mute < 570, '소리 장난 ' + mute);
   assert.ok(glitch > 530 && glitch < 670, '글자 장난 ' + glitch);
   // 연출 시간: 장난은 짧게(글자 1초 미만, 소리 3초 미만), 대기열 간격이 손님 말 쉬는 시간보다 김
-  assert.ok(A.META_MS.glitch < 1000 && A.META_MS.mute < 3000 && A.META_MS.gap > A.META_MS.quiet);
+  assert.ok(A.META_MS.glitch <= 1500 && A.META_MS.mute < 3000 && A.META_MS.gap > A.META_MS.quiet);
+  // 꿈틀거림: 시작·끝은 위아래 0, 가운데에서 좌우 최대 3px·위아래 최대 2px
+  let mx = 0;
+  let my = 0;
+  for (let t = 0; t <= A.META_MS.glitch; t += 50) for (let i = 0; i < 40; i++) { mx = Math.max(mx, Math.abs(A.squirmShift(t, i, 'x'))); my = Math.max(my, Math.abs(A.squirmShift(t, i, 'y'))); }
+  assert.ok(mx === 3 && my === 2 && my <= A.SQUIRM_PAD && mx <= A.SQUIRM_PAD, mx + ' ' + my);
+  for (let i = 0; i < 40; i++) assert.strictEqual(Math.abs(A.squirmShift(0, i, 'y')), 0);
+});
+
+test('제목 화면 촛불: 지난 판 남은 촛불에 비례, 손님 가까운 촛불부터 켜 둠', function () {
+  assert.strictEqual(A.titleLitCount([], 6), 6, '기록 없으면 모두');
+  assert.strictEqual(A.titleLitCount([{ mode: 'daily', candles: 3, score: 10 }], 6), 6);
+  assert.strictEqual(A.titleLitCount([{ mode: 'daily', candles: 1, score: 10 }], 6), 2);
+  assert.strictEqual(A.titleLitCount([{ mode: 'practice', candles: 0, score: 0 }], 6), 0);
+  assert.strictEqual(A.titleLitCount([{ mode: 'daily', candles: 2 }, { mode: 'tutorial', candles: 0 }], 6), 4, '튜토리얼 제외');
+  const tips = A.ART.keyFlames;
+  assert.strictEqual(tips.length, 6, '촛불 6개');
+  const rank = A.titleCandleRank(tips);
+  eq(rank.slice().sort(), [0, 1, 2, 3, 4, 5]);
+  const d = function (i) { return Math.hypot(tips[i][0] - 160, tips[i][1] - 90); };
+  for (let j = 1; j < rank.length; j++) assert.ok(d(rank[j - 1]) <= d(rank[j]), '가까운 순');
+  // 꺼진 촛불 자리: 불꽃 픽셀이 모두 있음
+  assert.ok(Array.isArray(A.ART.keyFlamePx) && A.ART.keyFlamePx.length === 6 && A.ART.keyFlamePx.every(function (q) { return q.length > 0; }));
+});
+
+test('제목 화면 오프닝: 어둠 → 바깥 촛불부터 → 로고 → 메뉴 → 눈 뜸, 4초 안. 일부만 켜면 어둠 유지', function () {
+  const M = A.TITLE_MS;
+  const rank = A.titleCandleRank(A.ART.keyFlames);
+  let q = A.titleOpening(0, rank, true);
+  assert.ok(q.lit === 0 && !q.logo && !q.menu && !q.eyes && !q.done, '처음은 어둠');
+  q = A.titleOpening(M.dark + 1, rank, true);
+  eq(Object.keys(q.on).map(Number), [rank[5]], '가장 바깥 촛불 먼저');
+  let lit = 0;
+  let menuT = -1;
+  let eyesT = -1;
+  let doneT = -1;
+  for (let t = 0; t < 6000; t += 10) {
+    const r = A.titleOpening(t, rank, true);
+    assert.ok(r.lit >= lit, '켜진 수는 줄지 않음');
+    lit = r.lit;
+    if (r.menu && menuT < 0) menuT = t;
+    if (r.eyes && eyesT < 0) eyesT = t;
+    if (r.done && doneT < 0) doneT = t;
+  }
+  assert.ok(lit === 6 && menuT > 0 && eyesT > menuT && doneT > eyesT && doneT < 4000, menuT + ' ' + eyesT + ' ' + doneT);
+  q = A.titleOpening(10000, rank.slice(0, 2), false);
+  assert.ok(q.fade === 0 && q.lit === 2 && q.menu && q.done, '일부만 켜면 어둠 걷힘 없음');
+  q = A.titleOpening(10000, [], false);
+  assert.ok(q.menu && q.done && q.lit === 0, '촛불이 없어도 메뉴');
+});
+
+test('제목 화면 대기: 바깥 촛불부터 하나씩 꺼지고 잠시 뒤 어둠. 드문 제목 화면은 판을 끝낸 뒤 1/64, 기기마다 한 번', function () {
+  const M = A.TITLE_MS;
+  const rank = A.titleCandleRank(A.ART.keyFlames);
+  let q = A.titleSnuff(0, rank);
+  assert.ok(q.out === 1 && !q.lit[rank[5]] && q.lit[rank[0]] && !q.dark, '가장 바깥부터');
+  q = A.titleSnuff(rank.length * M.snuff, rank);
+  assert.ok(q.out === 6 && !q.dark, '다 꺼진 직후');
+  q = A.titleSnuff(rank.length * M.snuff + M.settle, rank);
+  assert.ok(q.dark, '잠시 뒤 어둠');
+  assert.ok(A.titleSnuff(M.settle, []).dark, '촛불이 없으면 바로 어둠');
+  const done = [{ mode: 'daily', score: 120, candles: 2 }];
+  assert.strictEqual(A.ghostRoll([], false, 0), false, '판 기록 없음');
+  assert.strictEqual(A.ghostRoll([{ mode: 'tutorial', score: 10 }], false, 0), false, '튜토리얼만');
+  assert.strictEqual(A.ghostRoll(done, false, 0.01), true);
+  assert.strictEqual(A.ghostRoll(done, false, 1 / 64), false);
+  assert.strictEqual(A.ghostRoll(done, true, 0), false, '이미 봄');
+  assert.ok(A.ghostEnd(6) >= M.ghostWait + 4 * M.ghostLabel && A.ghostEnd(0) < 8000);
+});
+
+test('표기: 남은 카드는 적을 때만, 지난 밤은 점수·남은 밤은 목표 빛', function () {
+  assert.strictEqual(A.DECK_WARN, 5);
+  assert.strictEqual(A.trackScore(12), '12점');
+  assert.strictEqual(A.trackGoal(9, false), '빛 9');
+  assert.strictEqual(A.trackGoal(9, true), '빛9');
+  ['부족한 빛', '넘친 빛', '원하는 빛', '스물세 번째'].forEach(function (w) {
+    Object.keys(A.T).forEach(function (k) { if (typeof A.T[k] === 'string') assert.ok(A.T[k].indexOf(w) < 0, k + ': ' + w); });
+    A.CARDS.concat([A.FINAL_GUEST]).forEach(function (c) { assert.ok((c.name + (c.ask || '')).indexOf(w) < 0, c.name + ': ' + w); });
+  });
 });
 
 test('정전 위치: 같은 씨앗은 같은 자리, 사건 없는 셋째 밤 이후·마지막 밤 전, 2~4번째 뒤집기', function () {
@@ -601,7 +679,7 @@ test('정전 위치: 같은 씨앗은 같은 자리, 사건 없는 셋째 밤 �
   assert.strictEqual(old.n.event, null);
 });
 
-test('판 진행: 일곱 밤 뒤 종료, 남은 촛불 점수, 요구 빛 증가', function () {
+test('판 진행: 일곱 밤 뒤 종료, 남은 촛불 점수, 목표 빛 증가', function () {
   const run = A.newRun('flow', P);
   let guard = 0;
   while (run.status === 'play' && guard++ < 1000) {
@@ -678,7 +756,7 @@ test('튜토리얼 단계: 정해 둔 카드대로 진행, 안내 숫자가 실�
   assert.strictEqual(w.run.n.score, 4 + 2 * 7);
   texts.forEach(function (t) { assert.ok(t.indexOf('{') < 0, '채우지 않은 값: ' + t); });
   assert.ok(texts[10].indexOf('빛 6/4') === 0, texts[10]);
-  assert.ok(texts[11].indexOf('원하는 빛 4 + 넘친 빛 2×2 = 8') > 0, texts[11]);
+  assert.ok(texts[11].indexOf('목표 빛 4 + 초과 빛 2×2 = 8') > 0, texts[11]);
   assert.ok(texts[13].indexOf('흉조 2개') > 0, texts[13]);
   assert.ok(texts[15].indexOf('18점') === 0, texts[15]);
   // 단계별 비출 곳·조건: 뒤집기 5번, 마지막 전 단계는 멈추기, 마지막은 알림
@@ -903,7 +981,7 @@ test('기술 효과(부적): 소금 한 줌(흉조 2개에서 먼저 켜진 것)
   eq(a.n.omens, [1, 0]);
   assert.strictEqual(a.n.status, 'draw', '지운 흉조는 다시 켜져도 실패 아님');
   assert.ok(ev.skills.indexOf('salt') < 0, '한 판에 한 번');
-  // 까마귀 쫓기: 까마귀 우는 밤도 흉조 없이 시작, 넘친 빛 3배 유지
+  // 까마귀 쫓기: 까마귀 우는 밤도 흉조 없이 시작, 초과 빛 3배 유지
   let cs = 0;
   while (A.nightEvents('crow:' + cs, P).indexOf('crow') < 0) cs += 1;
   const run = A.newRun('crow:' + cs, P, ['shoo']);
@@ -1196,10 +1274,8 @@ function allCaptions(p) {
         assert.ok(A.wrap(full, L.gSay.w, 'body').length <= L.gSay.lines, full);
       });
     });
-    // 제목 화면 한마디: 화면 안, 메뉴와 겹치지 않음
-    const tl = { x: Math.round(A.W / 2 - (tw(A.META.title) + 8) / 2), y: L.title.lineY, w: tw(A.META.title) + 8, h: 13 };
-    inside(tl, A.W, A.H, '제목 한마디');
-    A.menuRects().forEach(function (r) { assert.ok(!overlap(tl, r), '제목 한마디·메뉴 겹침'); });
+    // 드문 제목 화면: 메뉴 글자 '들어오세요'가 버튼 안
+    A.menuRects().forEach(function (r) { assert.ok(tw(A.T.ghostLabel, 'bold') <= r.w - 6, A.T.ghostLabel); });
     assert.ok(L.gSay.y + L.gSay.lines * 12 <= L.guest.y + L.guest.h, '손님 말 줄 수');
     assert.ok(L.gSay.x + L.gSay.w <= L.guest.x + L.guest.w, '손님 말 폭');
     // 카드 설명(조정값 극단 포함)
@@ -1222,7 +1298,7 @@ function allCaptions(p) {
     assert.ok(tw(A.T.tutorNext) <= CB.w - 10, '계속 안내');
     assert.ok(L.caption.h >= L.caption.lines * 12 + 1, '설명 칸 높이');
     // 안내 한 줄
-    [A.T.hintNeed.replace('{n}', 10), A.T.hintReady, A.T.hintDanger.replace('{n}', 4), A.T.hintWait].forEach(function (t) {
+    [A.T.hintNeed.replace('{n}', 10), A.T.hintReady.replace('{s}', 132).replace('{k}', 3), A.T.hintReadyMoon.replace('{k}', 3), A.T.hintDanger.replace('{n}', 4), A.T.hintWait].forEach(function (t) {
       assert.ok(tw(t) <= L.hint.w, t + ' ' + tw(t));
       inside(textBox(t, L.hint.x, L.hint.y, 'center'), A.W, A.H, t);
     });
@@ -1233,7 +1309,7 @@ function allCaptions(p) {
     // 알림 글자
     [A.T.winNight, A.T.bustNight, A.T.bustXXII, A.T.bustEmpty].forEach(function (t) { assert.ok(tw(t, 'bold') <= L.banner.w - 6, t); });
     [A.T.candleOut, A.T.allOut].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 6, t); });
-    // 계산식(가장 긴 경우): 원하는 빛 10 + 넘친 빛 40×2 = 90 / 원하는 빛 12의 절반 = 6 / 촛불이 흔들리는 밤
+    // 계산식(가장 긴 경우): 목표 빛 12 + 초과 빛 40×3 = 132 / 목표 빛 12의 절반 = 6 / 촛불이 흔들리는 밤
     [A.T.want + ' 12 + ' + A.T.over + ' 40×3 = 132', '(' + A.T.want + ' 12 + ' + A.T.over + ' 40×2) ×2 = 184', A.T.want + ' 12' + A.T.half + ' = 6', A.T.evFlicker + ' = 0'].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 8, t + ' ' + tw(t)); });
     // 밤의 사건 안내 창: 이름·효과·분위기 줄이 창 안, 버튼 위
     A.EVENT_KINDS.forEach(function (k) {
@@ -1245,8 +1321,8 @@ function allCaptions(p) {
     assert.ok(A.EVENT_LINES.name + 14 <= A.EVENT_LINES.fx && A.EVENT_LINES.fx + 12 <= A.EVENT_LINES.mood, '사건 안내 줄 간격');
     assert.ok(L.banner.y + A.EVENT_LINES.mood + 12 + 2 <= L.banner.btn.y, '사건 안내 글자·버튼 겹침');
     assert.ok(tw(A.T.evOk, 'bold') <= L.banner.btn.w - 4, '확인 버튼');
-    [A.T.hintNeed2x.replace('{n}', 10), A.T.hintReady3, A.T.hintReady2x, A.T.hintVeil.replace('{a}', 10).replace('{b}', 13), A.T.hintForetold].forEach(function (t) { assert.ok(tw(t) <= L.hint.w, t + ' ' + tw(t)); });
-    // 새 사건: 큰 값(원하는 빛 10~13, 12장째)으로 채운 안내 창·설명 줄
+    [A.T.hintNeed2x.replace('{n}', 10), A.T.hintReady2x.replace('{s}', 184), A.T.hintVeil.replace('{a}', 10).replace('{b}', 13), A.T.hintForetold].forEach(function (t) { assert.ok(tw(t) <= L.hint.w, t + ' ' + tw(t)); });
+    // 새 사건: 큰 값(목표 빛 10~13, 12장째)으로 채운 안내 창·설명 줄
     const big = { n: { event: null, veil: { lo: 10, hi: 13 }, foretell: 12 } };
     ['veil', 'prophecy'].forEach(function (k) {
       big.n.event = k;
@@ -1356,7 +1432,7 @@ function allCaptions(p) {
     ['survived', 'fell', 'swallowed'].forEach(function (k) { assert.ok(tw(A.T[k], 'bold') <= Rs.w - 6, A.T[k]); });
     A.RANKS.forEach(function (q) { assert.ok(tw(q[1]) <= Rs.w - 6, q[1]); });
     const longStreak = A.streakLine({ cur: 999, max: 999, last: '2026-12-08' }, '2026-12-08');
-    // 아랫줄이 가장 많은 경우: 남은 촛불·스물세 번째 패·연속·다음 손님까지
+    // 아랫줄이 가장 많은 경우: 남은 촛불·XXII 카드·연속·다음 손님까지
     const full = A.resultMore({ bonus: 60, xxii: 'rev' }, { mode: 'daily', stats: A.emptyStats() });
     assert.strictEqual(full.length, 4);
     assert.strictEqual(A.resultMore({ bonus: 0, xxii: null }, { mode: 'practice' }).length, 0);

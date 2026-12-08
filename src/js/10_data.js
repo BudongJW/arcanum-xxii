@@ -2,7 +2,7 @@
 (function (A) {
   'use strict';
 
-  // 대아르카나 22장 + 스물세 번째 패(XXII, 마지막 밤에만 섞임)
+  // 대아르카나 22장 + XXII 카드(덱에 없어야 할 스물세 번째 카드, 마지막 밤에만 섞임)
   // k: 정방향 효과 종류, v: 빛. fx: 카드가 나올 때 보여 줄 한 줄 설명
   A.CARDS = [
     { id: 0, name: '바보', short: '바보', k: 'fool', v: 1, fx: '빛 +1, 다음 카드는 반드시 정방향' },
@@ -27,7 +27,7 @@
     { id: 19, name: '태양', short: '태양', k: 'L', v: 3, fx: '빛 +3' },
     { id: 20, name: '심판', short: '심판', k: 'judge', v: 0, fx: '이번 밤 빛을 두 배로 셈' },
     { id: 21, name: '세계', short: '세계', k: 'world', v: 3, fx: '빛 +3, 손님이 바로 만족함' },
-    { id: 22, name: '스물세 번째 패', short: 'XXII', k: 'xxii', v: 0, fx: '정방향이면 빛 두 배로 끝, 역방향이면 모든 촛불이 꺼짐' }
+    { id: 22, name: 'XXII 카드', short: 'XXII', k: 'xxii', v: 0, fx: '정방향이면 빛 두 배로 끝, 역방향이면 모든 촛불이 꺼짐' }
   ];
 
   A.card = function (id) { return A.CARDS[id] || null; };
@@ -48,7 +48,7 @@
     { name: '맨발의 신부', ask: '식장에 그 사람이 올까요?' },
     { name: '번호표 든 남자', ask: '제 차례는 언제 오나요?' }
   ];
-  A.FINAL_GUEST = { name: '두건 쓴 손님', ask: '스물세 번째 패를 보여 주세요.' };
+  A.FINAL_GUEST = { name: '두건 쓴 손님', ask: 'XXII 카드를 보여 주세요.' };
   A.TUTOR_GUEST = { name: '첫 손님', ask: '빛 4만 채워 주면 돌아갈게요.' };
 
   // 손님 반응(상황별). 카드 효과 설명은 아래 설명 줄에 따로 표시
@@ -92,13 +92,11 @@
     late: ['벌써 {t}이네요.', '이 판만 하고 자요.'],
     day: ['지금 {t}이죠?', '여긴 늘 밤이에요.'],
     final: ['{job}님, 기다렸어요.'],
-    title: '…아직 고르는 중이세요?',
     away: '…돌아오세요'
   };
 
   A.T = {
     title: 'ARCANUM XXII',
-    subtitle: '스물세 번째 패',
     daily: '오늘의 손님',
     yesterday: '어제의 손님',
     practice: '연습하기',
@@ -106,7 +104,6 @@
     github: 'GitHub',
     done: '완료',
     nextGuest: '다음 손님까지',
-    stage: '운명 뽑기',
     candle: '촛불',
     omen: '흉조',
     second: '두 번째',
@@ -124,20 +121,23 @@
     upright: '정방향',
     next: '다음',
     hidden: '?',
+    cards: '장',
+    pts: '점',
     hintNeed: '빛 {n} 더 필요 · 카드를 뒤집으세요',
-    hintReady: '멈추면 점수 확정 · 더 뒤집으면 넘친 빛 2배',
-    hintDanger: '흉조 {n}개 · 같은 그림이 또 나오면 끝',
+    hintReady: '멈추면 {s}점 · 더 뒤집으면 빛 1마다 +{k}점',
+    hintReadyMoon: '멈추면 달 공개 · 더 뒤집으면 빛 1마다 +{k}점',
+    hintDanger: '흉조 {n}개 · 같은 그림이 또 나오면 촛불이 꺼짐',
     hintWait: '카드를 뒤집는 중',
     // 밤의 사건이 있는 밤의 안내 줄
     hintNeed2x: '빛 {n} 더 필요 · 실패하면 0점',
-    hintReady3: '멈추면 점수 확정 · 더 뒤집으면 넘친 빛 3배',
-    hintReady2x: '멈추면 점수 2배 · 실패하면 0점',
-    capIdle: '같은 흉조가 두 번 나오면 손님이 자리를 빼앗습니다',
+    hintReady2x: '멈추면 {s}점 · 실패하면 0점',
+    capIdle: '같은 흉조가 두 번 나오면 촛불 하나가 꺼집니다',
+    capFinal: '마지막 밤 · XXII가 섞임 · 정방향은 빛 두 배, 역방향은 촛불 전부 꺼짐',
     rule1: '정방향은 빛, 역방향은 흉조',
     rule2: '같은 흉조 두 번이면 촛불이 꺼짐',
-    rule3: '빛을 채우면 멈추거나 더 뒤집기',
-    winNight: '손님이 돌아갔습니다',
-    bustNight: '손님이 자리를 빼앗았습니다',
+    rule3: '목표 빛을 채우면 멈추거나 더 뒤집기',
+    winNight: '손님이 만족했습니다',
+    bustNight: '같은 흉조가 겹쳤습니다',
     bustXXII: 'XXII가 거꾸로 나왔습니다',
     bustEmpty: '카드가 바닥났습니다',
     candleOut: '촛불 하나가 꺼집니다',
@@ -147,17 +147,18 @@
     swallowed: 'XXII에 삼켜졌습니다',
     drawn: '뒤집은 카드',
     bonus: '남은 촛불',
-    xxiiLine: '스물세 번째 패',
+    xxiiLine: 'XXII 카드',
     copy: '결과 복사',
     home: '처음으로',
     copied: '결과를 복사했습니다',
     practiceLabel: '연습 #',
+    practiceName: '연습',
     tutorialLabel: '튜토리얼',
     tutorSkip: '건너뛰기',
     tutorNext: '눌러서 계속 ▼',
-    // 밤 끝 계산식: 원하는 빛 4 + 넘친 빛 3×2 = 10 / 원하는 빛 4의 절반 = 2
-    want: '원하는 빛',
-    over: '넘친 빛',
+    // 밤 끝 계산식: 목표 빛 4 + 초과 빛 3×2 = 10 / 목표 빛 4의 절반 = 2
+    want: '목표 빛',
+    over: '초과 빛',
     half: '의 절반',
     // 기록 화면(오늘의 손님만 셈)
     stats: '기록',
@@ -189,7 +190,7 @@
     pauseKeys: 'Space 뒤집기 · S 멈추기 · Esc 계속',
     // 밤의 사건(밤 시작 안내 창: 이름, 효과, 분위기 한 줄)
     evCrow: '까마귀 우는 밤',
-    evCrowFx: '까마귀 흉조가 켜진 채 시작 · 넘친 빛 3배',
+    evCrowFx: '까마귀 흉조가 켜진 채 시작 · 초과 빛 3배',
     evCrowMood: '창밖에서 까마귀가 울었습니다',
     evFlicker: '촛불이 흔들리는 밤',
     evFlickerFx: '성공하면 점수 2배 · 실패하면 0점',
@@ -198,17 +199,18 @@
     evWhisperFx: '다음 방향을 속삭임 · 세 장에 한 번 거짓',
     evWhisperMood: '누군가 귓가에서 카드를 셉니다',
     evVeil: '말이 없는 밤',
-    evVeilFx: '원하는 빛 {a}~{b} 중 하나 · 멈추면 공개',
+    evVeilFx: '목표 빛 {a}~{b} 중 하나 · 멈추면 공개',
     evVeilMood: '손님이 대답 대신 웃기만 합니다',
     evProphecy: '예언하는 밤',
     evProphecyFx: '{k}장째에 멈추면 점수 절반',
     evProphecyMood: '손님이 당신의 손버릇을 읽었습니다',
     whisperTag: '속삭임',
-    hintVeil: '원하는 빛 {a}~{b} · 멈추면 공개',
+    hintVeil: '목표 빛 {a}~{b} · 멈추면 공개',
     hintForetold: '지금 멈추면 예언대로 · 점수 절반',
-    bustShort: '빛이 모자랐습니다',
+    bustShort: '목표 빛을 못 채웠습니다',
     winForetold: '예언대로 멈췄습니다',
     glitchStop: '계속해',
+    ghostLabel: '앉으세요',
     evOk: '확인',
     // 작은 화면(플랫폼 16:9 틀 안 터치 기기) 안내
     bigger: '전체 화면으로 크게 보세요',
@@ -228,7 +230,7 @@
     learnedToast: '익힘 · 다음 게임부터 적용',
     lvUp: '달성',
     candleKept: '촛농 받침이 촛불을 지켰습니다',
-    evCrowFxShoo: '까마귀 쫓기 · 흉조 없이 시작 · 넘친 빛 3배',
+    evCrowFxShoo: '까마귀 쫓기 · 흉조 없이 시작 · 초과 빛 3배',
     // 기술 발동 안내(할 일 한 줄 자리, 2초)
     noteWick: '새 심지 · 꺼진 촛불 하나를 다시 켭니다',
     noteDread: '불길한 예감 · 다음 카드가 실패를 부릅니다',
@@ -281,9 +283,9 @@
     { id: 'wax', br: 0, tier: 3, name: '촛농 받침', icon: 'icon_candle', fx: '한 판에 한 번,\n밤을 실패해도 촛불이 꺼지지 않음' },
     { id: 'dread', br: 1, tier: 1, name: '불길한 예감', icon: 'icon_eye', fx: '멈출 수 있을 때, 다음 카드가\n실패를 부르면 카드 더미가 떨림' },
     { id: 'fate', br: 1, tier: 2, name: '운명 읽기', icon: 'icon_wheel', fx: '정방향 운명의 수레바퀴는\n언제나 빛 +4' },
-    { id: 'glimpse', br: 1, tier: 3, name: '별빛 엿보기', icon: 'icon_star', fx: '한 판에 세 번, 원하는 빛을 채우면\n다음 카드 방향이 보임' },
+    { id: 'glimpse', br: 1, tier: 3, name: '별빛 엿보기', icon: 'icon_star', fx: '한 판에 세 번, 목표 빛을 채우면\n다음 카드 방향이 보임' },
     { id: 'salt', br: 2, tier: 1, name: '소금 한 줌', icon: 'icon_talisman', fx: '한 판에 한 번, 흉조가 2개 켜지면\n먼저 켜진 흉조를 지움' },
-    { id: 'shoo', br: 2, tier: 2, name: '까마귀 쫓기', icon: 'icon_moth', fx: '까마귀 우는 밤도 흉조 없이 시작\n(넘친 빛 3배는 그대로)' },
+    { id: 'shoo', br: 2, tier: 2, name: '까마귀 쫓기', icon: 'icon_moth', fx: '까마귀 우는 밤도 흉조 없이 시작\n(초과 빛 3배는 그대로)' },
     { id: 'ward', br: 2, tier: 3, name: '액막이 부적', icon: 'icon_eye_hand', fx: '한 판에 한 번,\n같은 흉조가 겹쳐도 밤이 이어짐' }
   ];
   A.skill = function (id) { return A.SKILLS.find(function (s) { return s.id === id; }) || null; };
@@ -312,21 +314,21 @@
   // 튜토리얼 단계. at: 밝게 비출 곳, wait: 넘어가는 조건(tap 화면 누르기 / draw 뒤집기 / stop 멈추기 / banner 알림 버튼)
   // stopOk: 이 단계에서 멈추기도 허용(누르면 마지막 단계로). {light} {demand} {extra} {score} {omen}: 현재 값. \n: 줄 나눔
   A.TUTOR_STEPS = [
-    { at: ['guest'], wait: 'tap', t: '첫 손님이 찾아왔습니다.\n손님이 원하는 만큼 카드로 빛을 모아 주면 됩니다.' },
-    { at: ['meter'], wait: 'tap', t: '이 막대가 손님이 원하는 빛입니다.\n이 손님은 빛 4를 원합니다.' },
+    { at: ['guest'], wait: 'tap', t: '첫 손님이 찾아왔습니다.\n카드를 뒤집어 손님이 정한 목표 빛을 채우면 됩니다.' },
+    { at: ['meter'], wait: 'tap', t: '이 막대가 목표 빛입니다.\n이 손님의 목표는 빛 4입니다.' },
     { at: ['draw', 'deck'], wait: 'draw', t: "'한 장 뒤집기' 버튼이나 카드 더미를 눌러 첫 카드를 뒤집어 보세요." },
-    { at: ['card', 'meter'], wait: 'tap', t: '똑바로 놓인 카드(정방향)는 빛을 줍니다.\n연인은 빛 +2, 막대 2칸이 찼습니다.' },
+    { at: ['card', 'meter'], wait: 'tap', t: '똑바로 놓인 카드(정방향)는 위에 적힌 만큼 빛을 줍니다.\n연인은 빛 +2, 막대 2칸이 찼습니다.' },
     { at: ['draw'], wait: 'draw', t: '한 장 더 뒤집어 보세요.' },
     { at: ['card', 'omen'], wait: 'tap', t: '거꾸로 놓인 카드(역방향)는 빛 대신 흉조 하나를 켭니다.\n이번 흉조는 까마귀입니다.' },
-    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 그림은 까마귀, 깨진 거울, 검은 고양이 세 가지.\n같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불이 꺼집니다.\n촛불이 모두 꺼지면 게임이 끝납니다.' },
+    { at: ['omen', 'candles'], wait: 'tap', t: '흉조 그림은 까마귀, 깨진 거울, 검은 고양이 세 가지.\n같은 그림이 두 번 나오면 그 밤은 실패, 촛불 하나가 꺼집니다.\n촛불이 모두 꺼지면 게임이 끝납니다.' },
     { at: ['draw'], wait: 'draw', t: '지금 켜진 흉조는 까마귀 하나.\n다음 흉조가 까마귀일 때만 위험합니다. 한 장 더 뒤집으세요.' },
     { at: ['peek'], wait: 'tap', t: "여사제(빛 +1)는 다음 카드 방향을 미리 보여 줍니다.\n카드 더미 아래 '정방향' 표시를 보세요." },
     { at: ['draw'], wait: 'draw', t: '다음 카드는 정방향입니다.\n안심하고 뒤집으세요.' },
-    { at: ['meter'], wait: 'tap', t: '빛 {light}/{demand}.\n손님이 원하는 빛을 채웠습니다.' },
-    { at: ['stop'], wait: 'tap', stopOk: true, t: "이제 '멈추기'를 누를 수 있습니다.\n지금 멈추면 {score}점입니다.\n원하는 빛 {demand} + 넘친 빛 {extra}×2 = {score}" },
-    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '더 뒤집으면 넘친 빛 1마다 2점을 더 얻습니다.\n켜진 흉조가 많을수록 다음 흉조가 겹칠 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
-    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 하나(깨진 거울).\n켜진 흉조 {omen}개, 까마귀나 깨진 거울이 또 나오면 촛불이 꺼지고 원하는 빛의 절반만 얻습니다.' },
+    { at: ['meter'], wait: 'tap', t: '빛 {light}/{demand}.\n목표 빛을 채웠습니다.' },
+    { at: ['stop'], wait: 'tap', stopOk: true, t: "이제 '멈추기'를 누를 수 있습니다.\n지금 멈추면 {score}점입니다.\n목표 빛 {demand} + 초과 빛 {extra}×2 = {score}" },
+    { at: ['draw', 'stop'], wait: 'draw', stopOk: true, t: '목표를 넘긴 빛(초과 빛)은 1마다 2점입니다.\n켜진 흉조가 많을수록 다음 흉조가 겹칠 위험도 커집니다.\n연습이니 한 장 더 뒤집어 보세요.' },
+    { at: ['card', 'omen'], wait: 'tap', stopOk: true, t: '악마는 빛 +5, 대신 흉조 하나(깨진 거울).\n켜진 흉조 {omen}개, 까마귀나 깨진 거울이 또 나오면 촛불이 꺼지고 목표 빛의 절반만 얻습니다.' },
     { at: ['stop'], wait: 'stop', t: "위험할 때는 멈추는 편이 낫습니다.\n'멈추기'를 눌러 {score}점을 확정하세요." },
-    { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n실제 게임에서는 촛불 3개로 손님 7명을 받습니다.\n밤마다 원하는 빛이 1씩 늘고, 마지막 밤에는 스물세 번째 패가 섞입니다.' }
+    { at: ['banner'], wait: 'banner', t: '{score}점을 얻었습니다.\n실제 게임에서는 촛불 3개로 손님 7명을 받습니다.\n밤마다 목표 빛이 1씩 늘고, 마지막 밤에는 XXII 카드가 섞입니다.' }
   ];
 })(globalThis.A22);

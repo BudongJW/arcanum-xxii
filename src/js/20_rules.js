@@ -1,6 +1,6 @@
 // 규칙 엔진: 운명 뽑기(한 장 더 / 멈추기)
-// 한 판 = 밤 n번. 밤마다 손님이 원하는 빛을 채우면 멈출 수 있고, 더 뒤집으면 넘친 빛이 2배 점수
-// 역방향은 흉조 하나(그림 kinds종 중 하나). 같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불 하나가 꺼짐(점수는 원하는 빛의 절반)
+// 한 판 = 밤 n번. 밤마다 손님이 목표 빛을 채우면 멈출 수 있고, 더 뒤집으면 초과 빛이 2배 점수
+// 역방향은 흉조 하나(그림 kinds종 중 하나). 같은 그림이 두 번 나오면 손님이 자리를 빼앗고 촛불 하나가 꺼짐(점수는 목표 빛의 절반)
 // 덱 순서·방향·운 결과는 씨앗으로 미리 정해짐(같은 날 오늘의 손님은 모두 같은 덱). 화면·저장소에 의존하지 않음
 (function (A) {
   'use strict';
@@ -10,7 +10,7 @@
   A.DEFAULTS = { nights: 7, candles: 3, kinds: 3, revPct: 18, demand0: 4, demandStep: 1, candleBonus: 10, events: 2 };
   A.LIMITS = { nights: [1, 10], candles: [1, 6], kinds: [2, 3], revPct: [5, 45], demand0: [2, 12], demandStep: [0, 3], candleBonus: [0, 30], events: [0, 2] };
   A.XXII = 22;
-  A.XXII_REV = 0.35; // 스물세 번째 패가 역방향일 확률
+  A.XXII_REV = 0.35; // XXII 카드가 역방향일 확률
 
   A.clampParams = function (p) {
     const out = {};
@@ -45,8 +45,8 @@
     return out;
   };
 
-  // 밤의 사건: crow(까마귀 우는 밤: 까마귀 흉조가 켜진 채 시작, 넘친 빛 3배) / flicker(촛불이 흔들리는 밤: 성공 점수 2배, 실패 0점)
-  // whisper(속삭이는 밤: 다음 카드 방향을 속삭임, 세 번에 한 번 거짓) / veil(말이 없는 밤: 원하는 빛을 숨김, 멈추면 공개)
+  // 밤의 사건: crow(까마귀 우는 밤: 까마귀 흉조가 켜진 채 시작, 초과 빛 3배) / flicker(촛불이 흔들리는 밤: 성공 점수 2배, 실패 0점)
+  // whisper(속삭이는 밤: 다음 카드 방향을 속삭임, 세 번에 한 번 거짓) / veil(말이 없는 밤: 목표 빛을 숨김, 멈추면 공개)
   // prophecy(예언하는 밤: 손님이 지난밤 습관으로 멈출 장 수를 맞힘, 그 장에서 멈추면 점수 절반)
   // 첫 밤·마지막 밤을 뺀 밤 중에서 씨앗으로 고름(같은 날 오늘의 손님은 모두 같은 밤에 같은 사건)
   A.EVENT_KINDS = ['crow', 'flicker', 'whisper', 'veil', 'prophecy'];
@@ -117,7 +117,7 @@
         if (k < n.lies.length) n.lies[k] = true;
       }
     }
-    // 말이 없는 밤: 원하는 빛은 평소 값 -1 ~ +2 중 하나(최소 2). 화면에는 범위만
+    // 말이 없는 밤: 목표 빛은 평소 값 -1 ~ +2 중 하나(최소 2). 화면에는 범위만
     if (n.event === 'veil') {
       const base = n.demand;
       const lo = Math.max(2, base - 1);
@@ -126,7 +126,7 @@
       n.veil = { lo: lo, hi: hi };
       n.demand = lo + Math.floor(rnd() * (hi - lo + 1));
     }
-    // 예언: 지난밤 멈춘 장 수(성공한 밤 중 가장 최근). 없으면 원하는 빛으로 어림
+    // 예언: 지난밤 멈춘 장 수(성공한 밤 중 가장 최근). 없으면 목표 빛으로 어림
     if (n.event === 'prophecy') n.foretell = A.foretell(run);
   };
 
@@ -159,7 +159,7 @@
   A.effLight = function (n) { return n.light * n.mult; };
   A.canStop = function (run) { return run.status === 'play' && run.n.status === 'draw' && A.effLight(run.n) >= A.goal(run.n); };
   A.canDraw = function (run) { return run.status === 'play' && run.n.status === 'draw'; };
-  // 넘친 빛 배수(까마귀 우는 밤 3배), 밤 점수 배수(촛불이 흔들리는 밤 2배)
+  // 초과 빛 배수(까마귀 우는 밤 3배), 밤 점수 배수(촛불이 흔들리는 밤 2배)
   A.overK = function (n) { return n.event === 'crow' ? 3 : 2; };
   A.nightK = function (n) { return n.event === 'flicker' ? 2 : 1; };
   // 예언대로 멈춘 밤(n.half)은 절반(내림)
@@ -177,7 +177,7 @@
     run.results.push({ s: 'win', score: n.score, big: A.effLight(n) >= n.demand + 4, cards: n.pos, pushed: n.pushed });
   }
 
-  // 실패한 밤 점수: 원하는 빛의 절반(내림). XXII 역방향·촛불이 흔들리는 밤은 0점
+  // 실패한 밤 점수: 목표 빛의 절반(내림). XXII 역방향·촛불이 흔들리는 밤은 0점
   A.bustScore = function (n, reason) { return reason === 'xxii' || n.event === 'flicker' ? 0 : Math.floor(n.demand / 2); };
 
   // 기술 보유·발동 기록. fired: 이번 동작(뒤집기·멈추기·다음 밤)에서 발동한 기술(화면 안내용)
@@ -345,7 +345,7 @@
         if (addOmen(run, t.kind)) return { reveals: reveals, end: 'bust', omen: last, skills: run.fired };
       }
     }
-    // 말이 없는 밤: 멈춘 뒤 원하는 빛 공개. 모자라면 실패(short)
+    // 말이 없는 밤: 멈춘 뒤 목표 빛 공개. 모자라면 실패(short)
     if (A.effLight(n) < n.demand) { bust(run, n.veil ? 'short' : 'moon'); return { reveals: reveals, end: 'bust', omen: last, skills: run.fired }; }
     // 예언하는 밤: 손님이 말한 장 수에서 멈추면 점수 절반
     if (A.foretold(n)) n.half = true;
