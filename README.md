@@ -11,11 +11,6 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <img src="https://img.shields.io/badge/version-v1.4-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.4">
 <img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20380%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 380 KB">
-<img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
-<br>
-<img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
-<img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-87%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="87 tests passing">
 
 <br><br>
 
