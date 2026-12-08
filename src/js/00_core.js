@@ -3,7 +3,7 @@
   'use strict';
   const A = G.A22 = G.A22 || {};
 
-  A.VERSION = 'v0.9';
+  A.VERSION = 'v1.0';
   A.W = 320;
   A.H = 180;
   // 등록 후 게임 페이지 주소(game.saaskr.com/games/... 전체 주소)를 넣으면 결과 공유문 끝에 붙음. 빌드 검사가 허용하는 외부 주소
@@ -75,6 +75,9 @@
   A.DAILY_EPOCH = '2026-12-01';
   A.dailyNo = function (date) { return A.dayNo(date) - A.dayNo(A.DAILY_EPOCH) + 1; };
   A.dailyLabel = function (date) { return '오늘의 손님 #' + A.dailyNo(date); };
+  // 어제의 손님(연습 메뉴): 어제 날짜의 오늘의 손님과 같은 카드 순서. 기록·연속에는 반영하지 않음
+  A.prevDate = function (date) { return new Date(Date.parse(date + 'T00:00:00Z') - DAY).toISOString().slice(0, 10); };
+  A.yesterdayLabel = function (today) { return '어제의 손님 #' + A.dailyNo(A.prevDate(today)); };
 
   A.clock = function (ms) {
     const s = Math.max(0, Math.floor(ms / 1000));

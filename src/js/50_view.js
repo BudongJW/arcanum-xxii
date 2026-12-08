@@ -35,7 +35,8 @@
       motes: { x: 106, y: 20, w: 210, h: 90 },
       banner: { x: 106, y: 30, w: 210, h: 72, btn: { x: 166, y: 80, w: 90, h: 16 } },
       title: { art: { sx: 0, sy: 0, w: 320, h: 180, x: 0, y: 0 }, panel: { x: 4, y: 146, w: 312, h: 34 }, motes: { x: 96, y: 40, w: 128, h: 70 }, countY: 165 },
-      menu: { xs: [12, 134, 228], ys: [149, 149, 149], ws: [116, 88, 80], h: 16 },
+      // 메뉴 4개: 오늘의 손님(마치면 확인 표시) / 어제의 손님 / 연습하기 / 배우기
+      menu: { xs: [9, 103, 189, 259], ys: [149, 149, 149, 149], ws: [88, 80, 64, 52], h: 16 },
       foot: { vx: 10, vy: 165, dx: 310, dy: 165, dAlign: 'right' },
       version: { x: 4, y: 165, w: 60, h: 14 },
       github: { x: 0, y: 0, w: 56, h: 16 },
@@ -47,7 +48,9 @@
       // 기록 화면(결과 창과 같은 판). 숫자 4칸, 칭호 막대 5줄
       statsScr: { title: 6, num: 24, lab: 38, cols: 4, rowGap: 0, line: 56, dist: 61, rowH: 12, nameX: 92, barX: 96, barW: 110, empty: 126, back: { x: 124, y: 154, w: 72, h: 16 } },
       // 일시 정지 창: 규칙 3줄, 안내, 버튼 3개 가로, (마우스 환경) 버튼 아래 키 안내
-      pause: { x: 44, y: 26, w: 232, h: 124, title: 6, rules: 24, line: 64, note: 68, keys: 106, btn: { xs: [50, 126, 202], ys: [112, 112, 112], w: 68, h: 16 } }
+      pause: { x: 44, y: 26, w: 232, h: 124, title: 6, rules: 24, line: 64, note: 68, keys: 106, btn: { xs: [50, 126, 202], ys: [112, 112, 112], w: 68, h: 16 } },
+      // 오늘의 카드: 2배 크기 카드 3장 나란히, 고른 뒤 이름·문구 한 줄. y는 화면 기준
+      fortune: { panel: { x: 40, y: 6, w: 240, h: 170 }, title: 12, sub: 27, cards: { x: 52, y: 42, step: 74 }, name: null, line: 136, btn: { x: 124, y: 154, w: 72, h: 16 } }
     },
     port: {
       W: 180, H: 320,
@@ -76,8 +79,8 @@
       ring: { x: 108, y: 142, rx: 70, ry: 30 },
       motes: { x: 6, y: 100, w: 168, h: 70 },
       banner: { x: 4, y: 110, w: 172, h: 72, btn: { x: 45, y: 160, w: 90, h: 18 } },
-      title: { art: { sx: 70, sy: 0, w: 180, h: 150, x: 0, y: 14 }, panel: null, motes: { x: 40, y: 50, w: 100, h: 70 }, countY: 250 },
-      menu: { xs: [30, 30, 30], ys: [176, 200, 224], ws: [120, 120, 120], h: 18 },
+      title: { art: { sx: 70, sy: 0, w: 180, h: 150, x: 0, y: 14 }, panel: null, motes: { x: 40, y: 50, w: 100, h: 70 }, countY: 262 },
+      menu: { xs: [30, 30, 30, 30], ys: [168, 192, 216, 240], ws: [120, 120, 120, 120], h: 18 },
       foot: { vx: 12, vy: 282, dx: 12, dy: 296, dAlign: 'left' },
       version: { x: 6, y: 278, w: 110, h: 18 },
       github: { x: 118, y: 276, w: 60, h: 22 },
@@ -87,7 +90,9 @@
       result: { x: 6, y: 20, w: 168, h: 280, title: 8, rank: 24, score: 40, track: 60, stats: 98, more: 112, cw: 22, ch: 28, gap: 2 },
       resBtn: { xs: [30, 30, 30], ys: [196, 220, 244], w: 120, h: 18 },
       statsScr: { title: 8, num: 28, lab: 42, cols: 2, rowGap: 34, line: 94, dist: 101, rowH: 14, nameX: 80, barX: 84, barW: 54, empty: 176, back: { x: 30, y: 244, w: 120, h: 18 } },
-      pause: { x: 8, y: 66, w: 164, h: 186, title: 8, rules: 26, line: 66, note: 70, keys: 168, btn: { xs: [30, 30, 30], ys: [164, 188, 212], w: 120, h: 18 } }
+      pause: { x: 8, y: 66, w: 164, h: 186, title: 8, rules: 26, line: 66, note: 70, keys: 168, btn: { xs: [30, 30, 30], ys: [164, 188, 212], w: 120, h: 18 } },
+      // 오늘의 카드: 카드 3장을 겹쳐 펼침(오른쪽이 위), 고른 뒤 이름 줄 + 문구 최대 2줄
+      fortune: { panel: { x: 6, y: 44, w: 168, h: 228 }, title: 52, sub: 68, cards: { x: 10, y: 86, step: 46 }, name: 180, line: 196, btn: { x: 30, y: 234, w: 120, h: 18 } }
     }
   };
 
@@ -134,6 +139,7 @@
     if (key === 'stop') return Object.assign({}, L.btnStop);
     if (key === 'banner' || key === 'event') return A.bannerBtnRect();
     if (key === 'back') return A.statsBackRect();
+    if (key === 'fbtn') return A.fortuneBtnRect();
     if (/^pause\d$/.test(key)) return A.pauseRects()[Number(key[5])];
     return null;
   };
@@ -174,8 +180,10 @@
     fill(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, bg);
   }
 
+  // 확인 표시(7×6): 오늘의 손님을 마친 날 메뉴 버튼 글자 뒤
+  const CHECK = ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'];
   // 버튼: 평소엔 아래 1px 턱(높이감), 누르면 1px 내려앉고 금색 바탕·잉크 글자로 뒤집힘
-  // o: { on, hot, down, pulse }
+  // o: { on, hot, down, pulse, check }
   function button(ctx, r, label, o) {
     const on = o.on !== false;
     const down = on && o.down;
@@ -185,7 +193,15 @@
     const border = !on ? P.dusk : down || o.hot || o.pulse ? P.cream : P.gold;
     const bg = down ? P.gold : o.hot && on ? P.deep : P.ink;
     FX.panel(ctx, { x: r.x, y: y, w: r.w, h: h }, bg, border, on && !down ? P.flame : null);
-    A.drawText(ctx, label, r.x + r.w / 2, y + Math.floor((h - 14) / 2) + 1, down ? P.ink : on ? P.bone : P.slate, 'bold', 'center');
+    const ty = y + Math.floor((h - 14) / 2) + 1;
+    const col = down ? P.ink : on ? P.bone : P.slate;
+    if (!o.check) { A.drawText(ctx, label, r.x + r.w / 2, ty, col, 'bold', 'center'); return; }
+    const tw = A.textWidth(label, 'bold');
+    const x0 = Math.round(r.x + (r.w - tw - 9) / 2);
+    A.drawText(ctx, label, x0, ty, col, 'bold');
+    CHECK.forEach(function (row, k) {
+      for (let i = 0; i < row.length; i++) if (row[i] === '#') fill(ctx, x0 + tw + 2 + i, ty + 4 + k, 1, 1, down ? P.ink : P.lichen);
+    });
   }
 
   const PRESS_MS = 160;
@@ -980,6 +996,7 @@
   // 규칙 3줄 + 나가도 되는지 안내 + (마우스 환경) 키 안내 + [계속하기][소리][나가기]
   A.pauseNote = function (S) {
     if (S.run && S.run.tutorial) return A.T.pauseTutorial;
+    if (S.mode === 'yesterday') return A.T.pauseYesterday;
     return S.mode === 'daily' ? A.T.pauseDaily : A.T.pausePractice;
   };
   A.pauseLabels = function () { return [A.T.resume, A.Audio.on ? A.T.soundOff : A.T.soundOn, A.T.quit]; };
@@ -1018,6 +1035,7 @@
       if (S.stats) out.push([A.streakLine(S.stats, A.kstDate()), P.cream]);
       out.push([A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), P.ash]);
     }
+    if (S.mode === 'yesterday' && typeof S.prevScore === 'number') out.push([A.T.ydayMine + ' ' + S.prevScore, P.ash]);
     return out;
   };
 
@@ -1051,6 +1069,83 @@
     A.resultMore(run, S).forEach(function (q, k) { A.drawText(ctx, q[0], A.W / 2, R.y + R.more + k * 12, q[1], 'body', 'center'); });
     const labels = [A.T.copy, A.T.practice, A.T.home];
     A.resultRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'res' + i, down: isDown(S, 'res' + i, now) }); });
+  };
+
+  // ---------- 오늘의 카드(오늘의 손님을 마친 뒤 한 장 고르기) ----------
+  A.FORTUNE_SCALE = 2;
+  A.FORTUNE_TEXT = 260; // 뒤집힌 뒤 문구가 나오기까지
+  A.fortuneRects = function () {
+    const C = L.fortune.cards;
+    const k = A.FORTUNE_SCALE;
+    return [0, 1, 2].map(function (i) { return { x: C.x + i * C.step, y: C.y, w: 34 * k, h: 44 * k }; });
+  };
+  A.fortuneBtnRect = function () { return Object.assign({}, L.fortune.btn); };
+  // 누른 곳의 카드 번호. 겹친 경우 위에 그려진 오른쪽 카드부터. 없으면 -1
+  A.fortuneHit = function (p) {
+    const rs = A.fortuneRects();
+    for (let i = rs.length - 1; i >= 0; i--) if (A.inRect(p, rs[i])) return i;
+    return -1;
+  };
+  // 고른 카드 문구: 가로는 한 줄(이름 · 문구), 세로는 이름 줄 + 문구 줄
+  A.fortuneText = function (id) {
+    const F = L.fortune;
+    const name = A.card(id).name;
+    if (!F.name) return { one: true, name: name, rest: ' · ' + A.FORTUNES[id] };
+    return { one: false, name: name, lines: A.wrap(A.FORTUNES[id], F.panel.w - 12, 'body') };
+  };
+
+  // 2배 크기 카드(뒷면·앞면·뒤집기). opt: { back, dim, flipT, hot }
+  function bigCard(ctx, r, id, opt, now) {
+    const k = A.FORTUNE_SCALE;
+    const y = r.y - (opt.hot ? 2 : 0);
+    fill(ctx, r.x + k, r.y + r.h, r.w, k, P.void);
+    fill(ctx, r.x + r.w, r.y + k, k, r.h, P.void);
+    if (opt.flipT !== undefined && now >= opt.flipT && now - opt.flipT < A.FLIP_MS) {
+      const s = Math.floor((now - opt.flipT) / 45);
+      const fw = [Math.ceil(r.w / 2), 2 * k, Math.ceil(r.w / 2)][s];
+      const fx = r.x + Math.floor((r.w - fw) / 2);
+      fill(ctx, fx, y, fw, r.h, s === 1 ? P.cream : P.gold);
+      if (fw > 2 * k) fill(ctx, fx + k, y + k, fw - 2 * k, r.h - 2 * k, s === 0 ? P.deep : P.ink);
+      return;
+    }
+    ctx.drawImage(opt.back ? back(34, 44) : face(id, 34, 44, false, id === A.XXII ? P.red : P.rust, false, true), r.x, y, r.w, r.h);
+    if (opt.hot) outline(ctx, { x: r.x - 1, y: y - 1, w: r.w + 2, h: r.h + 2 }, P.cream);
+    if (opt.dim) FX.dither(ctx, r.x, y, r.w, r.h, P.void, 50);
+  }
+
+  A.drawFortune = function (ctx, S, now) {
+    const F = L.fortune;
+    const R = F.panel;
+    const f = S.fortune;
+    fill(ctx, 0, 0, A.W, A.H, P.void);
+    FX.keyArt(ctx, now, L.title.art, L.title.art.x, L.title.art.y);
+    dim(ctx);
+    FX.panel(ctx, R, P.ink, P.gold, P.cream);
+    fill(ctx, R.x + 3, R.y + 3, R.w - 6, 1, P.rust);
+    const cx = R.x + R.w / 2;
+    const picked = !!f && f.pick !== null && f.pick !== undefined;
+    A.drawText(ctx, A.T.fortuneTitle, cx, F.title, P.gold, 'bold', 'center');
+    A.drawText(ctx, picked ? A.T.fortuneNote : A.T.fortunePick, cx, F.sub, picked ? P.ash : P.bone, 'body', 'center');
+    const rs = A.fortuneRects();
+    // 고른 카드는 맨 위에(세로 화면은 카드가 겹침)
+    const order = picked ? [0, 1, 2].filter(function (i) { return i !== f.pick; }).concat([f.pick]) : [0, 1, 2];
+    order.forEach(function (i) {
+      const mine = picked && i === f.pick;
+      bigCard(ctx, rs[i], mine ? f.opts[i] : 0, { back: !mine, dim: picked && !mine, flipT: mine ? f.t : undefined, hot: !picked && S.hot === 'fc' + i }, now);
+    });
+    if (picked && now >= f.t + A.FLIP_MS + A.FORTUNE_TEXT) {
+      const t = A.fortuneText(f.opts[f.pick]);
+      if (t.one) {
+        const w1 = A.textWidth(t.name, 'bold');
+        const x0 = Math.round(cx - (w1 + A.textWidth(t.rest, 'body')) / 2);
+        A.drawText(ctx, t.name, x0, F.line, P.gold, 'bold');
+        A.drawText(ctx, t.rest, x0 + w1, F.line, P.cream, 'body');
+      } else {
+        A.drawText(ctx, t.name, cx, F.name, P.gold, 'bold', 'center');
+        t.lines.slice(0, 2).forEach(function (line, k) { A.drawText(ctx, line, cx, F.line + k * 12, P.cream, 'body', 'center'); });
+      }
+    }
+    button(ctx, F.btn, A.T.toResult, { hot: S.hot === 'fbtn', down: isDown(S, 'fbtn', now) });
   };
 
   // ---------- 기록 화면(오늘의 손님만) ----------
@@ -1125,8 +1220,8 @@
     FX.motes(ctx, now, T.motes, 8, [P.mauve, P.ash, P.plum]);
     if (T.panel) FX.panel(ctx, T.panel, P.ink, P.rust, P.gold);
     const doneToday = S.dailyDone;
-    const labels = [A.T.daily + (doneToday ? ' · ' + A.T.done : ''), A.T.practice, A.T.learn];
-    A.menuRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'menu' + i, down: isDown(S, 'menu' + i, now) }); });
+    const labels = [A.T.daily, A.T.yesterday, A.T.practice, A.T.learn];
+    A.menuRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'menu' + i, down: isDown(S, 'menu' + i, now), check: i === 0 && doneToday }); });
     link(ctx, L.github, A.T.github, S.hot === 'github', A.ORIENT === 'port' ? 'right' : 'left', 'out');
     link(ctx, L.statsLink, A.T.stats, S.hot === 'stats', 'right', 'bars');
     speaker(ctx, L.soundTitle, A.Audio.on, S.hot === 'sound');

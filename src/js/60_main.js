@@ -37,7 +37,8 @@
     dailyDone: false, afterTutorial: null, startedAt: 0, omenFlash: null, candleOutT: undefined, nightEndT: 0, press: null,
     stats: null,
     pause: null, pauseWant: false, deny: 0, lockUntil: 0, fine: false, small: false,
-    event: null, scare: null, dark: null, idleT: 0, knockT: undefined
+    event: null, scare: null, dark: null, idleT: 0, knockT: undefined,
+    fortune: null, prevScore: null
   };
   // 화면이 바뀐 직후 누름 무시(연타로 다음 화면 버튼이 눌리는 것 방지). 키보드는 해당 없음
   const LOCK_MS = 220;
@@ -51,10 +52,11 @@
     S.pause = null;
     S.pauseWant = false;
     A.FX.clearParticles();
-    const done = screen === 'result' && S.run;
+    // 오늘의 카드 화면은 결과 음악을 먼저 틀고(결과 창에서 이어짐) 바깥 테두리 색은 결과 창에서
+    const done = (screen === 'result' || screen === 'fortune') && S.run;
     const good = !!done && A.outcome(S.run) === 'survived';
-    stage.classList.toggle('win', good);
-    stage.classList.toggle('lose', !!done && !good);
+    stage.classList.toggle('win', screen === 'result' && good);
+    stage.classList.toggle('lose', screen === 'result' && !!done && !good);
     if (screen !== 'result') restartCss(canvas, 'wipe');
     A.Music.play(screen === 'play' ? 'reading' : done ? (good ? 'win' : 'lose') : 'title');
   }
@@ -99,6 +101,8 @@
     S.dark = null;
     S.knockT = undefined;
     S.idleT = performance.now();
+    S.fortune = null;
+    S.prevScore = null;
   }
 
   function begin(mode, seed) {
@@ -119,6 +123,13 @@
       S.run = wip ? wip.run : A.newRun('daily:' + date, S.params);
       S.startedAt = Date.now() - (wip ? wip.ms || 0 : 0);
       if (wip && S.run.n.status !== 'draw') S.banner = { t: performance.now() };
+    } else if (mode === 'yesterday') {
+      // 어제 날짜의 오늘의 손님과 같은 카드 순서. 저장·기록·연속 반영 없음. 어제 받았으면 그때 점수를 결과 창에 표시
+      const prev = A.prevDate(date);
+      const mine = store.get('daily.' + prev, null);
+      S.label = A.yesterdayLabel(date);
+      S.run = A.newRun('daily:' + prev, S.params);
+      S.prevScore = mine && mine.run && typeof mine.run.score === 'number' ? mine.run.score : null;
     } else {
       S.seed = seed || Math.random().toString(36).slice(2, 8);
       S.label = A.T.practiceLabel + S.seed;
@@ -154,12 +165,39 @@
     store.set('wip.' + today(), { run: S.run, ms: Date.now() - S.startedAt });
   }
 
+  // 이미 마친 오늘의 손님: 오늘의 카드(고른 카드가 있으면 바로 보여 줌) → 결과
   function restoreDaily(rec, date) {
     S.label = A.dailyLabel(date);
     S.run = rec.run;
     S.stats = loadStats();
-    go('result');
+    openFortune(date, rec.card);
   }
+
+  // ---------- 오늘의 카드 ----------
+  function openFortune(date, card) {
+    const opts = A.fortuneOptions(date, S.run);
+    const pick = card && opts[card.pick] === card.id ? card.pick : null;
+    S.fortune = { date: date, opts: opts, pick: pick, t: -1e9 };
+    go('fortune');
+  }
+  function pickFortune(i) {
+    const f = S.fortune;
+    if (!f || f.pick !== null || i < 0 || i > 2) return;
+    const now = performance.now();
+    f.pick = i;
+    f.t = now;
+    sfx('draw');
+    setTimeout(function () { if (S.screen === 'fortune') sfx('special'); }, A.FLIP_MS);
+    const r = A.fortuneRects()[i];
+    A.FX.burst(r.x + r.w / 2, r.y + r.h / 2, A.PAL.gold, 18, { now: now + A.FLIP_MS, dir: -Math.PI / 2, spread: 2.6, speed: 44, gravity: 50, life: 800, w: r.w - 8, fade: A.PAL.flame });
+    const rec = store.get('daily.' + f.date, null);
+    if (rec) { rec.card = { pick: i, id: f.opts[i] }; store.set('daily.' + f.date, rec); }
+  }
+  function fortuneCard() {
+    const f = S.fortune;
+    return S.mode === 'daily' && f && f.pick !== null ? f.opts[f.pick] : null;
+  }
+  function closeFortune() { go('result'); }
 
   function finish() {
     const run = S.run;
@@ -177,8 +215,10 @@
       S.stats = A.addDaily(loadStats(), rec.date, rec.score, rec.outcome);
       store.set('stats', S.stats);
       refreshDaily();
+      openFortune(rec.date, null);
+    } else {
+      go('result');
     }
-    go('result');
     renderDebug();
   }
 
@@ -383,7 +423,7 @@
   }
 
   function share() {
-    const text = A.shareText(S.run, S.label);
+    const text = A.shareText(S.run, S.label, fortuneCard());
     const fallback = function () { showBox(text); };
     const ok = function () { S.toast = { text: A.T.copied, until: performance.now() + 1500 }; };
     const copy = function () {
@@ -540,6 +580,7 @@
 
   const MENU = [
     function () { startFlow('daily'); },
+    function () { startFlow('yesterday'); },
     function () { startFlow('practice'); },
     function () { S.afterTutorial = null; begin('tutorial'); }
   ];
@@ -590,6 +631,9 @@
       else if (b > 0) press('res' + b, RESULT[b]);
     } else if (S.screen === 'stats') {
       if (A.inBtn(p, A.statsBackRect())) press('back', closeStats);
+    } else if (S.screen === 'fortune') {
+      if (A.inBtn(p, A.fortuneBtnRect())) press('fbtn', closeFortune);
+      else pickFortune(A.fortuneHit(p));
     }
   }
 
@@ -618,6 +662,10 @@
       if (b >= 0) S.hot = 'res' + b;
     } else if (S.screen === 'stats') {
       if (A.inBtn(p, A.statsBackRect())) S.hot = 'back';
+    } else if (S.screen === 'fortune') {
+      const c = A.fortuneHit(p);
+      if (A.inBtn(p, A.fortuneBtnRect())) S.hot = 'fbtn';
+      else if (c >= 0 && S.fortune && S.fortune.pick === null) S.hot = 'fc' + c;
     }
     canvas.style.cursor = S.hot ? 'pointer' : 'default';
   }
@@ -645,10 +693,19 @@
     if (e.key === '`') { toggleDebug(); return; }
     if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
     if (S.screen === 'title') {
-      const m = ['1', '2', '3'].indexOf(e.key);
+      const m = ['1', '2', '3', '4'].indexOf(e.key);
       if (m >= 0) press('menu' + m, MENU[m]);
       else if (e.key === 'Enter') press('menu0', MENU[0]);
-      else if (e.key === 'r' || e.key === 'R' || e.key === '4') openStats();
+      else if (e.key === 'r' || e.key === 'R') openStats();
+      return;
+    }
+    // 오늘의 카드: 1·2·3 고르기, Space·Enter는 고르기 전이면 가운데 카드·고른 뒤면 결과, Esc 결과
+    if (S.screen === 'fortune') {
+      const c = ['1', '2', '3'].indexOf(e.key);
+      const open = S.fortune && S.fortune.pick === null;
+      if (c >= 0) pickFortune(c);
+      else if (e.key === ' ' || e.key === 'Enter') { if (open) pickFortune(1); else press('fbtn', closeFortune); e.preventDefault(); }
+      else if (e.key === 'Escape') press('fbtn', closeFortune);
       return;
     }
     // Esc는 기본 동작을 막지 않음(브라우저 전체 화면 끝내기와 겹침)
@@ -864,6 +921,7 @@
     else if (S.screen === 'play') A.drawPlay(ctx, S, now);
     else if (S.screen === 'result') A.drawResult(ctx, S, now);
     else if (S.screen === 'stats') A.drawStats(ctx, S, now);
+    else if (S.screen === 'fortune') A.drawFortune(ctx, S, now);
     A.FX.drawParticles(ctx, now);
     A.drawFear(ctx, S, now);
     A.drawToast(ctx, S, now);

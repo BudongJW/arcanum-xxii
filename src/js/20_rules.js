@@ -272,8 +272,15 @@
   A.SYM = { win: '●', big: '◆', bust: '×', none: '·' };
   A.resultSym = function (r) { return !r ? A.SYM.none : r.s === 'bust' ? A.SYM.bust : r.big ? A.SYM.big : A.SYM.win; };
 
-  // 공유문: 밤별 결과 기호, 점수, 칭호(카드 순서는 드러나지 않음)
-  A.shareText = function (run, label) {
+  // 오늘의 카드 후보 3장: 날짜·점수·뒤집은 장 수로 정함(덱과 무관하므로 공유해도 카드 순서가 드러나지 않음)
+  A.fortuneOptions = function (date, run) {
+    const ids = A.CARDS.map(function (c) { return c.id; });
+    return A.shuffle(ids, A.rng(A.hashSeed('fortune:' + date + ':' + run.score + ':' + run.draws))).slice(0, 3);
+  };
+  A.fortuneLine = function (id) { return A.card(id).name + ' · ' + A.FORTUNES[id]; };
+
+  // 공유문: 밤별 결과 기호, 점수, 칭호(카드 순서는 드러나지 않음). card: 오늘의 카드(고른 경우)
+  A.shareText = function (run, label, card) {
     const marks = [];
     for (let i = 0; i < run.p.nights; i++) marks.push(A.resultSym(run.results[i]));
     const lines = [
@@ -282,6 +289,7 @@
       marks.join('')
     ];
     if (run.xxii) lines.push(A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed));
+    if (card !== null && card !== undefined && A.card(card)) lines.push(A.T.fortuneTitle + ': ' + A.fortuneLine(card));
     if (A.GAME_URL) lines.push(A.GAME_URL);
     return lines.join('\n');
   };

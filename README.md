@@ -9,13 +9,13 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.9-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.9">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20257%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 257 KB">
+<img src="https://img.shields.io/badge/version-v1.0-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.0">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20269%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 269 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-54%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="54 tests passing">
+<img src="https://img.shields.io/badge/tests-60%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="60 tests passing">
 
 <br><br>
 
@@ -137,13 +137,15 @@ The interface is in Korean; every action also has a key.
 | Stop and bank the night | "멈추기" button | <kbd>S</kbd> |
 | Next guest / see result | Button in the night banner | <kbd>Space</kbd> / <kbd>Enter</kbd> |
 | Close a night-event notice | Tap anywhere or "확인" | <kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>Esc</kbd> |
-| Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (<kbd>Enter</kbd>: Today's Guest) |
+| Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> (<kbd>Enter</kbd>: Today's Guest) |
+| Pick today's card | One of three face-down cards | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (<kbd>Space</kbd> / <kbd>Enter</kbd>: middle card) |
+| Card screen → result | "결과 보기" | <kbd>Space</kbd> / <kbd>Enter</kbd> after picking, <kbd>Esc</kbd> |
 | Pause | Menu icon at the left end of the top bar | <kbd>Esc</kbd> / <kbd>P</kbd> (quit: <kbd>Q</kbd>) |
 | Records | "기록", top right of the title screen | <kbd>R</kbd> (back: <kbd>Esc</kbd>) |
 | Copy result · Again · Title | Result window buttons | <kbd>C</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> |
 | Sound on / off | Speaker icon, top right, or the pause window | <kbd>M</kbd> |
 
-The pause window repeats the three rules, says whether leaving is safe (Today's Guest progress is saved; a practice run is not), and offers Resume, Sound and Quit. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
+The title menu has four buttons: Today's Guest (with a green check once done), Yesterday's Guest, Practice and Lesson. The pause window repeats the three rules, says whether leaving is safe (Today's Guest progress is saved; practice and Yesterday's Guest are not), and offers Resume, Sound and Quit. <kbd>Esc</kbd> never blocks the browser's own exit from full screen.
 
 ---
 
@@ -154,13 +156,13 @@ The pause window repeats the three rules, says whether leaving is safe (Today's 
 <td width="33%" valign="top">
 
 #### Today's Guest
-One deck per day on Korean time — the same card order, reversals and coin flips for every player, so scores compare fairly. Each day is numbered (`오늘의 손님 #8`), and results share as `●` `◆` `×` marks per night with no card names. Leave mid-run and pick up where you stopped. The records screen keeps your streak, best streak, survival rate and how often you reached each title.
+One deck per day on Korean time — the same card order, reversals and coin flips for every player, so scores compare fairly. Each day is numbered (`오늘의 손님 #8`), and results share as `●` `◆` `×` marks per night with no card names. Leave mid-run and pick up where you stopped. The records screen keeps your streak, best streak, survival rate and how often you reached each title. Finish the day and you draw **today's card**: pick one of three face-down cards for a card name and a one-line good-luck note, labeled as just for fun, which also closes the share text.
 
 </td>
 <td width="33%" valign="top">
 
 #### Practice
-Unlimited seeded runs. Append `?seed=anything` to replay the exact same seven decks.
+Unlimited seeded runs. Append `?seed=anything` to replay the exact same seven decks. **Yesterday's Guest** replays yesterday's daily deck (`어제의 손님 #7`) to catch a missed day or compare with a friend's share; it never touches records or streaks, and shows your own score from that day if you played it.
 
 </td>
 <td width="33%" valign="top">
@@ -203,6 +205,7 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **No accidental double taps.** Taps are ignored for 0.22 s after a screen or night changes, and pressing "멈추기" too early shakes the button and flashes the reason ("빛 N 더 필요").
 - **Small-frame hint.** Inside the contest site's 16:9 frame a phone shows the game at 1×; the title screen then suggests the site's full-screen mode. The game adds no full-screen button of its own.
 - **Three scares, kept kid-safe.** A lunge when an omen repeats or XXII turns reversed (the guest's face grows to fill the screen in 0.72 s), one blackout per run (the screen goes dark as a card lands and two red eyes open), and a triple knock if you sit on two lit omens for five seconds. No blood, no screams, no white flashes; the lesson never scares.
+- **Today's card stays fair.** The three candidates come from the date, score and number of flips, not from the deck, so sharing your card reveals nothing about the day's card order. The 23 notes are everyday encouragements drawn from each card's upright meaning; none of them warns or predicts harm.
 - **Readable text.** Every line of information is at least 4.5:1 against the background (WCAG AA), and a test fails the build if one slips; disabled labels are at least 3:1. Modal windows dim the table with a 75% dither.
 - **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake, typewriter effect and the lunge, and shortens the pre-flip pause.
 - **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve, the candle bonus and the number of night events, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
@@ -211,13 +214,15 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 </details>
 
 <div align="center">
-<img src="docs/media/shot_title.png" alt="Title screen with GitHub link, records link and sound toggle" width="62%">
+<img src="docs/media/shot_title.png" alt="Title screen with four menu buttons (Today's Guest, Yesterday's Guest, Practice, Lesson), GitHub link, records link and sound toggle" width="62%">
 &nbsp;
 <img src="docs/media/shot_port_title.png" alt="Portrait title screen" width="17%">
 &nbsp;
 <img src="docs/media/shot_port_play.png" alt="Portrait reading screen" width="17%">
 <br><br>
 <img src="docs/media/shot_stats.png" alt="Records screen: 12 daily guests, 75% completion, a 5-day streak, best 7 days, and a bar per title with today's title in gold" width="62%">
+<br><br>
+<img src="docs/media/shot_fortune.png" alt="Today's card: the middle of three cards turned over to The Star, with the note '작은 바람 하나가 이루어지는 날' (a small wish comes true today)" width="62%">
 </div>
 
 ---
@@ -284,7 +289,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~257 KB"]]
+    OUT[["dist/index.html<br/>one file · ~269 KB"]]
     ART --> BUILD
     FNT --> BUILD
     JS --> BUILD
@@ -294,16 +299,16 @@ flowchart LR
 
 | Module | Role |
 |---|---|
-| `00_core.js` | Palette, seeded RNG, Korean-time dates, daily guest number |
-| `10_data.js` | 22 Major Arcana + XXII, guests and their lines, UI strings, ranks, the lesson's fixed deck and 16 steps |
-| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night, event multipliers), night events and the blackout spot, candles, share text |
+| `00_core.js` | Palette, seeded RNG, Korean-time dates, today's and yesterday's guest numbers |
+| `10_data.js` | 22 Major Arcana + XXII, 23 today's-card notes, guests and their lines, UI strings, ranks, the lesson's fixed deck and 16 steps |
+| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night, event multipliers), night events and the blackout spot, candles, today's-card candidates, share text |
 | `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
 | `30_font.js` | Bitmap font rendering and line wrapping |
 | `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices and scares included) |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
 | `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles |
-| `50_view.js` | Layouts and drawing for every screen (records and pause included), tap padding, night-end tally, event notice, lunge and blackout, lesson spotlight and coach box |
-| `60_main.js` | Screens, input (pause, tap lock, release-time actions), lesson step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, storage, sharing, tuning panel |
+| `50_view.js` | Layouts and drawing for every screen (records, pause and today's card included), tap padding, night-end tally, event notice, lunge and blackout, lesson spotlight and coach box |
+| `60_main.js` | Screens, input (pause, tap lock, release-time actions), Yesterday's Guest, picking and saving today's card, lesson step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -363,6 +368,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
 - [x] v0.8 easier to handle — a pause window with the rules, sound and a quit button; plainer on-screen Korean; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
 - [x] v0.9 tension and readability — two night events (crow: omen lit from the start, extra ×3; flicker: ×2 or nothing), three kid-safe scares (lunge, blackout, knock), information text raised to WCAG AA contrast with a test to keep it there, ranks retuned to 70 / 100 / 130 / 175
+- [x] v1.0 coming back — Yesterday's Guest replays yesterday's daily deck without touching records, and finishing Today's Guest lets you pick today's card (a one-line, just-for-fun note added to the share text); four-button title menu
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

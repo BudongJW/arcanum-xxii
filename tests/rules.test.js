@@ -592,6 +592,53 @@ test('공유문: 카드 이름·번호 없이 밤별 기호·점수·칭호', fu
   A.CARDS.forEach(function (c) { if (c.name.length > 1 && c.id !== A.XXII) assert.ok(t.indexOf(c.name) < 0, c.name); });
 });
 
+test('공유문: 오늘의 카드를 고르면 마지막 줄에 카드 이름·문구, 덱 카드 이름은 그 밖에 없음', function () {
+  const run = play(3, 0, 9);
+  const t = A.shareText(run, A.dailyLabel('2026-12-07'), 17);
+  const lines = t.split('\n');
+  assert.strictEqual(lines[lines.length - 1], '오늘의 카드: 별 · ' + A.FORTUNES[17]);
+  A.CARDS.forEach(function (c) { if (c.name.length > 1 && c.id !== 17 && c.id !== A.XXII) assert.ok(t.indexOf(c.name) < 0, c.name); });
+  assert.strictEqual(A.shareText(run, 'x', null), A.shareText(run, 'x'));
+});
+
+test('어제의 손님: 전날 날짜·회차, 월·해 경계', function () {
+  assert.strictEqual(A.prevDate('2026-12-08'), '2026-12-07');
+  assert.strictEqual(A.prevDate('2026-12-01'), '2026-11-30');
+  assert.strictEqual(A.prevDate('2027-01-01'), '2026-12-31');
+  assert.strictEqual(A.prevDate('2028-03-01'), '2028-02-29');
+  assert.strictEqual(A.yesterdayLabel('2026-12-08'), '어제의 손님 #7');
+  assert.strictEqual(A.yesterdayLabel('2027-01-01'), '어제의 손님 #31');
+  // 진행 코드: 어제 날짜의 오늘의 손님 씨앗, 기록·진행 저장은 오늘의 손님에서만
+  const src = require('fs').readFileSync(require('path').join(ROOT, 'src/js/60_main.js'), 'utf8');
+  assert.ok(/A\.newRun\('daily:' \+ prev, S\.params\)/.test(src), '어제 씨앗');
+  assert.ok(/if \(S\.mode !== 'daily' \|\| !S\.run \|\| S\.run\.status !== 'play'\) return;/.test(src), '진행 저장은 오늘의 손님만');
+  assert.ok(/if \(S\.mode === 'daily'\) \{\s*store\.set\('daily\.'/.test(src), '기록은 오늘의 손님만');
+});
+
+test('오늘의 카드: 후보 3장이 서로 다르고 날짜·점수로 정해짐, 23장 모두 나올 수 있음', function () {
+  const run = { score: 104, draws: 41 };
+  const a = A.fortuneOptions('2026-12-08', run);
+  eq(a, JSON.parse(JSON.stringify(A.fortuneOptions('2026-12-08', run))));
+  assert.strictEqual(a.length, 3);
+  assert.strictEqual(new Set(a).size, 3);
+  a.forEach(function (id) { assert.ok(id >= 0 && id <= A.XXII, id); });
+  assert.notStrictEqual(JSON.stringify(a), JSON.stringify(A.fortuneOptions('2026-12-09', run)), '날짜');
+  assert.notStrictEqual(JSON.stringify(a), JSON.stringify(A.fortuneOptions('2026-12-08', { score: 105, draws: 41 })), '점수');
+  const seen = new Set();
+  for (let s = 0; s < 400; s++) A.fortuneOptions('2026-12-08', { score: s, draws: 30 }).forEach(function (id) { seen.add(id); });
+  assert.strictEqual(seen.size, A.CARDS.length);
+});
+
+test('오늘의 카드 문구: 23개, 덕담 형식, 금지어 없음', function () {
+  assert.strictEqual(A.FORTUNES.length, A.CARDS.length);
+  const banned = ['판돈', '걸기', '베팅', '잭팟', '슬롯', '피', '죽', '저주', '불행', '사고', '병'];
+  A.FORTUNES.forEach(function (t, i) {
+    assert.ok(/ 날$/.test(t), '끝맺음 ' + t);
+    banned.forEach(function (w) { assert.ok(t.indexOf(w) < 0, i + ' ' + w); });
+  });
+  assert.strictEqual(new Set(A.FORTUNES).size, A.FORTUNES.length, '중복');
+});
+
 test('칭호 경계', function () {
   assert.strictEqual(A.rankOf(0), '견습 점술가');
   assert.strictEqual(A.rankOf(69), '견습 점술가');
@@ -748,7 +795,7 @@ function allCaptions(p) {
   test('배치(' + o + '): 머리줄 글자·촛불·소리 표시 겹침 없음', function () {
     A.setOrientation(o);
     const L = A.LAYOUT;
-    const labels = [A.dailyLabel('2029-12-31'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel];
+    const labels = [A.dailyLabel('2029-12-31'), A.yesterdayLabel('2029-12-31'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel];
     const label = { x: L.label.x, y: L.label.y, w: Math.max.apply(null, labels.map(function (t) { return tw(t); })), h: 12 };
     const step = A.candleStep(A.LIMITS.candles[1]);
     const candles = { x: L.candles.x, y: 1, w: 22 + step * (A.LIMITS.candles[1] - 1) + 3, h: 12 };
@@ -872,8 +919,10 @@ function allCaptions(p) {
       else assert.ok(r.y >= art.y + art.h, '메뉴가 키아트와 겹침');
       menus.forEach(function (q, j) { if (j > i) assert.ok(!overlap(r, q), '메뉴 겹침'); });
     });
-    assert.ok(tw(A.T.daily + ' · ' + A.T.done, 'bold') <= menus[0].w - 4, '메뉴 글자');
-    [A.T.practice, A.T.learn].forEach(function (t, i) { assert.ok(tw(t, 'bold') <= menus[i + 1].w - 4, t); });
+    // 메뉴 4개. 오늘의 손님은 마친 날 글자 뒤에 확인 표시(2px 띄우고 7px)
+    assert.strictEqual(menus.length, 4, '메뉴 수');
+    assert.ok(tw(A.T.daily, 'bold') + 9 <= menus[0].w - 6, '메뉴 글자(확인 표시 포함)');
+    [A.T.yesterday, A.T.practice, A.T.learn].forEach(function (t, i) { assert.ok(tw(t, 'bold') <= menus[i + 1].w - 6, t); });
     const F = L.foot;
     const verW = tw(A.VERSION + ' · ' + A.T.stage);
     const cntW = tw(A.T.nextGuest + ' 00:00:00');
@@ -910,6 +959,10 @@ function allCaptions(p) {
     const full = A.resultMore({ bonus: 60, xxii: 'rev' }, { mode: 'daily', stats: A.emptyStats() });
     assert.strictEqual(full.length, 4);
     assert.strictEqual(A.resultMore({ bonus: 0, xxii: null }, { mode: 'practice' }).length, 0);
+    // 어제의 손님: 어제 받은 점수가 있으면 한 줄 더(최대 3줄)
+    assert.strictEqual(A.resultMore({ bonus: 60, xxii: 'rev' }, { mode: 'yesterday', prevScore: 120 }).length, 3);
+    assert.strictEqual(A.resultMore({ bonus: 0, xxii: null }, { mode: 'yesterday', prevScore: null }).length, 0);
+    assert.ok(tw(A.T.ydayMine + ' 999') <= Rs.w - 6, '어제 내 점수');
     [A.T.drawn + ' 99장 · ' + A.T.candle + ' 6/6', A.T.bonus + ' +60', A.T.xxiiLine + ': ' + A.T.reversed, longStreak, A.T.nextGuest + ' 00:00:00'].forEach(function (t) { assert.ok(tw(t) <= Rs.w - 6, t); });
     A.resultRects().forEach(function (r, i) {
       within(r, Rs, '결과 버튼 ' + i);
@@ -922,6 +975,42 @@ function allCaptions(p) {
     inside(sl, W, H, '기록 링크');
     assert.ok(tw(A.T.stats) + 9 <= sl.w - 2, '기록 글자 폭');
     menus.concat(rows).concat([A.versionRect(), A.soundRect('title'), gh, titleText]).forEach(function (r) { assert.ok(!overlap(sl, r), '기록 링크 겹침 ' + JSON.stringify(r)); });
+  });
+
+  test('배치(' + o + '): 오늘의 카드 창(카드 3장·문구·버튼)이 창 안, 서로 겹치지 않음', function () {
+    A.setOrientation(o);
+    const L = A.LAYOUT;
+    const F = L.fortune;
+    const R = F.panel;
+    inside(R, A.W, A.H, '오늘의 카드 창');
+    const room = R.w - 8;
+    [[A.T.fortuneTitle, 'bold'], [A.T.fortunePick, 'body'], [A.T.fortuneNote, 'body']].forEach(function (q) { assert.ok(tw(q[0], q[1]) <= room, q[0]); });
+    assert.ok(F.sub >= F.title + 14, '제목·안내 줄');
+    const cards = A.fortuneRects();
+    const btn = A.fortuneBtnRect();
+    within(btn, R, '결과 보기 버튼');
+    assert.ok(tw(A.T.toResult, 'bold') <= btn.w - 4, '버튼 글자');
+    cards.forEach(function (c, i) {
+      within({ x: c.x, y: c.y - 2, w: c.w + 2, h: c.h + 4 }, R, '카드 ' + i + '(들림·그림자 포함)');
+      assert.ok(c.y - 2 >= F.sub + 12, '안내 줄·카드 겹침');
+      assert.ok(!overlap(A.grow(btn), c), '버튼·카드 겹침');
+    });
+    // 카드를 누른 곳마다 한 장으로 판정(겹친 세로 화면 포함)
+    cards.forEach(function (c, i) { assert.strictEqual(A.fortuneHit({ x: c.x + 3, y: c.y + 10 }), i, '판정 ' + i); });
+    assert.strictEqual(A.fortuneHit({ x: R.x + 1, y: R.y + 1 }), -1);
+    const cardBottom = cards[0].y + cards[0].h + 2;
+    A.CARDS.forEach(function (c) {
+      const t = A.fortuneText(c.id);
+      if (t.one) {
+        assert.ok(tw(t.name, 'bold') + tw(t.rest) <= room, '한 줄 ' + c.name);
+        assert.ok(F.line >= cardBottom && F.line + 12 <= btn.y - A.HIT_PAD.y, '문구 줄 위치');
+      } else {
+        assert.ok(tw(t.name, 'bold') <= room, '이름 ' + c.name);
+        assert.ok(t.lines.length <= 2, '문구 2줄 이하 ' + c.name);
+        assert.ok(F.name >= cardBottom && F.line >= F.name + 14, '이름 줄 위치');
+        assert.ok(F.line + t.lines.length * 12 <= btn.y - A.HIT_PAD.y, '문구·버튼 겹침 ' + c.name);
+      }
+    });
   });
 
   test('배치(' + o + '): 기록 화면 숫자·칭호 막대·버튼이 창 안', function () {
@@ -1002,7 +1091,7 @@ const PHONE_SCALE = { land: 5 / 3, port: 2 };
     [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t) { assert.ok(tw(t) <= room, t); });
     assert.ok(R.rules + 3 * 12 <= R.line, '규칙·구분선');
     const btns = A.pauseRects();
-    [A.T.pauseDaily, A.T.pausePractice, A.T.pauseTutorial].forEach(function (t) {
+    [A.T.pauseDaily, A.T.pausePractice, A.T.pauseTutorial, A.T.pauseYesterday].forEach(function (t) {
       const lines = A.wrap(t, R.w - 14, 'body');
       assert.ok(lines.length <= 2, '안내 2줄 이하 ' + t);
       assert.ok(R.y + R.note + lines.length * 12 <= btns[0].y, '안내·버튼 ' + t);
@@ -1020,7 +1109,7 @@ const PHONE_SCALE = { land: 5 / 3, port: 2 };
     [A.T.resume, A.T.soundOn, A.T.soundOff, A.T.quit].forEach(function (t) { assert.ok(tw(t, 'bold') <= btns[0].w - 4, t); });
     // 머리줄: 메뉴 버튼(아이콘+판 이름)이 밤·촛불 글자 앞에서 끝남
     const nextX = o === 'land' ? L.nightTxt.x : L.candles.x;
-    [A.dailyLabel('2027-11-30'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel].forEach(function (lab) {
+    [A.dailyLabel('2027-11-30'), A.yesterdayLabel('2027-11-30'), A.T.practiceLabel + 'abc123', A.T.tutorialLabel].forEach(function (lab) {
       const r = A.pauseBtnRect(lab);
       assert.ok(r.x + r.w <= nextX, '메뉴 버튼·머리줄 겹침 ' + lab);
     });
