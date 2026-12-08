@@ -111,7 +111,10 @@
       c.height = 2;
       const d = c.getContext('2d');
       d.fillStyle = color;
-      if ((kind || 50) === 50) { d.fillRect(phase ? 1 : 0, 0, 1, 1); d.fillRect(phase ? 0 : 1, 1, 1, 1); } else d.fillRect(phase ? 1 : 0, phase ? 1 : 0, 1, 1);
+      // 50: 바둑판, 25: 네 칸 중 한 칸, 75: 네 칸 중 세 칸(창 뒤 배경을 더 어둡게)
+      if ((kind || 50) === 50) { d.fillRect(phase ? 1 : 0, 0, 1, 1); d.fillRect(phase ? 0 : 1, 1, 1, 1); }
+      else if (kind === 75) { d.fillRect(0, 0, 2, 2); d.clearRect(phase ? 1 : 0, phase ? 1 : 0, 1, 1); }
+      else d.fillRect(phase ? 1 : 0, phase ? 1 : 0, 1, 1);
       pats[key] = ctx.createPattern(c, 'repeat');
     }
     ctx.fillStyle = pats[key];

@@ -132,7 +132,7 @@
     if (/^res\d$/.test(key)) return A.resultRects()[Number(key[3])];
     if (key === 'draw') return Object.assign({}, L.btnDraw);
     if (key === 'stop') return Object.assign({}, L.btnStop);
-    if (key === 'banner') return A.bannerBtnRect();
+    if (key === 'banner' || key === 'event') return A.bannerBtnRect();
     if (key === 'back') return A.statsBackRect();
     if (/^pause\d$/.test(key)) return A.pauseRects()[Number(key[5])];
     return null;
@@ -185,7 +185,7 @@
     const border = !on ? P.dusk : down || o.hot || o.pulse ? P.cream : P.gold;
     const bg = down ? P.gold : o.hot && on ? P.deep : P.ink;
     FX.panel(ctx, { x: r.x, y: y, w: r.w, h: h }, bg, border, on && !down ? P.flame : null);
-    A.drawText(ctx, label, r.x + r.w / 2, y + Math.floor((h - 14) / 2) + 1, down ? P.ink : on ? P.bone : P.dusk, 'bold', 'center');
+    A.drawText(ctx, label, r.x + r.w / 2, y + Math.floor((h - 14) / 2) + 1, down ? P.ink : on ? P.bone : P.slate, 'bold', 'center');
   }
 
   const PRESS_MS = 160;
@@ -215,7 +215,7 @@
   const SPEAKER_OFF = ['...#.....', '..##.....', '####.#.#.', '####..#..', '####.#.#.', '####.....', '..##.....', '...#.....'];
   function speaker(ctx, r, on, hot) {
     const rows = on ? SPEAKER : SPEAKER_OFF;
-    const body = hot ? P.gold : on ? P.ash : P.dusk;
+    const body = hot ? P.gold : P.ash;
     const x0 = r.x + Math.floor((r.w - 9) / 2);
     const y0 = r.y + Math.floor((r.h - 8) / 2);
     rows.forEach(function (row, y) {
@@ -371,7 +371,7 @@
       fill(ctx, x, y + 7, 3, 4, P.dusk);
       fill(ctx, x + 2, y + 8, 1, 3, P.stone);
       fill(ctx, x + 1, y + 6, 1, 1, P.stone);
-      if (smokeT !== undefined && now - smokeT < 900 && !FX.reduce) {
+      if (smokeT !== undefined && now >= smokeT && now - smokeT < 900 && !FX.reduce) {
         const s = Math.floor((now - smokeT) / 150);
         fill(ctx, x + 1 + (s % 2), y + 4 - s, 1, 1, P.ash);
         if (s > 0) fill(ctx, x + 1 - (s % 2), y + 6 - s, 1, 1, P.dusk);
@@ -407,14 +407,15 @@
     const R = L.portrait;
     const n = S.run.n;
     const close = A.danger(S.run) || n.status === 'bust';
+    const flare = n.status === 'bust' || (S.knockT !== undefined && now - S.knockT < 1200);
     fill(ctx, R.x, R.y, R.w, R.h, P.void);
     const eyes = FX.keyEyePoints();
     if (close) {
       // 흔들림: 위험할수록 1px씩 떨림
       const j = FX.reduce ? 0 : (FX.flick('face', now, 90) === 0 ? 1 : 0);
       FX.spritePart(ctx, 'keyart', R.zx + j, R.zy, R.w / 2, R.h / 2, R.x, R.y, 2);
-      const lit = n.status === 'bust' || Math.floor(now / 260) % 3 !== 0;
-      if (lit) eyes.forEach(function (e) { fill(ctx, R.x + (e[0] - R.zx - j) * 2, R.y + (e[1] - R.zy) * 2, 2, 2, n.status === 'bust' ? P.cream : P.red); });
+      const lit = flare || Math.floor(now / 260) % 3 !== 0;
+      if (lit) eyes.forEach(function (e) { fill(ctx, R.x + (e[0] - R.zx - j) * 2, R.y + (e[1] - R.zy) * 2, 2, 2, flare ? P.cream : P.red); });
     } else {
       FX.keyArt(ctx, now, { sx: R.sx, sy: R.sy, w: R.w, h: R.h }, R.x, R.y);
       if (n.omen >= 1) eyes.forEach(function (e) { fill(ctx, R.x + e[0] - R.sx, R.y + e[1] - R.sy, 1, 1, P.red); });
@@ -612,13 +613,13 @@
     if (n.status !== 'draw') return '';
     if (A.danger(run)) return A.T.hintDanger.replace('{n}', n.omen);
     const need = n.demand - A.effLight(n);
-    if (need > 0) return A.T.hintNeed.replace('{n}', need);
-    return A.T.hintReady;
+    if (need > 0) return (n.event === 'flicker' ? A.T.hintNeed2x : A.T.hintNeed).replace('{n}', need);
+    return n.event === 'crow' ? A.T.hintReady3 : n.event === 'flicker' ? A.T.hintReady2x : A.T.hintReady;
   };
 
   // 마지막으로 뒤집은 카드 설명(역방향이면 흉조)
   A.captionText = function (run, ev) {
-    if (!ev || ev.id === undefined) return A.T.capIdle;
+    if (!ev || ev.id === undefined) return run.n && run.n.event ? A.eventCaption(run.n.event) : A.T.capIdle;
     const c = A.card(ev.id);
     const head = (ev.id === A.XXII ? 'XXII' : ev.id) + ' ' + c.name + ' · ';
     // 켜진(겹친) 흉조 그림 이름
@@ -641,7 +642,7 @@
     else t = A.hintText(run, !!S.anim);
     // 멈추기를 못 누를 때 누르면 이유(빛 N 더 필요)를 0.72초 깜박여 보여 줌
     const deny = S.deny && now - S.deny < A.DENY_MS;
-    const col = deny ? (Math.floor((now - S.deny) / 120) % 2 ? P.gold : P.cream) : A.danger(run) ? P.red : P.ash;
+    const col = deny ? (Math.floor((now - S.deny) / 120) % 2 ? P.gold : P.cream) : A.danger(run) ? P.flame : P.ash;
     if (t) A.drawText(ctx, t, H.x, H.y, col, 'body', 'center');
   }
 
@@ -652,7 +653,7 @@
     if (run.tutorial) return; // 배우기: 안내 상자가 대신함
     let col = P.bone;
     const text = A.captionText(run, S.lastEv);
-    if (!S.lastEv) col = P.dusk;
+    if (!S.lastEv) col = S.run.n.event ? P.flame : P.ash;
     A.wrap(text, C.w - 8, 'body').slice(0, C.lines).forEach(function (line, k) {
       A.drawText(ctx, line, C.x + 4, C.y + k * 12, col, 'body');
     });
@@ -671,8 +672,8 @@
     }
     const last = i === run.p.nights - 1;
     box(ctx, r, P.ink, current ? P.gold : P.line);
-    A.drawText(ctx, (narrow ? '' : A.T.night) + (i + 1), r.x + r.w / 2, r.y + 1, current ? P.gold : P.dusk, 'body', 'center');
-    A.drawText(ctx, last && !narrow ? 'XXII' : String(A.demandOf(run.p, i)), r.x + r.w / 2, r.y + 14, current ? P.bone : last ? P.wine : P.dusk, 'body', 'center');
+    A.drawText(ctx, (narrow ? '' : A.T.night) + (i + 1), r.x + r.w / 2, r.y + 1, current ? P.gold : P.ash, 'body', 'center');
+    A.drawText(ctx, last && !narrow ? 'XXII' : String(A.demandOf(run.p, i)), r.x + r.w / 2, r.y + 14, current ? P.bone : last ? P.red : P.ash, 'body', 'center');
   }
 
   function track(ctx, S) {
@@ -685,7 +686,7 @@
     const R = L.rulesNote;
     if (!R || S.run.tutorial) return;
     [A.T.rule1, A.T.rule2, A.T.rule3].forEach(function (t, k) {
-      A.drawText(ctx, t, R.x, R.y + k * 12, P.dusk, 'body', 'center');
+      A.drawText(ctx, t, R.x, R.y + k * 12, P.ash, 'body', 'center');
     });
   }
 
@@ -708,10 +709,13 @@
     const n = run.n;
     if (n.status === 'win') {
       const extra = Math.max(0, A.effLight(n) - n.demand);
-      return { title: A.T.winNight, parts: [A.T.want + ' ' + n.demand, ' + ' + A.T.over + ' ' + extra + '×2', ' = ' + n.score], sub: '', good: true };
+      const base = [A.T.want + ' ' + n.demand, ' + ' + A.T.over + ' ' + extra + '×' + A.overK(n)];
+      // 촛불이 흔들리는 밤: (원하는 빛 4 + 넘친 빛 3×2) ×2 = 20
+      const parts = n.event === 'flicker' ? ['(' + base[0], base[1] + ')', ' ×' + A.nightK(n), ' = ' + n.score] : base.concat([' = ' + n.score]);
+      return { title: A.T.winNight, parts: parts, sub: '', good: true };
     }
     const title = n.reason === 'xxii' ? A.T.bustXXII : n.reason === 'empty' ? A.T.bustEmpty : A.T.bustNight;
-    const parts = n.reason === 'xxii' ? [] : [A.T.want + ' ' + n.demand + A.T.half, ' = ' + n.score];
+    const parts = n.reason === 'xxii' ? [] : n.event === 'flicker' ? [A.T.evFlicker, ' = ' + n.score] : [A.T.want + ' ' + n.demand + A.T.half, ' = ' + n.score];
     return { title: title, parts: parts, sub: run.tutorial ? '' : run.candles <= 0 ? A.T.allOut : A.T.candleOut, good: false };
   };
   // 계산식 조각 i가 나타나는 시각(알림이 다 열린 뒤 0.28초 간격). 소리·머리줄 점수도 같은 시각
@@ -746,6 +750,74 @@
     if (t.sub) A.drawText(ctx, t.sub, B.x + B.w / 2, B.y + (t.parts.length ? 34 : 22), t.good ? P.bone : P.ash, 'body', 'center');
     button(ctx, B.btn, A.bannerButton(run), { hot: S.hot === 'banner', down: isDown(S, 'banner', now) });
   }
+
+  // ---------- 밤의 사건 안내 ----------
+  // 사건이 있는 밤이 시작될 때: 이름(붉은색) / 효과 / 분위기 한 줄 + [확인]
+  A.eventInfo = function (kind) {
+    return kind === 'crow' ? { name: A.T.evCrow, fx: A.T.evCrowFx, mood: A.T.evCrowMood } : { name: A.T.evFlicker, fx: A.T.evFlickerFx, mood: A.T.evFlickerMood };
+  };
+  A.eventCaption = function (kind) { const e = A.eventInfo(kind); return e.name + ' · ' + e.fx; };
+  A.EVENT_LINES = { name: 7, fx: 24, mood: 36 };
+  function eventPanel(ctx, S, now) {
+    if (!S.event) return;
+    const B = L.banner;
+    const info = A.eventInfo(S.event.kind);
+    dim(ctx);
+    const k = FX.reduce ? 1 : Math.min(1, (now - S.event.t) / 160);
+    const h = Math.max(4, Math.round(B.h * Math.ceil(k * 4) / 4));
+    const r = { x: B.x, y: B.y + Math.floor((B.h - h) / 2), w: B.w, h: h };
+    FX.panel(ctx, r, P.ink, P.red, P.wine);
+    if (k < 1) return;
+    fill(ctx, r.x + 3, r.y + 3, r.w - 6, 1, P.blood);
+    const cx = B.x + B.w / 2;
+    A.drawText(ctx, info.name, cx, B.y + A.EVENT_LINES.name, P.red, 'bold', 'center');
+    A.drawText(ctx, info.fx, cx, B.y + A.EVENT_LINES.fx, P.bone, 'body', 'center');
+    A.drawText(ctx, info.mood, cx, B.y + A.EVENT_LINES.mood, P.ash, 'body', 'center');
+    button(ctx, B.btn, A.T.evOk, { hot: S.hot === 'event', down: isDown(S, 'event', now) });
+  }
+
+  // ---------- 깜짝 연출 ----------
+  // 덮침: 밤 실패(흉조 겹침·XXII 역방향) 순간 손님 얼굴이 화면 가득 다가옴(2배 → 3배 → 4배, 좌우 떨림), 끝에 점묘로 걷힘
+  // 정전: 정해 둔 한 장을 뒤집기 전 화면이 꺼지고 어둠 속에 붉은 눈만 보임. 뒤집는 순간 불이 들어옴
+  // 동작 줄이기 설정이면 덮침은 하지 않고, 정전은 깜박임 없이 표시(60_main.js)
+  A.SCARE_MS = 720;
+  A.DARK_EXTRA = 700;
+  A.scareStep = function (t) { return t < 90 ? 2 : t < 180 ? 3 : 4; };
+  A.scareCrop = function (k) {
+    const eyes = FX.keyEyePoints();
+    const cx = eyes.length ? eyes.reduce(function (s, e) { return s + e[0]; }, 0) / eyes.length : 160;
+    const cy = (eyes.length ? eyes.reduce(function (s, e) { return s + e[1]; }, 0) / eyes.length : 81) + 3;
+    const w = Math.ceil(A.W / k);
+    const h = Math.ceil(A.H / k);
+    return { sx: Math.round(cx - w / 2), sy: Math.round(cy - h / 2), w: w, h: h };
+  };
+  A.drawFear = function (ctx, S, now) {
+    if (S.screen !== 'play') return;
+    const sc = S.scare;
+    if (sc && now >= sc.t && now - sc.t < A.SCARE_MS) {
+      const t = now - sc.t;
+      const k = A.scareStep(t);
+      const c = A.scareCrop(k);
+      const j = t >= 180 && t < 560 ? (Math.floor(t / 40) % 2 ? 2 : -2) : 0;
+      fill(ctx, 0, 0, A.W, A.H, P.void);
+      FX.spritePart(ctx, 'keyart', c.sx, c.sy, c.w, c.h, j, 0, k);
+      FX.keyEyePoints().forEach(function (e) { fill(ctx, (e[0] - c.sx) * k + j, (e[1] - c.sy) * k, k, k, P.cream); });
+      if (t >= 560) FX.dither(ctx, 0, 0, A.W, A.H, P.void, t >= 640 ? 75 : 50);
+    }
+    const d = S.dark;
+    if (d && now >= d.t0 && now < d.t1 + 140) {
+      if (now < d.t1) {
+        fill(ctx, 0, 0, A.W, A.H, P.void);
+        const t = now - d.t0;
+        const blink = !FX.reduce && t > 700 && t < 790;
+        if (t > 350 && !blink) {
+          const ey = Math.round(A.H / 2) - 8;
+          fill(ctx, A.W / 2 - 8, ey, 2, 2, P.red);
+          fill(ctx, A.W / 2 + 6, ey, 2, 2, P.red);
+        }
+      } else if (!FX.reduce) FX.dither(ctx, 0, 0, A.W, A.H, P.void, 50); // 불이 들어온 직후 0.14초 반쯤 어둡게(깜박임 없음)
+    }
+  };
 
   // ---------- 배우기 안내 ----------
   // 단계마다 비출 곳만 남기고 점묘로 어둡게 + 깜박이는 테두리 + 아래 안내 상자(타자 효과)
@@ -899,6 +971,7 @@
     rulesNote(ctx, S);
     vignette(ctx, S, now);
     if (!opt || !opt.noBanner) banner(ctx, S, now);
+    if (!opt || !opt.noBanner) eventPanel(ctx, S, now);
     if (!opt || !opt.noBanner) coach(ctx, S, now);
     if (!opt && S.pause) A.drawPause(ctx, S, now);
   };
@@ -928,19 +1001,19 @@
     A.wrap(A.pauseNote(S), R.w - 14, 'body').slice(0, 2).forEach(function (line, k) {
       A.drawText(ctx, line, cx, R.y + R.note + k * 12, P.ash, 'body', 'center');
     });
-    if (S.fine) A.drawText(ctx, A.T.pauseKeys, cx, R.y + R.keys, P.dusk, 'body', 'center');
+    if (S.fine) A.drawText(ctx, A.T.pauseKeys, cx, R.y + R.keys, P.ash, 'body', 'center');
     const labels = A.pauseLabels();
     A.pauseRects().forEach(function (r, i) { button(ctx, r, labels[i], { hot: S.hot === 'pause' + i, down: isDown(S, 'pause' + i, now) }); });
   };
 
-  // 결과 창 뒤 배경 어둡게: 반투명 대신 바둑판 점묘(팔레트 밖 색이 생기지 않음)
-  function dim(ctx) { FX.dither(ctx, 0, 0, A.W, A.H, P.void, 50); }
+  // 창 뒤 배경 어둡게: 반투명 대신 점묘(팔레트 밖 색이 생기지 않음). 네 칸 중 세 칸을 덮어 뒤 글자가 창 글자와 섞여 보이지 않게
+  function dim(ctx) { FX.dither(ctx, 0, 0, A.W, A.H, P.void, 75); }
 
   // 결과 창 아랫줄: [글자, 색]
   A.resultMore = function (run, S) {
     const out = [];
     if (run.bonus) out.push([A.T.bonus + ' +' + run.bonus, P.ash]);
-    if (run.xxii) out.push([A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed), run.xxii === 'up' ? P.cream : P.red]);
+    if (run.xxii) out.push([A.T.xxiiLine + ': ' + (run.xxii === 'up' ? A.T.upright : A.T.reversed), run.xxii === 'up' ? P.cream : P.flame]);
     if (S.mode === 'daily') {
       if (S.stats) out.push([A.streakLine(S.stats, A.kstDate()), P.cream]);
       out.push([A.T.nextGuest + ' ' + A.clock(A.msToNextKstDay()), P.ash]);

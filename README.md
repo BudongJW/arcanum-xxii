@@ -9,13 +9,13 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 
 <br>
 
-<img src="https://img.shields.io/badge/version-v0.8-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.8">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20243%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 243 KB">
+<img src="https://img.shields.io/badge/version-v0.9-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v0.9">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20257%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 257 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-49%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="49 tests passing">
+<img src="https://img.shields.io/badge/tests-54%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="54 tests passing">
 
 <br><br>
 
@@ -43,6 +43,8 @@ You flip the Major Arcana one at a time. Upright cards give light. Reversed card
 
 Give them what they asked for and you may stop. Or flip one more, because **every point of light past their wish counts double**. If the same omen shows up twice, the guest takes your seat and a candle goes out — you keep only half of what they wished for. The more omens are lit, the likelier the next one is a repeat — so every flip is a real choice. Lose all three candles and the night is over for good.
 
+Some nights are worse than others. A crow cries outside the window, or the candles flicker with no wind at all. Sometimes the lights go out for a moment, and something in the dark looks back.
+
 On the seventh night a hooded guest asks for the **twenty-third card**. It is shuffled into the deck.
 
 ---
@@ -67,7 +69,16 @@ On the seventh night a hooded guest asks for the **twenty-third card**. It is sh
 
 When the night ends, the banner adds it up one piece at a time — `wish 4 + extra 3×2 = 10` — with a tick for each piece, and only then does the score at the top move.
 
-**4. Survive seven nights.** Each candle still burning at the end is worth **+10**. Your total earns a title, from 견습 점술가 (apprentice) to XXII를 본 자 (one who saw XXII) at 160.
+**4. Survive seven nights.** Each candle still burning at the end is worth **+10**. Your total earns a title, from 견습 점술가 (apprentice) to XXII를 본 자 (one who saw XXII) at 175.
+
+**Night events.** Twice a run, on two of nights 2–6, a notice opens before the first card:
+
+| Event | What changes |
+|---|---|
+| 까마귀 우는 밤 (the crow cries) | The night starts with the crow omen already lit, so the very first flip carries risk. Extra light counts **×3**. |
+| 촛불이 흔들리는 밤 (the candles flicker) | A banked night scores **×2** — `(wish 5 + extra 2×2) ×2 = 18`. A failed night scores **0**. |
+
+The hint line, the caption and the music all change on these nights, so you always know which rules are in play.
 
 Ten cards bend the rules — the Fool forces the next card upright, the High Priestess peeks at it, Death wipes the table, the Tower knocks down your best card, the Moon hides its result until you stop, Judgement doubles the night's light, the World ends the night at once. The caption under the table explains every card the moment it lands.
 
@@ -80,9 +91,11 @@ Ten cards bend the rules — the Fool forces the next card upright, the High Pri
 
 <img src="docs/media/shot_play.png" alt="Five cards on the table, a reversed Magician marked with a cracked mirror, Judgement doubling the light to 10 of 4, the stop button lit" width="100%">
 
-<img src="docs/media/shot_danger.png" alt="Two omens lit, crow and black cat: the guest's face fills the portrait, red eyes, darkened edges and a red warning line saying the same omen again ends the night" width="100%">
+<img src="docs/media/shot_event.png" alt="Night-event notice over a darkened table: 까마귀 우는 밤 in red, then the effect line (crow omen lit from the start, extra light ×3), a mood line and a 확인 button" width="100%">
 
-<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 82, two failed nights in red still worth 3 each" width="100%">
+<img src="docs/media/shot_danger.png" alt="A crow night with two omens lit, crow and black cat: the guest's face fills the portrait, red eyes, darkened edges and an orange warning line saying the same omen again ends the night" width="100%">
+
+<img src="docs/media/shot_result.png" alt="Result window: seven nights survived, score 99, title 골목 점술가, the first night failed in red and still worth 2" width="100%">
 
 </td>
 </tr>
@@ -123,6 +136,7 @@ The interface is in Korean; every action also has a key.
 | Flip a card | "한 장 뒤집기" button or the deck | <kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>D</kbd> |
 | Stop and bank the night | "멈추기" button | <kbd>S</kbd> |
 | Next guest / see result | Button in the night banner | <kbd>Space</kbd> / <kbd>Enter</kbd> |
+| Close a night-event notice | Tap anywhere or "확인" | <kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>Esc</kbd> |
 | Menu | Title screen buttons | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (<kbd>Enter</kbd>: Today's Guest) |
 | Pause | Menu icon at the left end of the top bar | <kbd>Esc</kbd> / <kbd>P</kbd> (quit: <kbd>Q</kbd>) |
 | Records | "기록", top right of the title screen | <kbd>R</kbd> (back: <kbd>Esc</kbd>) |
@@ -160,7 +174,7 @@ Landscape **320×180** and portrait **180×320**, picked by whichever scales lar
 <td valign="top">
 
 #### Tension you can see
-A heartbeat and a held breath before each flip. With every omen the candle pool dims, the guest's eyes turn red, then their face fills the portrait while the screen edges darken.
+A heartbeat and a held breath before each flip. With every omen the candle pool dims, the guest's eyes turn red, then their face fills the portrait while the screen edges darken. When an omen repeats, the guest lunges at the screen.
 
 </td>
 <td valign="top">
@@ -188,9 +202,11 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 - **Thumb-sized taps.** Big buttons take taps 2–3 logical pixels beyond their drawing, and the icons sit in larger cells. On a phone held upright the main buttons take a 48 px-tall tap; held sideways every target is at least 24 px (WCAG 2.2 minimum). Copy and GitHub fire when the finger lifts, which is when touch browsers grant clipboard and pop-up access.
 - **No accidental double taps.** Taps are ignored for 0.22 s after a screen or night changes, and pressing "멈추기" too early shakes the button and flashes the reason ("빛 N 더 필요").
 - **Small-frame hint.** Inside the contest site's 16:9 frame a phone shows the game at 1×; the title screen then suggests the site's full-screen mode. The game adds no full-screen button of its own.
-- **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake and typewriter effect, and shortens the pre-flip pause.
-- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve and the candle bonus, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
-- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 76 points, pushing four past the wish about 97, and about 86% of runs survive all seven nights. Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 14%, 22%).
+- **Three scares, kept kid-safe.** A lunge when an omen repeats or XXII turns reversed (the guest's face grows to fill the screen in 0.72 s), one blackout per run (the screen goes dark as a card lands and two red eyes open), and a triple knock if you sit on two lit omens for five seconds. No blood, no screams, no white flashes; the lesson never scares.
+- **Readable text.** Every line of information is at least 4.5:1 against the background (WCAG AA), and a test fails the build if one slips; disabled labels are at least 3:1. Modal windows dim the table with a 75% dither.
+- **Reduced motion.** `prefers-reduced-motion` turns off every CSS animation, particle, flicker, shake, typewriter effect and the lunge, and shortens the pre-flip pause.
+- **Tuning panel.** Press <kbd>`</kbd> (or add `#debug`) to change nights, candles, omen kinds, reversal rate, the wish curve, the candle bonus and the number of night events, peek at the next card (practice only), and export the play log as JSON. The public build shows no hint for it on the title screen.
+- **Deterministic rules engine.** Same seed, same seven decks. A 1,500-run simulation is part of the test suite: stopping as soon as possible averages about 81 points, pushing four past the wish about 104, and about 82% of runs survive all seven nights. Another test checks that the chance of failing on the next flip climbs with every lit omen (0%, 8%, 15%, 23%).
 
 </details>
 
@@ -201,7 +217,7 @@ Every press drops the button one pixel, flashes it gold, kicks ash specks from i
 &nbsp;
 <img src="docs/media/shot_port_play.png" alt="Portrait reading screen" width="17%">
 <br><br>
-<img src="docs/media/shot_stats.png" alt="Records screen: 12 guests received, 75% survived, a 5-day streak, best 7 days, and a bar per title with today's title in gold" width="62%">
+<img src="docs/media/shot_stats.png" alt="Records screen: 12 daily guests, 75% completion, a 5-day streak, best 7 days, and a bar per title with today's title in gold" width="62%">
 </div>
 
 ---
@@ -224,11 +240,11 @@ flowchart LR
     L0["<b>Level 0</b><br/>walking bass · ride · piano"]
     L1["<b>Level 1</b><br/>+ heartbeat kick<br/>+ chromatic vibraphone line"]
     L2["<b>Level 2</b><br/>+ busier ride · second heartbeat<br/>+ semitone stabs · A/B♭ drone<br/>+ ghost music box"]
-    L0 -- "first omen, or the seventh night" --> L1
+    L0 -- "first omen, an event night, or the seventh night" --> L1
     L1 -- "two omens lit" --> L2
 ```
 
-Sound effects follow the cards: a paper swish on each flip, a heartbeat during the pause, rising bell notes scaled to the light gained, a detuned stab for every omen, a low gong for Death, falling stone for the Tower, and a warm chord when you bank the night.
+Sound effects follow the cards: a paper swish on each flip, a heartbeat during the pause, rising bell notes scaled to the light gained, a detuned stab for every omen, a low gong for Death, falling stone for the Tower, and a warm chord when you bank the night. Night events open with two crow caws or a gust of wind, and the scares bring their own: a sharp intake of breath and a dissonant stab for the lunge, a candle-snuffing gust and a low hum for the blackout, three knocks on a wooden door.
 
 **Listen:** [`docs/media/soundtrack_preview.mp3`](docs/media/soundtrack_preview.mp3) — 77 seconds: title → reading levels 0, 1, 2 → lose → win.
 
@@ -268,7 +284,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~243 KB"]]
+    OUT[["dist/index.html<br/>one file · ~257 KB"]]
     ART --> BUILD
     FNT --> BUILD
     JS --> BUILD
@@ -280,14 +296,14 @@ flowchart LR
 |---|---|
 | `00_core.js` | Palette, seeded RNG, Korean-time dates, daily guest number |
 | `10_data.js` | 22 Major Arcana + XXII, guests and their lines, UI strings, ranks, the lesson's fixed deck and 16 steps |
-| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night), candles, share text |
+| `20_rules.js` | Seeded decks, flip and stop, card effects, scoring (half the wish on a failed night, event multipliers), night events and the blackout spot, candles, share text |
 | `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
 | `30_font.js` | Bitmap font rendering and line wrapping |
-| `40_audio.js` | Audio context, master chain, sound on/off, sound effects |
+| `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices and scares included) |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
 | `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles |
-| `50_view.js` | Layouts and drawing for every screen (records and pause included), tap padding, night-end tally, lesson spotlight and coach box |
-| `60_main.js` | Screens, input (pause, tap lock, release-time actions), lesson step gating, flip and stop timing, reactions, tally ticks, storage, sharing, tuning panel |
+| `50_view.js` | Layouts and drawing for every screen (records and pause included), tap padding, night-end tally, event notice, lunge and blackout, lesson spotlight and coach box |
+| `60_main.js` | Screens, input (pause, tap lock, release-time actions), lesson step gating, flip and stop timing, event and scare timing, the idle knock, reactions, tally ticks, storage, sharing, tuning panel |
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -346,6 +362,7 @@ Twenty-two colors, enforced on every sprite at build time.
 - [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new lesson steps, rebalanced ranks
 - [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
 - [x] v0.8 easier to handle — a pause window with the rules, sound and a quit button; plainer on-screen Korean; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
+- [x] v0.9 tension and readability — two night events (crow: omen lit from the start, extra ×3; flicker: ×2 or nothing), three kid-safe scares (lunge, blackout, knock), information text raised to WCAG AA contrast with a test to keep it there, ranks retuned to 70 / 100 / 130 / 175
 - [ ] Playtest with five or more first-time players
 - [ ] Card miniatures (20×26) to replace the emblems
 - [ ] One portrait per guest with a two-frame breathing loop

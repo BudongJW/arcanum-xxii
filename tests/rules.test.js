@@ -125,9 +125,10 @@ test('실패한 밤: 원하는 빛의 절반(내림), XXII 역방향은 0점', f
   assert.strictEqual(x.score, 0);
 });
 
-test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성공·실패·XXII)', function () {
+test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성공·실패·XXII, 밤의 사건 포함)', function () {
   let wins = 0;
   let busts = 0;
+  const seen = { crow: 0, flicker: 0, flickerBust: 0 };
   for (let i = 0; i < 300; i++) {
     const run = A.newRun('tally:' + i, P);
     let guard = 0;
@@ -139,14 +140,26 @@ test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성�
       }
       const t = A.bannerLines(run);
       const text = t.parts.join('');
-      if (n.status === 'win') {
-        wins += 1;
-        const m = /^원하는 빛 (\d+) \+ 넘친 빛 (\d+)×2 = (\d+)$/.exec(text);
+      if (n.status === 'win' && n.event === 'flicker') {
+        seen.flicker += 1;
+        const m = /^\(원하는 빛 (\d+) \+ 넘친 빛 (\d+)×2\) ×2 = (\d+)$/.exec(text);
         assert.ok(m, text);
-        assert.strictEqual(Number(m[1]) + 2 * Number(m[2]), Number(m[3]), text);
+        assert.strictEqual((Number(m[1]) + 2 * Number(m[2])) * 2, Number(m[3]), text);
         assert.strictEqual(Number(m[3]), n.score, text);
+      } else if (n.status === 'win') {
+        wins += 1;
+        if (n.event === 'crow') seen.crow += 1;
+        const m = /^원하는 빛 (\d+) \+ 넘친 빛 (\d+)×([23]) = (\d+)$/.exec(text);
+        assert.ok(m, text);
+        assert.strictEqual(Number(m[3]), n.event === 'crow' ? 3 : 2, text);
+        assert.strictEqual(Number(m[1]) + Number(m[3]) * Number(m[2]), Number(m[4]), text);
+        assert.strictEqual(Number(m[4]), n.score, text);
       } else if (n.reason === 'xxii') {
         assert.strictEqual(t.parts.length, 0);
+      } else if (n.event === 'flicker') {
+        seen.flickerBust += 1;
+        assert.strictEqual(text, A.T.evFlicker + ' = 0');
+        assert.strictEqual(n.score, 0);
       } else {
         busts += 1;
         assert.strictEqual(text, '원하는 빛 ' + n.demand + '의 절반 = ' + n.score);
@@ -155,6 +168,7 @@ test('밤 끝 계산식: 조각을 이으면 실제 점수 계산과 같음(성�
     }
   }
   assert.ok(wins > 100 && busts > 20, wins + ' / ' + busts);
+  assert.ok(seen.crow > 50 && seen.flicker > 50 && seen.flickerBust > 5, JSON.stringify(seen));
   // 조각 시각은 차례로 늘어남
   const b = { t: 1000 };
   assert.ok(A.tallyTime(b, 0) >= b.t && A.tallyTime(b, 1) > A.tallyTime(b, 0) && A.tallyTime(b, 2) > A.tallyTime(b, 1));
@@ -312,6 +326,102 @@ test('카드가 바닥나면 실패', function () {
 });
 
 // ---------- 판 진행 ----------
+// ---------- 밤의 사건 ----------
+// 사건 하나를 첫 밤에 걸고 덱 앞부분 교체
+function riggedEvent(kind, cards) {
+  const run = A.newRun('rig', P);
+  run.events = [kind];
+  run.night = -1;
+  A.startNight(run);
+  run.n.deck = cards.map(function (c) { return { id: c[0], rev: !!c[1], alt: !!c[2], kind: c[3] || 0 }; });
+  return run;
+}
+
+test('밤의 사건: 같은 씨앗은 같은 배정, 첫·마지막 밤 제외, 종류별 하나씩', function () {
+  const a = A.nightEvents('daily:2026-12-09', P);
+  eq(a, JSON.parse(JSON.stringify(A.nightEvents('daily:2026-12-09', P))));
+  assert.strictEqual(a.length, P.nights);
+  assert.strictEqual(a[0], null);
+  assert.strictEqual(a[P.nights - 1], null);
+  eq(a.filter(Boolean).sort(), ['crow', 'flicker']);
+  let differ = 0;
+  for (let s = 0; s < 40; s++) if (JSON.stringify(A.nightEvents('d' + s, P)) !== JSON.stringify(a)) differ += 1;
+  assert.ok(differ > 25, '씨앗마다 다른 밤 ' + differ);
+  eq(A.nightEvents('x', A.clampParams(Object.assign({}, A.DEFAULTS, { events: 0 }))).filter(Boolean), []);
+  eq(A.nightEvents('x', A.clampParams(Object.assign({}, A.DEFAULTS, { nights: 3 }))).filter(Boolean).length, 1);
+  eq(A.tutorialRun().events.filter(Boolean), []);
+  assert.strictEqual(A.tutorialRun().dark, null);
+  // 판에 실린 사건이 그 밤에 시작됨
+  const run = A.newRun('daily:2026-12-09', P);
+  for (let i = 0; i < P.nights; i++) {
+    if (i) { run.n.status = 'win'; A.nextNight(run); }
+    assert.strictEqual(run.n.event, a[i], '밤 ' + i);
+  }
+});
+
+test('까마귀 우는 밤: 까마귀가 켜진 채 시작, 까마귀 역방향이면 바로 실패, 넘친 빛 3배', function () {
+  let run = riggedEvent('crow', [[1], [3]]);
+  eq(run.n.omens, [A.CROW_OMEN]);
+  assert.strictEqual(run.n.omen, 1);
+  draws(run, 2); // 빛 5 / 원하는 빛 4
+  A.stopNight(run);
+  assert.strictEqual(run.n.score, 4 + 3 * 1);
+  run = riggedEvent('crow', [[6, true, false, A.CROW_OMEN]]);
+  const e = A.drawCard(run);
+  assert.strictEqual(e.end, 'bust');
+  assert.strictEqual(run.n.dup, A.CROW_OMEN);
+  assert.strictEqual(run.n.score, 2);
+  // 다른 그림 역방향은 위험 단계(켜진 흉조 2개)
+  run = riggedEvent('crow', [[6, true, false, 1]]);
+  A.drawCard(run);
+  assert.ok(A.danger(run) && run.n.status === 'draw');
+  // 은둔자는 먼저 켜진 까마귀도 끌 수 있음
+  run = riggedEvent('crow', [[9]]);
+  A.drawCard(run);
+  eq(run.n.omens, []);
+});
+
+test('촛불이 흔들리는 밤: 성공 점수 2배, 실패 0점(촛불은 하나만 꺼짐)', function () {
+  let run = riggedEvent('flicker', [[1], [3]]);
+  assert.strictEqual(run.n.omen, 0);
+  draws(run, 2);
+  A.stopNight(run);
+  assert.strictEqual(run.n.score, (4 + 2 * 1) * 2);
+  assert.strictEqual(run.score, 12);
+  run = riggedEvent('flicker', [[6, true, false, 0], [7, true, false, 0]]);
+  draws(run, 2);
+  assert.strictEqual(run.n.status, 'bust');
+  assert.strictEqual(run.n.score, 0);
+  assert.strictEqual(run.candles, P.candles - 1);
+  // 사건 없는 밤은 그대로(넘친 빛 2배, 실패 절반)
+  run = rigged([[1], [3]]);
+  assert.strictEqual(run.n.event, null);
+  draws(run, 2);
+  A.stopNight(run);
+  assert.strictEqual(run.n.score, 6);
+});
+
+test('정전 위치: 같은 씨앗은 같은 자리, 사건 없는 셋째 밤 이후·마지막 밤 전, 2~4번째 뒤집기', function () {
+  let n = 0;
+  for (let s = 0; s < 200; s++) {
+    const ev = A.nightEvents('k' + s, P);
+    const d = A.darkSpot('k' + s, P, ev);
+    eq(d, JSON.parse(JSON.stringify(A.darkSpot('k' + s, P, ev))));
+    assert.ok(d.night >= 2 && d.night <= P.nights - 2 && !ev[d.night], JSON.stringify(d));
+    assert.ok(d.draw >= 2 && d.draw <= 4, JSON.stringify(d));
+    n += 1;
+  }
+  assert.strictEqual(n, 200);
+  assert.strictEqual(A.darkSpot('k', A.clampParams(Object.assign({}, A.DEFAULTS, { nights: 2 })), []), null);
+  // 오래된 저장(사건·정전 정보 없음)도 그대로 진행
+  const old = A.newRun('old', P);
+  delete old.events;
+  delete old.dark;
+  old.n.status = 'win';
+  A.nextNight(old);
+  assert.strictEqual(old.n.event, null);
+});
+
 test('판 진행: 일곱 밤 뒤 종료, 남은 촛불 점수, 요구 빛 증가', function () {
   const run = A.newRun('flow', P);
   let guard = 0;
@@ -486,10 +596,12 @@ test('칭호 경계', function () {
   assert.strictEqual(A.rankOf(0), '견습 점술가');
   assert.strictEqual(A.rankOf(69), '견습 점술가');
   assert.strictEqual(A.rankOf(70), '골목 점술가');
-  assert.strictEqual(A.rankOf(95), '밤의 점술가');
-  assert.strictEqual(A.rankOf(159), '예언자');
-  assert.strictEqual(A.rankOf(160), 'XXII를 본 자');
-  assert.strictEqual(A.rankIndex(160), A.RANKS.length - 1);
+  assert.strictEqual(A.rankOf(99), '골목 점술가');
+  assert.strictEqual(A.rankOf(100), '밤의 점술가');
+  assert.strictEqual(A.rankOf(130), '예언자');
+  assert.strictEqual(A.rankOf(174), '예언자');
+  assert.strictEqual(A.rankOf(175), 'XXII를 본 자');
+  assert.strictEqual(A.rankIndex(175), A.RANKS.length - 1);
   assert.strictEqual(A.rankIndex(-5), 0);
 });
 
@@ -552,7 +664,7 @@ test('기록 요약: 판 기록에서 오늘의 손님만 날짜순으로 모음
   assert.strictEqual(st.max, 2);
   assert.strictEqual(st.survived, 1);
   assert.strictEqual(st.last, '2026-12-09');
-  eq(st.ranks, [0, 1, 0, 1, 0]);
+  eq(st.ranks, [0, 1, 1, 0, 0]);
   eq(A.statsFromLog(undefined), JSON.parse(JSON.stringify(A.emptyStats())));
   // 다른 형식(v 없음) 요약은 새로 시작
   assert.strictEqual(A.addDaily({ played: 5 }, '2026-12-09', 10, 'fell').played, 1);
@@ -697,8 +809,26 @@ function allCaptions(p) {
     // 알림 글자
     [A.T.winNight, A.T.bustNight, A.T.bustXXII, A.T.bustEmpty].forEach(function (t) { assert.ok(tw(t, 'bold') <= L.banner.w - 6, t); });
     [A.T.candleOut, A.T.allOut].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 6, t); });
-    // 계산식(가장 긴 경우): 원하는 빛 10 + 넘친 빛 40×2 = 90 / 원하는 빛 12의 절반 = 6
-    [A.T.want + ' 12 + ' + A.T.over + ' 40×2 = 100', A.T.want + ' 12' + A.T.half + ' = 6'].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 8, t + ' ' + tw(t)); });
+    // 계산식(가장 긴 경우): 원하는 빛 10 + 넘친 빛 40×2 = 90 / 원하는 빛 12의 절반 = 6 / 촛불이 흔들리는 밤
+    [A.T.want + ' 12 + ' + A.T.over + ' 40×3 = 132', '(' + A.T.want + ' 12 + ' + A.T.over + ' 40×2) ×2 = 184', A.T.want + ' 12' + A.T.half + ' = 6', A.T.evFlicker + ' = 0'].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 8, t + ' ' + tw(t)); });
+    // 밤의 사건 안내 창: 이름·효과·분위기 줄이 창 안, 버튼 위
+    A.EVENT_KINDS.forEach(function (k) {
+      const e = A.eventInfo(k);
+      assert.ok(tw(e.name, 'bold') <= L.banner.w - 8, e.name);
+      [e.fx, e.mood].forEach(function (t) { assert.ok(tw(t) <= L.banner.w - 8, t + ' ' + tw(t)); });
+      assert.ok(A.wrap(A.eventCaption(k), L.caption.w - 8, 'body').length <= L.caption.lines, A.eventCaption(k));
+    });
+    assert.ok(A.EVENT_LINES.name + 14 <= A.EVENT_LINES.fx && A.EVENT_LINES.fx + 12 <= A.EVENT_LINES.mood, '사건 안내 줄 간격');
+    assert.ok(L.banner.y + A.EVENT_LINES.mood + 12 + 2 <= L.banner.btn.y, '사건 안내 글자·버튼 겹침');
+    assert.ok(tw(A.T.evOk, 'bold') <= L.banner.btn.w - 4, '확인 버튼');
+    [A.T.hintNeed2x.replace('{n}', 10), A.T.hintReady3, A.T.hintReady2x].forEach(function (t) { assert.ok(tw(t) <= L.hint.w, t + ' ' + tw(t)); });
+    // 덮침: 배율별 잘라 낼 영역이 키아트(320×180) 안
+    [0, 100, 200, 600].forEach(function (t) {
+      const k = A.scareStep(t);
+      const c = A.scareCrop(k);
+      assert.ok(c.sx >= 0 && c.sy >= 0 && c.sx + c.w <= 320 && c.sy + c.h <= 180, '덮침 ' + t + ' ' + JSON.stringify(c));
+      assert.ok(c.w * k >= A.W && c.h * k >= A.H, '덮침 화면 채움');
+    });
     assert.ok(L.banner.y + 7 + 14 <= L.banner.y + 22, '알림 제목·계산식 겹침');
     assert.ok(L.banner.y + 34 + 12 + 2 <= L.banner.btn.y, '알림 글자·버튼 겹침');
     if (o === 'port') assert.ok(L.banner.y + L.banner.h <= L.btnDraw.y, '알림 창·뒤집기 버튼 겹침(세로는 버튼 위에 놓임)');
@@ -907,6 +1037,23 @@ const PHONE_SCALE = { land: 5 / 3, port: 2 };
   });
 });
 A.setOrientation('land');
+
+// 가독성: 정보 글자 색은 바탕(잉크)과 대비 4.5:1 이상(WCAG 2.2 AA). 비활성·장식 글자만 예외
+function lum(h) {
+  return [1, 3, 5].map(function (i) { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); })
+    .reduce(function (s, c, i) { return s + c * [0.2126, 0.7152, 0.0722][i]; }, 0);
+}
+function contrast(a, b) { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+test('가독성: 정보 글자 색(뼈·크림·금·재·불꽃)은 잉크 바탕에서 4.5:1 이상, 창 뒤는 네 칸 중 세 칸 점묘', function () {
+  const C = A.PAL;
+  ['bone', 'cream', 'gold', 'ash', 'flame'].forEach(function (k) { assert.ok(contrast(C[k], C.ink) >= 4.5, k + ' ' + contrast(C[k], C.ink).toFixed(2)); });
+  assert.ok(contrast(C.slate, C.ink) >= 3, '비활성 버튼 글자 3:1');
+  const src = require('fs').readFileSync(require('path').join(ROOT, 'src/js/50_view.js'), 'utf8');
+  assert.ok(/function dim\(ctx\) \{ FX\.dither\(ctx, 0, 0, A\.W, A\.H, P\.void, 75\)/.test(src), '창 뒤 점묘 75');
+  // 짙은 보라(dusk)는 글자에 쓰지 않음(장식 밑줄·빈 칸 표시만)
+  const textDusk = src.split('\n').filter(function (l) { return /drawText\(/.test(l) && /P\.dusk/.test(l); });
+  assert.ok(textDusk.length <= 3, '짙은 보라 글자 ' + textDusk.length + '곳: ' + textDusk.join(' | '));
+});
 
 test('멈추기 불가 표시: 0.24초 동안 좌우 1px 흔들림, 그 뒤 멈춤', function () {
   const S = { deny: 1000 };

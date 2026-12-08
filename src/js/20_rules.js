@@ -6,8 +6,9 @@
   'use strict';
 
   // kinds: 흉조 그림 종류 수(그림은 10_data.js A.OMENS). candleBonus: 판이 끝났을 때 남은 촛불 하나당 점수
-  A.DEFAULTS = { nights: 7, candles: 3, kinds: 3, revPct: 18, demand0: 4, demandStep: 1, candleBonus: 10 };
-  A.LIMITS = { nights: [1, 10], candles: [1, 6], kinds: [2, 3], revPct: [5, 45], demand0: [2, 12], demandStep: [0, 3], candleBonus: [0, 30] };
+  // events: 한 판의 밤의 사건 수(첫 밤·마지막 밤 제외한 밤에 배정)
+  A.DEFAULTS = { nights: 7, candles: 3, kinds: 3, revPct: 18, demand0: 4, demandStep: 1, candleBonus: 10, events: 2 };
+  A.LIMITS = { nights: [1, 10], candles: [1, 6], kinds: [2, 3], revPct: [5, 45], demand0: [2, 12], demandStep: [0, 3], candleBonus: [0, 30], events: [0, 2] };
   A.XXII = 22;
   A.XXII_REV = 0.35; // 스물세 번째 패가 역방향일 확률
 
@@ -44,18 +45,46 @@
     return out;
   };
 
+  // 밤의 사건: crow(까마귀 우는 밤: 까마귀 흉조가 켜진 채 시작, 넘친 빛 3배) / flicker(촛불이 흔들리는 밤: 성공 점수 2배, 실패 0점)
+  // 첫 밤·마지막 밤을 뺀 밤 중에서 씨앗으로 고름(같은 날 오늘의 손님은 모두 같은 밤에 같은 사건)
+  A.EVENT_KINDS = ['crow', 'flicker'];
+  A.CROW_OMEN = 0; // 까마귀(A.OMENS[0])
+  A.nightEvents = function (seedStr, p) {
+    const out = [];
+    for (let i = 0; i < p.nights; i++) out.push(null);
+    const idx = [];
+    for (let i = 1; i < p.nights - 1; i++) idx.push(i);
+    const rnd = A.rng(A.hashSeed(seedStr + ':events'));
+    const nights = A.shuffle(idx, rnd);
+    const kinds = A.shuffle(A.EVENT_KINDS, rnd);
+    for (let k = 0; k < Math.min(p.events || 0, nights.length); k++) out[nights[k]] = kinds[k % kinds.length];
+    return out;
+  };
+
+  // 정전(깜짝 연출) 위치: 사건이 없는 밤 하나(세 번째 밤부터, 마지막 밤 제외)의 2~4번째 뒤집기. 규칙에는 영향 없음
+  A.darkSpot = function (seedStr, p, events) {
+    const rnd = A.rng(A.hashSeed(seedStr + ':dark'));
+    const idx = [];
+    for (let i = 2; i < p.nights - 1; i++) if (!events || !events[i]) idx.push(i);
+    if (!idx.length) return null;
+    return { night: idx[Math.floor(rnd() * idx.length)], draw: 2 + Math.floor(rnd() * 3) };
+  };
+
   A.newRun = function (seedStr, p) {
     const run = { seedStr: seedStr, p: p, night: -1, candles: p.candles, score: 0, bonus: 0, results: [], guests: A.guestOrder(seedStr, p), n: null, status: 'play', xxii: null, draws: 0 };
+    run.events = A.nightEvents(seedStr, p);
+    run.dark = A.darkSpot(seedStr, p, run.events);
     A.startNight(run);
     return run;
   };
 
   // 배우기 판: 밤 1번, 손님 요구 4, 정해 둔 카드 6장 뒤에 일반 덱
   A.tutorialRun = function () {
-    const p = A.clampParams({ nights: 1, candles: 1, kinds: 3, revPct: 22, demand0: 4, demandStep: 0 });
+    const p = A.clampParams({ nights: 1, candles: 1, kinds: 3, revPct: 22, demand0: 4, demandStep: 0, events: 0 });
     const run = A.newRun('tutorial', p);
     run.tutorial = true;
     run.guests = [-2];
+    run.dark = null;
     const head = A.TUTOR_DECK.map(function (c) { return { id: c.id, rev: c.rev, alt: false, kind: c.kind || 0 }; });
     const used = head.map(function (c) { return c.id; });
     run.n.deck = head.concat(run.n.deck.filter(function (c) { return used.indexOf(c.id) < 0 && c.id !== A.XXII; }));
@@ -68,8 +97,9 @@
       idx: run.night, demand: A.demandOf(run.p, run.night), deck: A.makeDeck(run.seedStr, run.night, run.p), pos: 0,
       // omens: 켜진 흉조 그림(나온 순서), omen: 그 개수, dup: 두 번째로 나와 실패를 부른 그림
       table: [], light: 0, omens: [], omen: 0, dup: null, mult: 1, nextUp: false, peek: null, met: false, pushed: 0,
-      status: 'draw', score: 0, reason: null
+      status: 'draw', score: 0, reason: null, event: (run.events && run.events[run.night]) || null
     };
+    if (run.n.event === 'crow') { run.n.omens = [A.CROW_OMEN]; run.n.omen = 1; }
   };
 
   A.guestOf = function (run, i) {
@@ -83,7 +113,10 @@
   A.effLight = function (n) { return n.light * n.mult; };
   A.canStop = function (run) { return run.status === 'play' && run.n.status === 'draw' && A.effLight(run.n) >= run.n.demand; };
   A.canDraw = function (run) { return run.status === 'play' && run.n.status === 'draw'; };
-  A.nightScore = function (n) { const L = A.effLight(n); return n.demand + 2 * Math.max(0, L - n.demand); };
+  // 넘친 빛 배수(까마귀 우는 밤 3배), 밤 점수 배수(촛불이 흔들리는 밤 2배)
+  A.overK = function (n) { return n.event === 'crow' ? 3 : 2; };
+  A.nightK = function (n) { return n.event === 'flicker' ? 2 : 1; };
+  A.nightScore = function (n) { const L = A.effLight(n); return (n.demand + A.overK(n) * Math.max(0, L - n.demand)) * A.nightK(n); };
 
   function succeed(run) {
     const n = run.n;
@@ -93,8 +126,8 @@
     run.results.push({ s: 'win', score: n.score, big: A.effLight(n) >= n.demand + 4, cards: n.pos, pushed: n.pushed });
   }
 
-  // 실패한 밤 점수: 원하는 빛의 절반(내림). XXII 역방향은 0점(모든 촛불이 꺼지는 특별 실패)
-  A.bustScore = function (n, reason) { return reason === 'xxii' ? 0 : Math.floor(n.demand / 2); };
+  // 실패한 밤 점수: 원하는 빛의 절반(내림). XXII 역방향·촛불이 흔들리는 밤은 0점
+  A.bustScore = function (n, reason) { return reason === 'xxii' || n.event === 'flicker' ? 0 : Math.floor(n.demand / 2); };
 
   function bust(run, reason) {
     const n = run.n;
