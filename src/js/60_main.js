@@ -220,10 +220,12 @@
         metaSay('mute', A.META.mute, 900);
       } else m.used.mute = true;
     }
-    // 글자 장난: 정해 둔 밤부터 처음 위험해진 채 머뭇거리면 멈추기 버튼이 0.65초 '계속해'. 뒤에 손님이 농담이라고 함
+    // 글자 장난: 정해 둔 밤부터 처음 위험해진 채 머뭇거리면 음악이 끊기고 멈추기 버튼이 1.4초 '계속해'(괴물 목소리·꿈틀거림). 뒤에 손님이 농담이라고 함
     if (talk && m.plan && m.plan.glitch >= 0 && run.night >= m.plan.glitch && !m.used.glitch && A.danger(run) && A.canStop(run) && idle > 1200) {
       S.glitchT = now;
-      sfx('squirm');
+      // 배경음악 뚝 끊김 → 괴물 목소리 '계속해' → 정적 → 음악이 천천히 돌아옴
+      A.Audio.cut(A.META_MS.glitch + A.META_MS.hush, A.META_MS.back);
+      sfx('monster');
       metaSay('glitch', A.META.glitch, A.META_MS.glitch + 100);
     }
     // 대기열: 오래 못 한 말은 버림

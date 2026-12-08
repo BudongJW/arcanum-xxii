@@ -2,7 +2,7 @@
 // 연결: 효과음 버스·음악 버스 → 주 음량(켬/끔) → 저역 차단 → 압축기(찢어짐 방지) → 출력
 (function (A) {
   'use strict';
-  const Au = A.Audio = { ctx: null, on: true, out: null, sfxBus: null, musicBus: null, unlockHooks: [] };
+  const Au = A.Audio = { ctx: null, on: true, out: null, sfxBus: null, musicBus: null, unlockHooks: [], MUSIC_GAIN: 0.5 };
 
   // 주 출력 사슬. 실시간·오프라인(음악 시험 렌더) 공용
   Au.masterChain = function (c) {
@@ -24,7 +24,7 @@
     sfx.gain.value = 1;
     sfx.connect(out);
     const music = c.createGain();
-    music.gain.value = 0.5; // 배경음악 평균 약 -18dBFS: 버튼·반응 효과음이 묻히지 않게
+    music.gain.value = Au.MUSIC_GAIN; // 배경음악 평균 약 -18dBFS: 버튼·반응 효과음이 묻히지 않게
     music.connect(out);
     return { out: out, sfx: sfx, music: music };
   };
@@ -155,7 +155,161 @@
     const t = Au.ctx.currentTime;
     g.cancelScheduledValues(t);
     g.setTargetAtTime(0.0001, t, 0.04);
-    g.setTargetAtTime(0.5, t + ms / 1000, 0.25);
+    g.setTargetAtTime(Au.MUSIC_GAIN, t + ms / 1000, 0.25);
+  };
+
+  // 음악 뚝 끊기(글자 장난): 12ms 만에 0(딸깍 소리 방지), ms 동안 정적, back ms에 걸쳐 원래 크기
+  Au.cut = function (ms, back) {
+    if (!Au.ctx || !Au.musicBus) return;
+    const g = Au.musicBus.gain;
+    const t = Au.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.0001, t + 0.012);
+    g.setValueAtTime(0.0001, t + ms / 1000);
+    g.linearRampToValueAtTime(Au.MUSIC_GAIN, t + (ms + back) / 1000);
+  };
+
+  // 괴물 목소리 '계-속-해': 낮은 톱니파 성대 + 한 옥타브 아래 겹목 + 으르렁(27Hz 떨림) → 거친 찌그러짐 → 모음 울림 자리 3개(포먼트)
+  // 자음은 잡음: ㄱ 터짐, ㅅ 마찰, 받침 ㄱ 끊김, ㅎ 숨. 울림 자리를 사람보다 0.82배 낮춰 큰 몸집, 3.2kHz 위를 깎아 뭉갬, 짧은 메아리
+  // 음절 자리는 A.MONSTER_SYL(버튼 꿈틀거림과 같음). c·dest를 받아 오프라인 렌더(점검)에도 사용
+  const VOWEL = { i: [280, 2250, 2900], e: [450, 1900, 2550], o: [420, 760, 2450], ae: [620, 1780, 2450] };
+  Au.monster = function (c, dest, t0) {
+    const SY = A.MONSTER_SYL.map(function (q) { return [t0 + q[0] / 1000, t0 + q[1] / 1000]; });
+    const end = SY[2][1] + 0.9;
+    const fs = 0.82;
+    const nb = c.createBuffer(1, Math.floor(c.sampleRate * 1.6), c.sampleRate);
+    const nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    // 출력: 뭉갬(저역 통과) → 음량 → 대상, 메아리 한 갈래
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3200;
+    lp.Q.value = 0.7;
+    const out = c.createGain();
+    out.gain.value = 0.55;
+    lp.connect(out);
+    out.connect(dest);
+    // 메아리: 0.19초 뒤 -14dB, 되먹임 0.3(음절 사이 틈은 남김)
+    const dl = c.createDelay(1);
+    dl.delayTime.value = 0.19;
+    const fb = c.createGain();
+    fb.gain.value = 0.3;
+    const dlf = c.createBiquadFilter();
+    dlf.type = 'lowpass';
+    dlf.frequency.value = 1200;
+    const wet = c.createGain();
+    wet.gain.value = 0.2;
+    out.connect(dl);
+    dl.connect(dlf);
+    dlf.connect(fb);
+    fb.connect(dl);
+    dlf.connect(wet);
+    wet.connect(dest);
+    // 성대: 높이 곡선(음절마다 조금씩 내려가고 마지막 '해'는 끌며 떨어짐)
+    const pitch = [[0, 74], [0.3, 66], [0.46, 68], [0.66, 61], [0.82, 64], [1.05, 55], [1.35, 38]];
+    const oscs = [['sawtooth', 1, 1], ['sawtooth', 0.5, 0.55], ['square', 1.013, 0.35]].map(function (q) {
+      const o = c.createOscillator();
+      o.type = q[0];
+      pitch.forEach(function (p, i) { const f = p[1] * q[1]; if (i === 0) o.frequency.setValueAtTime(f, t0); else o.frequency.linearRampToValueAtTime(f, t0 + p[0]); });
+      const g = c.createGain();
+      g.gain.value = q[2];
+      o.connect(g);
+      o.start(t0);
+      o.stop(end);
+      return g;
+    });
+    // 으르렁: 27Hz로 0.35만큼 떨림, 마지막에 느려짐
+    const growl = c.createGain();
+    growl.gain.value = 0.65;
+    const lfo = c.createOscillator();
+    lfo.frequency.setValueAtTime(27, t0);
+    lfo.frequency.linearRampToValueAtTime(27, SY[2][0] + 0.2);
+    lfo.frequency.linearRampToValueAtTime(11, SY[2][1]);
+    const depth = c.createGain();
+    depth.gain.value = 0.35;
+    lfo.connect(depth);
+    depth.connect(growl.gain);
+    lfo.start(t0);
+    lfo.stop(end);
+    oscs.forEach(function (g) { g.connect(growl); });
+    // 소리 남(울림 구간만): ㄱ 뒤 '계' / ㅅ 뒤 '소'(받침 ㄱ에서 뚝) / ㅎ 뒤 '해'(끌며 사라짐)
+    const voice = c.createGain();
+    const vg = voice.gain;
+    vg.setValueAtTime(0, t0);
+    [[SY[0][0] + 0.02, SY[0][1] - 0.03, SY[0][1]], [SY[1][0] + 0.12, SY[1][1] - 0.005, SY[1][1]], [SY[2][0] + 0.08, SY[2][1] - 0.25, SY[2][1]]].forEach(function (v) {
+      vg.setValueAtTime(0, v[0]);
+      vg.linearRampToValueAtTime(1, v[0] + 0.03);
+      vg.setValueAtTime(1, v[1]);
+      vg.linearRampToValueAtTime(0, v[2]);
+    });
+    growl.connect(voice);
+    // 찌그러짐(tanh) + 계단(16단): 거칠고 뭉개진 결
+    const sh = c.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < curve.length; i++) { const x = i / 511.5 - 1; curve[i] = Math.round(Math.tanh(3 * x) * 16) / 16; }
+    sh.curve = curve;
+    voice.connect(sh);
+    // 숨(ㅎ)·마찰 잡음 중 울림 자리로 가는 몫
+    const breath = c.createBufferSource();
+    breath.buffer = nb;
+    const bg = c.createGain();
+    bg.gain.setValueAtTime(0, t0);
+    bg.gain.setValueAtTime(0, SY[2][0]);
+    bg.gain.linearRampToValueAtTime(0.5, SY[2][0] + 0.04);
+    bg.gain.linearRampToValueAtTime(0.12, SY[2][0] + 0.11);
+    bg.gain.linearRampToValueAtTime(0.06, SY[2][1] - 0.2);
+    bg.gain.linearRampToValueAtTime(0, SY[2][1]);
+    breath.connect(bg);
+    breath.start(t0);
+    breath.stop(end);
+    // 울림 자리 3개: 모음마다 옮김('계'는 이 → 에로 미끄러짐)
+    const plan = [[SY[0][0], 'i'], [SY[0][0] + 0.11, 'e'], [SY[1][0] + 0.1, 'o'], [SY[2][0], 'ae']];
+    [[5, 1], [9, 0.55], [10, 0.22]].forEach(function (q, k) {
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = q[0];
+      plan.forEach(function (p, i) {
+        const hz = VOWEL[p[1]][k] * fs;
+        if (i === 0) f.frequency.setValueAtTime(hz, p[0]);
+        else if (i === 1) f.frequency.linearRampToValueAtTime(hz, p[0]);
+        else f.frequency.setValueAtTime(hz, p[0]);
+      });
+      const g = c.createGain();
+      g.gain.value = q[1] * 2.2;
+      sh.connect(f);
+      bg.connect(f);
+      f.connect(g);
+      g.connect(lp);
+    });
+    // 몸통 울림(낮은 대역 직행)
+    const body = c.createBiquadFilter();
+    body.type = 'lowpass';
+    body.frequency.value = 260;
+    const bodyG = c.createGain();
+    bodyG.gain.value = 0.45;
+    sh.connect(body);
+    body.connect(bodyG);
+    bodyG.connect(lp);
+    // 자음: ㄱ 터짐(1.6kHz), ㅅ 마찰(4.6kHz → 크게 몸집 줄여 3.8kHz)
+    [[SY[0][0], 0.03, 1600, 1.2, 0.7], [SY[1][0], 0.12, 3800, 1.4, 0.55]].forEach(function (q) {
+      const s = c.createBufferSource();
+      s.buffer = nb;
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = q[2];
+      f.Q.value = q[3];
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, q[0]);
+      g.gain.linearRampToValueAtTime(q[4], q[0] + Math.min(0.01, q[1] / 3));
+      g.gain.setValueAtTime(q[4], q[0] + q[1] * 0.6);
+      g.gain.linearRampToValueAtTime(0, q[0] + q[1]);
+      s.connect(f);
+      f.connect(g);
+      g.connect(lp);
+      s.start(q[0], 0.2);
+      s.stop(q[0] + q[1] + 0.02);
+    });
   };
 
   // 효과음. arg: 'up'은 얻은 빛(클수록 높고 화려하게), 'thump'는 박동 순번
@@ -249,8 +403,12 @@
       // 귓가 속삭임(속삭이는 밤·제4의 벽 연출)
       case 'whisper': Au.whisper(arg || 5, 0.06); break;
       // 손님이 거짓말을 들킴: 낮게 킥킥(짧은 음 세 번)
-      // 멈추기 버튼이 꿈틀거릴 때: 낮게 일렁이는 톱니파 두 줄 + 젖은 잡음
-      case 'squirm': t(74, 1.1, 'sawtooth', 0.045, 52); t(111, 0.9, 'sawtooth', 0.025, 83, 0.12); k(0.5, 260, 3, 0.05, 0.05); k(0.35, 520, 5, 0.03, 0.55); break;
+      // 멈추기 글자 장난: 음악이 끊기는 딸깍 + 괴물 목소리 '계속해'
+      case 'monster':
+        if (!ready()) break;
+        k(0.025, 2600, 0.8, 0.16);
+        Au.monster(Au.ctx, Au.sfxBus, Au.ctx.currentTime + 0.03);
+        break;
       // 제목 화면: 성냥 긋기, 로고 울림, 눈 뜸(낮은 울림), 촛불 꺼짐(훅), 다시 켬(바람)
       case 'strike': k(0.05, 3400, 1.2, 0.12); k(0.16, 1700, 0.8, 0.05, 0.04); t(880, 0.05, 'triangle', 0.02, 0, 0.05); break;
       case 'bong': t(98, 1.6, 'sine', 0.08, 96); t(196, 1.1, 'sine', 0.03, 194); t(147, 1.3, 'triangle', 0.015, 145, 0.05); break;

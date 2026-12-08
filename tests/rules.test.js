@@ -576,7 +576,7 @@ test('제4의 벽: 장난 자리는 씨앗으로 정함(둘째 밤 ~ 마지막 �
   }
   assert.ok(mute > 430 && mute < 570, '소리 장난 ' + mute);
   assert.ok(glitch > 530 && glitch < 670, '글자 장난 ' + glitch);
-  // 연출 시간: 장난은 짧게(글자 1초 미만, 소리 3초 미만), 대기열 간격이 손님 말 쉬는 시간보다 김
+  // 연출 시간: 장난은 짧게(글자 1.5초 이하, 소리 3초 미만), 대기열 간격이 손님 말 쉬는 시간보다 김
   assert.ok(A.META_MS.glitch <= 1500 && A.META_MS.mute < 3000 && A.META_MS.gap > A.META_MS.quiet);
   // 꿈틀거림: 시작·끝은 위아래 0, 가운데에서 좌우 최대 3px·위아래 최대 2px
   let mx = 0;
@@ -584,6 +584,31 @@ test('제4의 벽: 장난 자리는 씨앗으로 정함(둘째 밤 ~ 마지막 �
   for (let t = 0; t <= A.META_MS.glitch; t += 50) for (let i = 0; i < 40; i++) { mx = Math.max(mx, Math.abs(A.squirmShift(t, i, 'x'))); my = Math.max(my, Math.abs(A.squirmShift(t, i, 'y'))); }
   assert.ok(mx === 3 && my === 2 && my <= A.SQUIRM_PAD && mx <= A.SQUIRM_PAD, mx + ' ' + my);
   for (let i = 0; i < 40; i++) assert.strictEqual(Math.abs(A.squirmShift(0, i, 'y')), 0);
+});
+
+test('글자 장난 목소리: 음악이 끊긴 사이 괴물이 계-속-해 세 음절, 버튼은 음절마다 꿈틀', function () {
+  const syl = A.MONSTER_SYL;
+  // 세 음절이 차례로, 글자 장난 시간 안, 음절 사이 숨 고르는 틈 30ms 이상
+  assert.strictEqual(syl.length, 3);
+  syl.forEach(function (q, i) {
+    assert.ok(q[0] >= 0 && q[1] > q[0] + 150 && q[1] <= A.META_MS.glitch, JSON.stringify(q));
+    if (i > 0) assert.ok(q[0] - syl[i - 1][1] >= 30, '틈 ' + i);
+  });
+  // 마지막 '해'는 끌며 사라짐(가장 긺)
+  assert.ok(syl[2][1] - syl[2][0] > syl[0][1] - syl[0][0] && syl[2][1] - syl[2][0] > syl[1][1] - syl[1][0]);
+  // 음악은 목소리 끝 뒤까지 끊겨 있다가 천천히 돌아옴
+  assert.ok(A.META_MS.hush >= 300 && A.META_MS.back >= 800);
+  // 음절 사이·끝에서는 버튼이 멈춤(위아래 0, 좌우 1px 이하), 음절 가운데에서 가장 큼
+  const still = [syl[0][1] + 15, syl[1][1] + 40, A.META_MS.glitch];
+  still.forEach(function (t) {
+    assert.strictEqual(A.squirmPower(t), 0, 't=' + t);
+    for (let i = 0; i < 40; i++) { assert.strictEqual(Math.abs(A.squirmShift(t, i, 'y')), 0); assert.ok(Math.abs(A.squirmShift(t, i, 'x')) <= 1); }
+  });
+  syl.forEach(function (q) { assert.ok(A.squirmPower((q[0] + q[1]) / 2) > 0.99); });
+  // 소리 함수: 음악 끊기·괴물 목소리, 효과음 이름 'monster'
+  assert.strictEqual(typeof A.Audio.cut, 'function');
+  assert.strictEqual(typeof A.Audio.monster, 'function');
+  assert.strictEqual(A.Audio.MUSIC_GAIN, 0.5);
 });
 
 test('제목 화면 촛불: 지난 판 남은 촛불에 비례, 손님 가까운 촛불부터 켜 둠', function () {

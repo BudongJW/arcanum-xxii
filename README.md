@@ -10,12 +10,12 @@ Flip one more card for a bigger reading — or stop before the guest takes your 
 <br>
 
 <img src="https://img.shields.io/badge/version-v1.3-f4ba48?style=for-the-badge&labelColor=180e1e" alt="version v1.3">
-<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20362%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 362 KB">
+<img src="https://img.shields.io/badge/build-single%20HTML%20%C2%B7%20370%20KB-e47028?style=for-the-badge&labelColor=180e1e" alt="single HTML file, 370 KB">
 <img src="https://img.shields.io/badge/runtime%20dependencies-0-8c9c4e?style=for-the-badge&labelColor=180e1e" alt="zero runtime dependencies">
 <br>
 <img src="https://img.shields.io/badge/palette-22%20colors-965876?style=for-the-badge&labelColor=180e1e" alt="22-color palette">
 <img src="https://img.shields.io/badge/audio-synthesized%20jazz--horror-4e6c7a?style=for-the-badge&labelColor=180e1e" alt="synthesized jazz-horror audio">
-<img src="https://img.shields.io/badge/tests-83%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="83 tests passing">
+<img src="https://img.shields.io/badge/tests-84%20passing-465430?style=for-the-badge&labelColor=180e1e" alt="84 tests passing">
 
 <br><br>
 
@@ -258,7 +258,7 @@ A layer of fourth-wall moments sits on top of the rules and never changes a scor
 | Memory | Once a day, the first guest remembers your last visit from this device's play log: your last score, how many times you have come, or the reversed XXII that ended your last run. Quit a run halfway (or close the page mid-run) and the next guest asks why you left. |
 | Looking away | Leave the tab for more than 2.5 s and come back: the guest leans into the portrait, the top card of the deck sits two pixels off, and they say "Where did you go? I didn't touch anything." Played on its own page, the tab title reads `…돌아오세요` (come back) while you are away. |
 | The mute | On a seeded night in half of all runs, if you hesitate, the speaker icon shows muted and the music drops out for 2.6 s while a whisper crosses from your left ear to your right — "You can still hear me with the sound off, can't you?" Your sound setting never changes, and players who turned sound off are skipped. |
-| The label | On a seeded night in 60% of runs, the first time you hesitate with two omens lit, the "멈추기" (stop) button reads "계속해" (keep going) in red for 1.2 s and squirms: its rows slide left and right and its columns bob up and down, gently at first and hardest in the middle, while the label stays readable. The guest laughs it off: "Just kidding. You can stop." Pressing it still stops. |
+| The label | On a seeded night in 60% of runs, the first time you hesitate with two omens lit, the music cuts out mid-bar, the "멈추기" (stop) button reads "계속해" (keep going) in red for 1.4 s, and a smeared, growling voice drags out the same three syllables. The button squirms on each syllable as if it were the one speaking: its rows slide left and right and its columns bob up and down, then it goes still between syllables. After two seconds of silence the music creeps back. The guest laughs it off: "Just kidding. You can stop." Pressing it still stops. |
 | Eyes | The fortune teller's and the guest's eyes follow your pointer or your last tap by one pixel, and so do the eyes on the title screen's three face-down cards. Leave the title screen untouched for 25 s and the candles go out (below). |
 | Small things | The cursor leaving the game ("Where are you going?"), the window growing by 15% or more ("You came closer."), and the hooded last guest greeting a trained reader by rank (`점성술사 Lv.4님, 기다렸어요.`). |
 
@@ -368,7 +368,7 @@ flowchart LR
     end
     BUILD{{"tools/build.py"}}
     CHK["Checks<br/>22-color palette · alpha 0/255<br/>no gradients · glow · rounded corners<br/>no external URLs"]
-    OUT[["dist/index.html<br/>one file · ~362 KB"]]
+    OUT[["dist/index.html<br/>one file · ~370 KB"]]
     ORIG --> SEER --> ART
     ART --> BUILD
     FNT --> BUILD
@@ -385,7 +385,7 @@ flowchart LR
 | `25_stats.js` | Daily records: streak and best streak, survival count, title counts |
 | `27_meta.js` | Fourth-wall choices: local-time words, which memory to bring up from the play log, the last guest's greeting, the seeded nights for the mute and label tricks, the title screen's candle timings (opening, snuffing, how many candles to keep from the last run, the 1-in-64 rare title) |
 | `30_font.js` | Bitmap font rendering and line wrapping |
-| `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices, scares, a left-to-right whisper and a music duck included) |
+| `40_audio.js` | Audio context, master chain, sound on/off, sound effects (event notices, scares, a left-to-right whisper, a synthesized monster voice, a music duck and a hard music cut included) |
 | `42_music.js` | Instruments, scores, bar-ahead scheduler, tension levels, offline render |
 | `45_fx.js` | Sprite atlas, 3×5 digits, dither, light pool, ritual circle, particles, the title fortune teller's motions and pointer-following eyes, the title's candle-lit darkness, snuffed flames and smoke, and red eyes in the dark |
 | `50_view.js` | Layouts and drawing for every screen (records, pause, today's card and training included), rank badge, tap padding, night-end tally, event notice, lunge and blackout, skill notes, tutorial spotlight and coach box |

@@ -50,7 +50,10 @@
   };
 
   // 연출 시간
-  A.META_MS = { gap: 2400, quiet: 2200, drop: 20000, mute: 2600, glitch: 1200, peer: 1400, nudge: 5200, away: 2500, leave: 1500, titleIdle: 25000 };
+  A.META_MS = { gap: 2400, quiet: 2200, drop: 20000, mute: 2600, glitch: 1400, peer: 1400, nudge: 5200, away: 2500, leave: 1500, titleIdle: 25000, hush: 600, back: 1400 };
+  // 글자 장난 괴물 목소리 '계-속-해' 음절 자리(ms, 글자 장난 시작 기준). 버튼 꿈틀거림도 이 자리에서 커짐
+  // hush: 목소리가 끝난 뒤 정적, back: 배경음악이 돌아오는 시간
+  A.MONSTER_SYL = [[0, 300], [340, 660], [740, 1350]];
 
   // ---------- 제목 화면 촛불(v1.3) ----------
   // dark: 첫 어둠, step: 촛불 하나씩 켜는 간격, logo: 로고 깜박임, fade: 어둠 걷힘, eyes: 눈 뜬 뒤 마무리

@@ -699,12 +699,16 @@
   }
 
   // 꿈틀거리는 버튼: 버튼을 따로 그린 뒤 가로 줄마다 좌우, 세로 줄마다 위아래로 어긋나게 옮겨 그림
-  // 세기는 처음·끝이 약하고 가운데가 가장 큼(좌우 최대 3px, 위아래 최대 2px)
+  // 세기는 괴물 목소리 음절마다 커졌다 작아짐(말하는 것처럼). 음절 사이·처음·끝은 약함(좌우 최대 3px, 위아래 최대 2px)
   let sqA = null;
   let sqB = null;
   A.SQUIRM_PAD = 4;
+  A.squirmPower = function (t) {
+    const s = A.MONSTER_SYL.find(function (q) { return t >= q[0] && t <= q[1]; });
+    return s ? Math.sin(Math.PI * (t - s[0]) / (s[1] - s[0])) : 0;
+  };
   A.squirmShift = function (t, i, axis) {
-    const k = Math.sin(Math.PI * Math.min(1, Math.max(0, t / A.META_MS.glitch)));
+    const k = A.squirmPower(t);
     return axis === 'x' ? Math.round(Math.sin(i * 0.3 + t * 0.016) * (1 + 2 * k)) : Math.round(Math.sin(i * 0.16 - t * 0.022) * 2 * k);
   };
   function squirm(ctx, r, label, o, t) {
