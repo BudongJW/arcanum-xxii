@@ -291,8 +291,12 @@ Before writing the engine, the usual open-source options were compared — ZzFXM
 # build: fonts + sprite atlas + lint + single-file bundle  →  dist/index.html
 python tools/build.py
 
-# rules, balance, layout and music tests
+# rules, balance, layout, music, training and motion tests
 node tests/rules.test.js
+
+# only after editing assets/art_src/keyart_original.png:
+# repaint the fortune teller, then build again
+python tools/seer_paint.py
 
 # play
 python -m http.server 8722 --directory dist
@@ -386,27 +390,6 @@ Twenty-two colors, enforced on every sprite at build time.
 | `dusk` #4e4856 | `rust` #825422 | `moss` #465430 | `lichen` #8c9c4e | | |
 
 </details>
-
----
-
-## ✦ Roadmap
-
-- [x] Rules prototype — daily guest, practice, share, tuning panel, play log
-- [x] Portrait layout
-- [x] Art pass 1 — key art title, card emblems, candle light pool, ritual circle, reaction particles
-- [x] Sound pass 1 — adaptive jazz-horror soundtrack, tactile buttons, sound toggle
-- [x] v0.4 rework — push-your-luck rules, guided tutorial with spotlight, tension effects, all 23 emblems
-- [x] v0.5 release prep — tested inside the contest site's iframe sandbox, public build cleanup, page metadata
-- [x] v0.6 omen pairs — three omen symbols and "same omen twice" fails the night, so risk grows with every lit omen instead of jumping at the last one (simulated: the share of stop decisions with real risk went from 18% to about 70%); new tutorial steps, rebalanced ranks
-- [x] v0.7 sharing and coming back — numbered daily guest in the share text, the night's score added up piece by piece in the banner, a records screen with streaks and title counts, and half the wish kept on a failed night
-- [x] v0.8 easier to handle — a pause window with the rules, sound and a quit button; plainer on-screen Korean; larger tap areas checked against WCAG and mobile guidelines on eight screen sizes; a full-screen hint inside the contest site's small frame; release-time copy and links; a short tap lock after screen changes
-- [x] v0.9 tension and readability — two night events (crow: omen lit from the start, extra ×3; flicker: ×2 or nothing), three kid-safe scares (lunge, blackout, knock), information text raised to WCAG AA contrast with a test to keep it there, ranks retuned to 70 / 100 / 130 / 175
-- [x] v1.0 coming back — Yesterday's Guest replays yesterday's daily deck without touching records, and finishing Today's Guest lets you pick today's card (a one-line, just-for-fun note added to the share text); four-button title menu
-- [x] v1.1 reader training — run scores become XP, ten levels, nine skills in three branches and a reader title; the menu's lesson renamed Tutorial; the title fortune teller repainted from pixel-art references with nine idle motions
-- [ ] Playtest with five or more first-time players
-- [ ] Card miniatures (20×26) to replace the emblems
-- [ ] One portrait per guest with a two-frame breathing loop
-- [ ] Result-scene illustrations
 
 ---
 
